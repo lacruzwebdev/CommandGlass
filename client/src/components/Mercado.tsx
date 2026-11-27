@@ -1,5 +1,5 @@
 import { ArrowRight, KeyRound, MapPin, Route as RouteIcon, Search, TrendingUp } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { n } from '../format.ts';
 import { tr, useLang } from '../lang.tsx';
 import { getJson, postJson, useLive } from '../live.tsx';
@@ -148,6 +148,9 @@ export function Mercado() {
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<number | null>(null);
   const [commodity, setCommodity] = useState<CommodityResponse | null>(null);
+  const [commodityFailed, setCommodityFailed] = useState(false);
+  const [commodityRetry, setCommodityRetry] = useState(0);
+  const detailRef = useRef<HTMLElement>(null);
 
   const locCode = snapshot?.state?.location?.code ?? '';
   const shipName = snapshot?.state?.ship?.name ?? '';
@@ -164,9 +167,16 @@ export function Mercado() {
   }, [scu, useWallet, illegal, locCode, shipName]);
 
   useEffect(() => {
-    if (picked === null) return setCommodity(null);
-    getJson<CommodityResponse>(`/api/trade/commodity/${picked}`).then(setCommodity).catch(() => setCommodity(null));
-  }, [picked]);
+    let active = true;
+    setCommodity(null);
+    setCommodityFailed(false);
+    if (picked === null) return;
+    detailRef.current?.scrollTo({ top: 0 });
+    getJson<CommodityResponse>(`/api/trade/commodity/${picked}`)
+      .then(value => { if (active) setCommodity(value); })
+      .catch(() => { if (active) setCommodityFailed(true); });
+    return () => { active = false; };
+  }, [picked, commodityRetry]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -218,7 +228,7 @@ export function Mercado() {
   const total = allBuys.length + allSells.length;
 
   return (
-    <div className="stack">
+    <div className="stack trade-market">
       {data.channel !== 'LIVE' && (
         <div className="pad-msg">
           {t(`Estás en ${data.channel}: los precios de UEX son los de LIVE.`, `You're on ${data.channel}: UEX prices are from LIVE.`)}
@@ -226,8 +236,8 @@ export function Mercado() {
       )}
       {data.error && <div className="pad-msg err" role="alert">{data.error}</div>}
 
-      <div className="grid g2">
-        <section className="panel" aria-label={t('Mercado aquí', 'Market here')}>
+      <div className="grid g2 trade-market-lists">
+        <section className="panel" tabIndex={0} aria-label={t('Mercado aquí', 'Market here')}>
           <div className="label">
             <MapPin size={14} aria-hidden />{' '}
             {data.place ? t(`Mercado en ${data.place.name}`, `Market at ${data.place.name}`) : t('Mercado aquí', 'Market here')}
@@ -287,7 +297,7 @@ export function Mercado() {
           )}
         </section>
 
-        <section className="panel" aria-label={t('Rutas de comercio', 'Trade routes')}>
+        <section className="panel" tabIndex={0} aria-label={t('Rutas de comercio', 'Trade routes')}>
           <div className="label"><RouteIcon size={14} aria-hidden /> {t('Mejores rutas', 'Best Trade Routes')}</div>
           <div className="sub">
             {data.ship
@@ -342,7 +352,7 @@ export function Mercado() {
         </section>
       </div>
 
-      <section className="panel" aria-label={t('Buscar mercancía', 'Search commodity')}>
+      <section ref={detailRef} className="panel trade-detail" tabIndex={0} aria-label={t('Buscar mercancía', 'Search commodity')}>
         <div className="label"><Search size={14} aria-hidden /> {t('Dónde comprar o vender', 'Where to buy or sell')}</div>
         <div className="toolbar">
           <div className="search-wrap">
@@ -365,6 +375,14 @@ export function Mercado() {
         )}
         {picked === null && query.trim() && matches.length === 0 && (
           <div className="empty">{t(`UEX no tiene precios de «${query.trim()}».`, `UEX has no prices for "${query.trim()}".`)}</div>
+        )}
+        {picked !== null && !commodity && (
+          <div className="pad-msg" role={commodityFailed ? 'alert' : 'status'}>
+            {commodityFailed
+              ? t('No se pudo cargar la mercancía.', 'Could not load commodity.')
+              : t('Cargando mercancía…', 'Loading commodity…')}
+            {commodityFailed && <button className="chip" onClick={() => setCommodityRetry(value => value + 1)}>{t('Reintentar', 'Retry')}</button>}
+          </div>
         )}
         {commodity && (
           <div className="grid g2">

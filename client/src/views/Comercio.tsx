@@ -4,6 +4,7 @@ import { ago, hhmm, n, shortDay } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { getJson, postJson, useLive } from '../live.tsx';
 import { Mercado } from '../components/Mercado.tsx';
+import './trade-edge.css';
 
 /**
  * Comercio: cartera estimada (el juego ya no escribe el saldo en el registro), en qué gastas y tus últimas compras.
@@ -23,7 +24,7 @@ export function Comercio() {
   const { liveEvents } = useLive();
   const [data, setData] = useState<EconomyResponse | null>(null);
   const [amount, setAmount] = useState('');
-  const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'failed' | 'saved'>('idle');
 
   const [refinery, setRefinery] = useState<{ ts: string; station: string; orders: number }[]>([]);
   const load = () => {
@@ -46,10 +47,10 @@ export function Comercio() {
     try {
       await postJson('/api/economy/wallet', { amount: value });
       setAmount('');
-      setStatus('idle');
+      setStatus('saved');
       load();
     } catch {
-      setStatus('error');
+      setStatus('failed');
     }
   };
 
@@ -58,7 +59,7 @@ export function Comercio() {
   const maxKind = Math.max(1, ...data.byKind.map((k) => k.spent));
 
   return (
-    <div className="stack">
+    <div className="stack trade-view">
       <Mercado />
       <div className="grid g2">
         <section className="panel" aria-label={t('Cartera', 'Wallet')}>
@@ -108,6 +109,8 @@ export function Comercio() {
                 {t('Escribe solo la cifra en aUEC, sin letras. Por ejemplo: 1250000.', 'Enter just the aUEC amount, no letters. For example: 1250000.')}
               </div>
             )}
+            {status === 'failed' && <div className="pad-msg err" role="alert">{t('No se pudo guardar el saldo. Inténtalo de nuevo.', 'Could not save the balance. Try again.')}</div>}
+            {status === 'saved' && <div className="pad-msg" role="status">{t('Saldo guardado.', 'Balance saved.')}</div>}
           </form>
           <p className="faint kind-note">
             {t(
