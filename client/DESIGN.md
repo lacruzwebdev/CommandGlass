@@ -43,8 +43,13 @@ Temas disponibles:
 - El selector de tema se sitúa en la cabecera, junto al selector de idioma.
 - Los primeros temas son **RSI** y **Anvil**. RSI es el tema inicial por defecto y aprovecha
   la paleta azul actual.
-- Anvil usa verde militar apagado: acento `#7FA650`, fondo `#101510` y paneles `#192219`,
-  con texto claro.
+- Anvil sigue la referencia del HUD aportada por el usuario: verde turquesa luminoso
+  (`#54f3c2`) sobre verde petróleo oscuro. Fondo de página `#03110f`, marco `#061a17`,
+  paneles `#0b2521` / `#10332d`, bordes `#16483d` / `#2b7764` y texto claro verdoso.
+  Esta referencia sustituye la propuesta inicial de verde oliva.
+- Los tokens del tema se resuelven en la raíz del documento, incluido el fondo de `body`,
+  los alias y las superficies de escritorio. Marco, trama, HUD, controles y fondos de
+  Mandos usan tokens de superficie; no deben conservar fondos azules fijos al elegir Anvil.
 - Cada tema muestra el logo oficial de su fabricante en versión monocroma clara,
   incluida la cabecera y el emblema central del HUD.
 - Los logos de la UI son marcas compactas sin el nombre completo: RSI conserva sus letras
