@@ -170,7 +170,8 @@ un renderer de diagnóstico. Véanse límites y evidencia en `../docs/edge-6-val
   el HUD en Edge. Ahora es la primera composición que lo aplica. Las siguientes
   deben integrar todos esos datos antes de usarlo; no se elimina el HUD indiscriminadamente.
   Tras el feedback físico sobre `dc0611e`, el HUD de las demás vistas pasa a una
-  columna izquierda de 260 px y la navegación derecha ocupa 184 px y toda la altura.
+  columna izquierda, refinada en #18–26 a 220 px (antes 260 px), y la navegación
+  derecha ocupa 184 px y toda la altura.
   Se retira el emblema redundante del HUD, conservando los seis datos y la marca
   de cabecera. A alturas de estrés ≤600 px, los accesos usan dos columnas derechas
   y el contexto vuelve a una fila para preservar ancho útil. No promete soporte
@@ -181,6 +182,83 @@ un renderer de diagnóstico. Véanse límites y evidencia en `../docs/edge-6-val
   reintentar sin perder los datos de estado ni los eventos en directo.
 
 Las tablas y reglas tradicionales siguientes se aplican fuera de esta composición.
+
+### Refinamiento integrado de los siete paneles (#18–26)
+
+Estas decisiones complementan la composición Edge anterior, con la misma condición
+de viewport (ancho ≥1600 px y alto ≤900 px). Ahora conserva su composición aceptada.
+No se reduce la tipografía ni se aplica zoom global para encajar contenido:
+texto operativo 20–24 px, secundario ≥18 px y controles ≥48×48 px; los indicadores
+protagonistas pueden ser mayores. Nombres completos envuelven y las listas tienen
+desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de Edge.
+
+- **Marco y Bitácora:** el contexto de 220 px libera 40 px para el contenido.
+  Ambos laterales comparten superficie, borde y chaflán del tema de fabricante.
+  El contexto es informativo, sin cajas que simulen botones; conserva ubicación,
+  jurisdicción, nave, contratos, sesión y shard, con valores de 20 px y etiquetas
+  de 18 px. Bitácora mantiene filtros y paginación junto a una lista desplazable;
+  buscar o filtrar devuelve la lista al comienzo. Categorías y detalles expresan
+  su estado pulsado; el fallo de paginación permite reintentar conservando eventos.
+- **Telemetría:** conexión/estado, instrumentos operativos y Depuración forman
+  niveles distintos. Se conservan Personaje, Nave, Energía y Armas. Velocidad y
+  rumbo tienen una superficie focal; las reservas forman un banco de tres columnas
+  por dos filas, en lugar de seis columnas estrechas. Un resumen textual de los
+  avisos recibidos precede a los anunciadores completos, con normalidad discreta
+  y avisos/alertas semánticos. «Sin avisos reportados» no afirma que todos los
+  sistemas sean conocidos o estén encendidos. A pie, salud/oxígeno destacan y
+  las precauciones incluyen icono y texto; entorno, traje y saldo siguen visibles.
+  Armas y datos técnicos desplazan independientemente. Ausencia no equivale a cero;
+  los valores antiguos conservan opacidad completa con indicación explícita de
+  antigüedad. IFCS permanece sin interpretación en Depuración. No se inventan
+  umbrales ni se mueve información operativa a nuevos desplegables.
+- **Contratos:** dos columnas, resumen/briefings/tipos/facciones con scroll propio
+  e historial más ancho con búsqueda y filtros sobre sus registros. Objetivos,
+  fuentes, estados, recompensas y explicaciones siguen accesibles; los nombres
+  largos envuelven. Texto operativo 20–22 px, secundario 18 px, cifras 24–28 px.
+- **Combate:** resumen superior y cinco regiones de listas (cuatro comparaciones
+  e historial); nombres y cifras se separan de las barras. Cada lista desplaza
+  sin mover el resumen. A alturas ≤600 px las listas forman una sola fila para
+  conservar altura útil. Cifras principales de 36 px, nombres de 20 px y
+  etiquetas/causas/fechas de 18 px; se conservan límites y colores semánticos.
+- **Comercio:** mercado, rutas y mercancía seleccionada ocupan tres columnas
+  iguales, con scroll propio. La selección muestra su resultado contiguo y
+  restablece el scroll del detalle; carga/error no conservan resultados obsoletos.
+  Cartera, compras, tiendas, refinería y recompensas siguen debajo en su secuencia
+  documental. La cartera distingue estimación, entrada inválida, fallo de guardado
+  y guardado correcto. Texto operativo 20–22 px y secundario 18 px.
+- **Mapa:** composición 2:1; el SVG ocupa un rectángulo real, no un cuadrado dentro
+  de una caja ancha. La cartografía dibujada debe ocupar ≥60% del ancho interior;
+  la medida de #25 fue 65,1%. La proyección esquemática adapta el eje horizontal
+  de posiciones, órbitas y rutas, sin estirar símbolos, etiquetas ni objetivos.
+  Los ángulos no son rumbos de navegación. Fuera de Edge se conserva la proyección
+  cuadrada. Detalle/ruta/saltos quedan contiguos; en Edge los saltos son enlaces
+  de sistema con visitas/ausencia de datos. La ayuda distingue lugar registrado
+  de posición exacta. En estrés, ayuda y detalle desplazan localmente y los
+  controles de zoom pasan a una fila; se mantienen pan y pellizco.
+- **Archivo:** sesiones, resumen seleccionado y revisión anual/historial en tres
+  columnas desplazables. Seleccionar no desplaza la lista y devuelve el resumen
+  al inicio. Copiar y seleccionar año siguen disponibles arriba de sus tarjetas.
+  Estadísticas en dos columnas y grupos/rankings apilados permiten envolver
+  contenido largo. Texto operativo 20 px, secundario/texto copiable 18 px y cifras
+  32 px. Fuera de Edge se conserva la composición vertical.
+
+Los estados de carga, vacío y fallo aplicables tienen mensajes explícitos; los
+fallos recuperables ofrecen reintento. Temas RSI/Anvil y EN/ES permanecen elegibles
+independientemente de la nave. Los colores semánticos no cambian con el fabricante.
+El movimiento reducido mantiene patrones estáticos para avisos parpadeantes.
+
+Referencia concreta para la jerarquía de Telemetría: CIG, **Inside Star Citizen:
+Alpha 3.24.2 — Zeus and MFDs**, 12-09-2024,
+https://www.youtube.com/watch?v=zHYhi7se4F8 :
+10:34–12:12 (estado/armas), 13:48–14:39 (energía/diagnóstico) y 15:27–17:05
+(velocidad/avisos). Se adapta la agrupación, no la microtipografía. Procedencia y
+límites de consulta en `../docs/ui-review-20-validation.md`.
+
+Evidencia integrada y comparaciones: `../docs/ui-review-26-validation.md`, con
+enlaces a los registros #19–25. Las pruebas de navegador y la medición histórica
+del renderer no prueban lectura a distancia de brazo ni precisión del digitalizador.
+La validación física de lectura, tacto, gestos y comodidad continúa pendiente;
+2048×576 y 1707×480 son estrés CSS, no certificación de escalas Windows.
 
 | Condición | Dispositivos | Cambios |
 | --- | --- | --- |
@@ -238,7 +316,7 @@ la especificación de la sesión de telemetría; lo esencial:
 
 - **Solo muestra datos.** Nunca envía teclas ni reacciona sola a lo que llega (regla de no macros).
 - **Franja de conexión** arriba: Apagada, Esperando al juego, Recibiendo · N Hz o «Sin datos desde
-  hace N s» (cuerpo atenuado, normal en cargas). Lleva la etiqueta «Experimental», las pestañas
+  hace N s» (valores conservados sin atenuar en Edge). Lleva la etiqueta «Experimental», las pestañas
   Panel/Depuración y el botón «?» con las instrucciones de activación.
 - **Cuerpo según el estado:** con nave (Personaje · Nave · Energía + Armas), a pie (estado físico,
   traje y entorno, saldo y una franja «Sin nave»), esperando, apagada (cómo activarla) y depuración.
