@@ -31,7 +31,7 @@ Elementos que se toman de los conceptos:
 ## Identidad: temas de fabricante
 
 La identidad del tema visual se basa en los fabricantes de naves de Star Citizen. Se permite usar
-los logos oficiales de RSI y Anvil para sus temas; esta decisión sustituye la restricción
+los logos oficiales de RSI, Anvil, Greycat y Drake para sus temas; esta decisión sustituye la restricción
 anterior sobre logos de fabricantes. La identidad estática de la aplicación usa el logo
 compartido con Hangar Forge; no depende del tema seleccionado. No debe aparecer ninguna
 identidad ni mención de una organización.
@@ -47,6 +47,11 @@ Temas disponibles:
   (`#54f3c2`) sobre verde petróleo oscuro. Fondo de página `#03110f`, marco `#061a17`,
   paneles `#0b2521` / `#10332d`, bordes `#16483d` / `#2b7764` y texto claro verdoso.
   Esta referencia sustituye la propuesta inicial de verde oliva.
+- **Grey** (Greycat Industrial) sigue el HUD verde lima de la captura del usuario:
+  acento `#a8df58`, fondo `#080c04` y paneles oliva oscuros `#141d0b` / `#1c2810`.
+- **Drake** sigue el HUD ámbar anaranjado de la segunda captura del usuario:
+  acento `#efb35f`, fondo `#100c07` y paneles marrones oscuros `#241b10` / `#302416`.
+  Ambos usan emblemas compactos monocromos de sus fabricantes.
 - Los tokens del tema se resuelven en la raíz del documento, incluido el fondo de `body`,
   los alias y las superficies de escritorio. Marco, trama, HUD, controles y fondos de
   Mandos usan tokens de superficie; no deben conservar fondos azules fijos al elegir Anvil.
@@ -63,7 +68,7 @@ Temas disponibles:
     sin añadir la cabecera de navegación. En formato Edge comparte los accesos derechos
    descritos en «Composición panorámica Edge». Los tokens semánticos permanecen intactos.
 - Los colores semánticos de estados y categorías (errores, avisos, aliados y hostiles, entre
-  otros) conservan su significado y sus colores actuales en ambos temas.
+  otros) conservan su significado y sus colores actuales en todos los temas.
 - Los recursos y menciones de la identidad anterior deben retirarse también de las superficies
   de arranque y de los iconos de aplicación.
 - Los iconos estáticos usan el isotipo dorado de Hangar Forge sin su nombre completo, para

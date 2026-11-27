@@ -158,7 +158,7 @@ function TopBar({ title, theme, onThemeChange }: { title: string; theme: Manufac
         <label className="theme-switch">
           <span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span>
           <select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}>
-            <option value="RSI">RSI</option><option value="Anvil">Anvil</option>
+            {Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
         {snapshot?.channel && snapshot.channel !== 'LIVE' && <span className="pill channel-pill">{snapshot.channel}</span>}
