@@ -8,6 +8,7 @@ import { hhmm } from '../format.ts';
 import { tr, useLang } from '../lang.tsx';
 import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
+import './mandos-edge.css';
 
 /**
  * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, a pie, minería,
@@ -178,11 +179,12 @@ export function cleanLabel(label: string): string {
 // ---------------------------------------------------------------- estado compartido
 
 interface Ctx {
+  releaseContext: string;
   byId: Map<string, BoundAction>;
   notify: (kind: 'warn' | 'err' | 'ok', text: string) => void;
   openMissing: () => void;
 }
-const MandosCtx = createContext<Ctx>({ byId: new Map(), notify: () => {}, openMissing: () => {} });
+const MandosCtx = createContext<Ctx>({ releaseContext: '', byId: new Map(), notify: () => {}, openMissing: () => {} });
 const useMandos = () => useContext(MandosCtx);
 
 type Avail = 'ok' | 'none' | 'mouse' | 'missing';
@@ -263,7 +265,9 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
     return recent?.type === 'health.downed' && Date.now() - Date.parse(recent.ts) < 10 * 60_000;
   }, [liveEvents]);
 
+  const releaseContext = JSON.stringify([modeId, overlay, snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused]);
   const ctx: Ctx = useMemo(() => ({
+    releaseContext,
     byId,
     notify: (kind, text) => {
       window.clearTimeout(toastTimer.current);
@@ -274,7 +278,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
       setSearchMissing(true);
       setOverlay('search');
     },
-  }), [byId]);
+  }), [byId, releaseContext]);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   const pick = (id: ModeId) => {
@@ -357,11 +361,28 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
  * Acciones delicadas: mantener 1,5 s para confirmar; si se suelta antes, no se envía nada.
  */
 function Pad({ btn, className = '', children, style, label: labelOverride }: { btn: Btn; className?: string; children?: ReactNode; style?: CSSProperties; label?: string }) {
-  const { byId, notify } = useMandos();
+  const { byId, notify, releaseContext } = useMandos();
   const { t } = useLang();
   const [phase, setPhase] = useState<'idle' | 'busy' | 'ok' | 'err' | 'holding' | 'arming'>('idle');
   const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const held = useRef(false);
+  const arming = useRef(false);
+  useEffect(() => {
+    setPhase('idle');
+    const release = () => {
+      window.clearTimeout(timer.current);
+      arming.current = false;
+      if (held.current) {
+        held.current = false;
+        void send(btn.id, 'up');
+      }
+    };
+    window.addEventListener('blur', release);
+    return () => {
+      release();
+      window.removeEventListener('blur', release);
+    };
+  }, [btn.id, releaseContext]);
 
   if (!btn.id) return <span className="mx-gap" aria-hidden />;
 
@@ -396,26 +417,31 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
   };
 
   const onDown = () => {
-    if (avail !== 'ok') return;
+    if (avail !== 'ok' || held.current || arming.current) return;
     window.clearTimeout(timer.current);
     if (btn.danger) {
+      arming.current = true;
       setPhase('arming');
       timer.current = window.setTimeout(async () => {
+        arming.current = false;
         setPhase('busy');
         settle(await send(btn.id, 'tap', true));
       }, ARM_MS);
     } else if (continuous) {
+      held.current = true;
       setPhase('holding');
       void send(btn.id, 'down').then((r) => !r.ok && settle(r));
     }
   };
 
   const onUp = () => {
-    if (phase === 'arming') {
+    if (arming.current) {
+      arming.current = false;
       window.clearTimeout(timer.current);
       setPhase('idle');
       notify('warn', t('Has soltado antes de tiempo: no se ha enviado nada.', 'Released too early: nothing was sent.'));
-    } else if (phase === 'holding') {
+    } else if (held.current) {
+      held.current = false;
       setPhase('idle');
       void send(btn.id, 'up');
     }
@@ -559,12 +585,12 @@ function TargetHero() {
           {hex}
           <span className="mpad-label">{t('Fijación automática', 'Auto targeting')}</span>
         </Pad>
-        {ring.map(([deg, id, n]) => {
+        {ring.map(([deg, id, n], i) => {
           const a = (deg * Math.PI) / 180;
           const x = Math.round(Math.cos(a) * dist - 58);
           const y = Math.round(Math.sin(a) * dist - 50);
           return (
-            <Pad key={id} btn={b(id)} className="hex" style={{ left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)` }}>
+            <Pad key={id} btn={b(id)} className="hex" style={{ left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)`, '--target-column': i % 3 + 1, '--target-row': i < 3 ? 2 : 4 } as CSSProperties}>
               {hex}
               <span className="hex-num">{n}</span>
             </Pad>

@@ -1,0 +1,68 @@
+/* Nave/Combate: reserve the existing global navigation and share the remaining
+   width between actions. Other modes retain their layout until slice #9. */
+@media (min-width: 1600px) and (max-height: 900px) {
+  .mx:is([data-mode="nave"], [data-mode="combate"]) {
+    gap: 10px;
+    overflow: auto;
+  }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) :is(button, [role="tab"]) {
+    min-width: 48px;
+    min-height: 48px;
+  }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) :is(.mx-tab, .mx-auto, .mx-back span, .mx-cover) { font-size: 20px; }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) :is(.mx-clock small, .mx-group-title, .mpad-badge, .mx-track-label, .q-hint, .target-caption, .mx-banner, .mx-error) {
+    font-size: 18px;
+    letter-spacing: .03em;
+    line-height: 1.15;
+  }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-top { grid-auto-rows: minmax(72px, auto); }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    min-height: 360px;
+    gap: 18px;
+    padding-top: 8px;
+  }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-side { gap: 18px; }
+  .mx[data-mode="nave"] .mx-group:first-child { flex-grow: 2; }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-group { padding: 18px 12px 10px; }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) .mpad-label {
+    display: block;
+    overflow: visible;
+    font-size: 20px;
+    line-height: 1.15;
+    -webkit-line-clamp: unset;
+  }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-row { height: 64px; }
+  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-dock { min-height: 64px; flex-shrink: 0; }
+  .mx[data-mode="nave"] .mx-stage { container-type: size; }
+  .mx[data-mode="nave"] .mpad.quantum {
+    width: min(90cqw, 96cqh);
+    height: min(90cqw, 96cqh);
+  }
+  .mx[data-mode="nave"] .q-title { font-size: 24px; }
+  .mx[data-mode="combate"] .target-stage {
+    zoom: 1;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(58px, 1fr) minmax(64px, 1fr) minmax(58px, 1fr) auto;
+    gap: 8px;
+  }
+  .mx[data-mode="combate"] .target-stage .mpad.hex {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: auto;
+    height: auto;
+    grid-column: var(--target-column);
+    grid-row: var(--target-row);
+    border: 1px solid var(--seam-hi);
+    background: var(--cell);
+  }
+  .mx[data-mode="combate"] .target-stage .mpad.big-hex { grid-column: 1 / -1; grid-row: 3; border-color: var(--red); }
+  .mx[data-mode="combate"] .hex-shape { display: none; }
+  .mx[data-mode="combate"] .target-caption { position: static; transform: none; grid-column: 1 / -1; text-align: center; }
+  .mx[data-mode="combate"] .target-caption.top { grid-row: 1; }
+  .mx[data-mode="combate"] .target-caption.bottom { grid-row: 5; }
+}
