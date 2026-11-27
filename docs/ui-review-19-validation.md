@@ -1,5 +1,52 @@
 # #19 — shared shell and Bitácora
 
+## Merger validation and Contracts follow-up resolution
+
+Merged feature HEAD `e98439f` into integration `248a207` with `--no-ff`:
+merge commit `43a35f6`, preserving #21–24. Reviewed the scoped implementation
+diff, ticket #19 and validation records. Corrected the #24 validation ancestry:
+its feature merge parent was `84a441b`, while integration `248a207` includes Trade.
+
+Merger evidence:
+`C:\Users\Usuario\AppData\Local\Temp\opencode\ui-review-19-merge-evidence`.
+
+- Initial integrated full suite: **78 passed**, two workers, port 4319 (`full/`).
+  Includes shell/Now/navigation, all eight Bitácora tests, Contracts, Combat,
+  Trade, Archive and the existing Controls/Telemetry/theme regressions.
+- Root/client typecheck and production build: passed.
+- Unmodified Contracts 1707×480 test: baseline `248a207` **10/10 passed**;
+  merged **15/15**, then **50/50 passed**, two workers. These passing runs
+  alone did not resolve the implementer's intermittent failure.
+- Inspected the original failed trace and screenshot under
+  `ui-review-19-evidence/contracts-repeat/`: End moved the correct focused
+  overview from scrollTop 681 to 4034. The final screen shows the bottom
+  reputation explanation, with the faction heading above the clip boundary.
+- A minimal diagnostic waited for native End scrolling to reach the bottom
+  before applying the original heading assertion: **3/3 failed** on the merge
+  (`settled-red/`) and **1/1 failed** on baseline `248a207`
+  (`baseline-settled-red/`), with identical geometry. Region y=93, height=248,
+  scrollHeight=4282, scrollTop=4034; heading y=7.75, bottom=91.75; region
+  retained focus. This rules out the compact shell as the cause.
+- Root cause: the original assertion could pass while the heading crossed
+  the viewport during native keyboard scrolling, but was false after settling
+  at this stress height. It asserted an intermediate scroll position rather
+  than End's destination.
+- Test-only correction in `contracts-edge.spec.ts`: await the bottom scroll
+  position, assert the Factions source link is in view, then explicitly bring
+  the heading into view and require full visibility. Independent records
+  geometry, keyboard focus, text sizes and control checks remain.
+- First correction run exposed an ambiguous source-link locator (both the
+  briefing and Factions contain it); scoped the locator to Factions.
+  Corrected complete Contracts suite repeated five times: **30 passed**,
+  two workers (`contracts-green/`), covering all four sizes and both themes
+  and languages. No production Contracts changes were necessary.
+
+The minimal diagnostic is preserved outside the repo as
+`contracts-scroll-diagnostic.spec.ts` beside the evidence; its temporary
+in-repo file and debug instrumentation were removed. The historical unresolved
+note below describes the implementer's earlier state and is superseded by
+this baseline-compared diagnosis.
+
 ## Decisions
 
 - Branch `feat/ui-review-19`, created from verified merge-base `e866657` of

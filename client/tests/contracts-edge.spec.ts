@@ -76,7 +76,14 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
           await overview.focus();
           await expect(overview).toHaveCSS('outline-style', 'solid');
           await page.keyboard.press('End');
-          await expect(page.getByText('microTech independent research and recovery division', { exact: true })).toBeInViewport();
+          // End targets the bottom, not the faction heading above its explanatory text.
+          // Wait for native keyboard scrolling so a transient intersection cannot pass.
+          await expect.poll(() => overview.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
+          await expect(overview.getByRole('region', { name: lang === 'EN' ? 'Factions' : 'Facciones', exact: true })
+            .getByRole('link', { name: 'api.star-citizen.wiki', exact: true })).toBeInViewport();
+          const faction = overview.getByText('microTech independent research and recovery division', { exact: true });
+          await faction.scrollIntoViewIfNeeded();
+          await expect(faction).toBeInViewport({ ratio: 1 });
           expect(await records.boundingBox()).toEqual(before);
           for (const control of await page.getByRole('region', { name: lang === 'EN' ? 'History' : 'Historial', exact: true }).getByRole('button').all()) {
             const box = await control.boundingBox();
