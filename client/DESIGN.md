@@ -60,7 +60,8 @@ Temas disponibles:
   fallback para valores ausentes/no reconocidos o almacenamiento no disponible.
 - La selección se aplica desde `.app[data-theme]` y `.desk[data-theme]`, incluidas Mandos y
   la configuración inicial de escritorio. Mandos conserva su cabecera compacta inmersiva,
-  sin añadir la cabecera de navegación. Los tokens semánticos permanecen intactos.
+   sin añadir la cabecera de navegación. En formato Edge comparte los accesos inferiores
+   descritos en «Composición panorámica Edge». Los tokens semánticos permanecen intactos.
 - Los colores semánticos de estados y categorías (errores, avisos, aliados y hostiles, entre
   otros) conservan su significado y sus colores actuales en ambos temas.
 - Los recursos y menciones de la identidad anterior deben retirarse también de las superficies
@@ -146,6 +147,35 @@ quieto.
 
 ## Layout y responsive
 
+### Composición panorámica Edge (#6)
+
+`src/edge.css` complementa el diseño tradicional únicamente desde 1600 px de ancho
+y hasta 900 px de alto (viewport CSS, no resolución física). La medición inicial de
+la Edge disponible es 2560×720 CSS, DPR 1, escala Electron/Windows 1 y zoom 1 en
+un renderer de diagnóstico. Véanse límites y evidencia en `../docs/edge-6-validation.md`.
+
+- Navegación inferior en diez columnas, separadas 8 px, con todos los accesos
+  simultáneos y objetivos de al menos 48×48 px. Se conserva en Mandos, que mantiene
+  su propio encabezado y la salida CommandGlass.
+- Cabecera, navegación y controles de Ahora usan un mínimo táctil de 48 px.
+  Texto operativo 20–24 px, secundario 18 px. Sin zoom global.
+- Ahora usa cuatro columnas: contexto (ubicación, jurisdicción, nave), contratos,
+  salud/sesión y bitácora. La sesión recibe más altura para mostrar sus nueve cifras
+  en el viewport objetivo; las listas variables desplazan dentro de su panel.
+- Las regiones se pueden enfocar con teclado y desplazar sin mover las demás.
+  Nombres largos envuelven; los paneles mantienen su tamaño independientemente
+  del número de contratos o heridas.
+- Patrón de contexto: `data-context="integrated"` en el marco indica que la vista
+  contiene ubicación, jurisdicción, nave, contratos, sesión **y shard**, y sustituye
+  el HUD en Edge. Ahora es la primera composición que lo aplica. Las siguientes
+  deben integrar todos esos datos antes de usarlo; no se elimina el HUD indiscriminadamente.
+- Tema de fabricante, idioma, colores semánticos y diseño fuera del formato Edge
+  siguen sus reglas existentes. La administración de escritorio no carga estos estilos.
+- Carga, vacío y error del historial reciente tienen textos explícitos; el error permite
+  reintentar sin perder los datos de estado ni los eventos en directo.
+
+Las tablas y reglas tradicionales siguientes se aplican fuera de esta composición.
+
 | Condición | Dispositivos | Cambios |
 | --- | --- | --- |
 | > 1150 px | Monitores secundarios y Corsair Xeneon Edge | Barra lateral de 104 px, rejillas de 3 y 4 columnas, HUD de 6 segmentos |
@@ -172,8 +202,9 @@ elemento propio.
 
 Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScTLx7wWPzcFLheN8LLCCz).
 
-- **Sin marco de secciones.** En `#mandos`, `App` pinta `.app.immersive` con `<Mandos onExit>`: sin barra
-  lateral, cabecera ni franja de estado. «‹ CommandGlass» vuelve a Ahora.
+- **Marco inmersivo.** En `#mandos`, `App` pinta `.app.immersive` con `<Mandos onExit>`: sin barra
+  lateral, cabecera global ni franja de estado. En Edge conserva la navegación inferior
+  común. «‹ CommandGlass» vuelve a Ahora.
 - **Misma estructura en los seis modos** (Nave, Combate, A pie, Minería, Chatarreo, Social):
   cabecera con pestañas → `.mx-top` (6 conmutadores) → `.mx-body` (grupo izquierdo, **control central**,
   grupo derecho) → `.mx-dock` (aceptar, rechazar, mobiGlas · logo · mapa, chat, emergencia).

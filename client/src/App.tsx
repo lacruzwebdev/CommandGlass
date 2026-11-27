@@ -15,6 +15,7 @@ import { Contratos } from './views/Contratos.tsx';
 import { Mapa } from './views/Mapa.tsx';
 import { Mandos } from './views/Mandos.tsx';
 import { Telemetria } from './views/Telemetria.tsx';
+import './edge.css';
 
 type Bilingual = { es: string; en: string };
 
@@ -29,7 +30,7 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { id: 'ahora', label: { es: 'Ahora', en: 'Now' }, title: { es: 'Ahora', en: 'Now' }, icon: Radar, view: () => <Ahora /> },
-  // Mandos va a pantalla completa (ver App): su vista la pinta App, no la rejilla de secciones.
+  // Mandos conserva su propio marco; la navegación panorámica la comparte con App.
   { id: 'mandos', label: { es: 'Mandos', en: 'Controls' }, title: { es: 'Mandos', en: 'Controls' }, icon: Gamepad2 },
   { id: 'bitacora', label: { es: 'Bitácora', en: 'Logbook' }, title: { es: 'Bitácora', en: 'Logbook' }, icon: ScrollText, view: () => <Bitacora /> },
   { id: 'contactos', label: { es: 'Contactos', en: 'Contacts' }, title: { es: 'Contactos', en: 'Contacts' }, icon: Users, view: () => <Contactos /> },
@@ -67,38 +68,37 @@ export function App() {
   const chooseTheme = (value: string) => {
     setTheme(persistTheme(value));
   };
-  const manufacturer = THEMES[theme];
+  const navigation = (
+    <nav className="rail" aria-label={t('Secciones', 'Sections')}>
+      {SECTIONS.map((s) => {
+        const Icon = s.icon;
+        return (
+          <button key={s.id} className={`rail-btn ${s.id === section.id ? 'on' : ''}`}
+            onClick={() => go(s.id)} aria-current={s.id === section.id ? 'page' : undefined}>
+            <Icon size={24} strokeWidth={1.5} aria-hidden />
+            {t(s.label)}
+          </button>
+        );
+      })}
+    </nav>
+  );
 
-  // Mandos ocupa toda la pantalla: sin barra lateral, cabecera ni franja de estado, para que quepan los controles.
+  // Mandos conserva su cabecera y controles. En Edge comparte los diez accesos inferiores.
   if (section.id === 'mandos') {
     return (
         <div className="app immersive" data-theme={theme}>
         <span className="hud-notch" aria-hidden />
         <Mandos onExit={() => go('ahora')} theme={theme} />
+        {navigation}
       </div>
     );
   }
 
   return (
-    <div className="app" data-theme={theme}>
+    <div className="app" data-theme={theme} data-context={section.id === 'ahora' ? 'integrated' : 'hud'}>
       <span className="hud-notch" aria-hidden />
       <TopBar title={t(section.title)} theme={theme} onThemeChange={chooseTheme} />
-      <nav className="rail" aria-label={t('Secciones', 'Sections')}>
-        {SECTIONS.map((s) => {
-          const Icon = s.icon;
-          return (
-            <button
-              key={s.id}
-              className={`rail-btn ${s.id === section.id ? 'on' : ''} ${s.soon ? 'soon' : ''}`}
-              onClick={() => go(s.id)}
-              aria-current={s.id === section.id ? 'page' : undefined}
-            >
-              <Icon size={24} strokeWidth={1.5} aria-hidden />
-              {t(s.label)}
-            </button>
-          );
-        })}
-      </nav>
+      {navigation}
       <div className="main">
         <main className="view" key={section.id}>
           {section.view ? (
