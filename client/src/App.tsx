@@ -1,7 +1,8 @@
 import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPin, Radar, Rocket, ScrollText, Server, ShieldAlert, ShieldCheck, Swords, Timer, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
-import logo from './assets/space-cowboys.png';
+import rsiLogo from './assets/rsi-logo.svg';
+import anvilLogo from './assets/anvil-logo.svg';
 import { duration, hhmm } from './format.ts';
 import { LangSwitch, useLang } from './lang.tsx';
 import { useLive } from './live.tsx';
@@ -44,6 +45,17 @@ const SECTIONS: Section[] = [
 
 /** Secciones retiradas de la barra: sus enlaces llevan a la que ocupa su sitio. */
 const RETIRED: Record<string, string> = { hangar: 'telemetria' };
+const THEMES = {
+  RSI: { label: 'RSI', logo: rsiLogo },
+  Anvil: { label: 'Anvil', logo: anvilLogo },
+} as const;
+type ManufacturerTheme = keyof typeof THEMES;
+function readTheme(): ManufacturerTheme {
+  try {
+    const saved = localStorage.getItem('cg-theme');
+    return saved === 'Anvil' ? 'Anvil' : 'RSI';
+  } catch { return 'RSI'; }
+}
 
 function useHashSection(): [string, (id: string) => void] {
   // "#contactos/Nombre": la sección es el primer tramo; el resto lo lee la propia vista.
@@ -64,11 +76,18 @@ export function App() {
   const [sectionId, go] = useHashSection();
   const section = SECTIONS.find((s) => s.id === sectionId) ?? SECTIONS[0]!;
   const { t } = useLang();
+  const [theme, setTheme] = useState<ManufacturerTheme>(readTheme);
+  const chooseTheme = (value: string) => {
+    const next: ManufacturerTheme = value === 'Anvil' ? 'Anvil' : 'RSI';
+    setTheme(next);
+    try { localStorage.setItem('cg-theme', next); } catch { /* session preference still applies */ }
+  };
+  const manufacturer = THEMES[theme];
 
   // Mandos ocupa toda la pantalla: sin barra lateral, cabecera ni franja de estado, para que quepan los controles.
   if (section.id === 'mandos') {
     return (
-      <div className="app immersive">
+        <div className="app immersive" data-theme={theme}>
         <span className="hud-notch" aria-hidden />
         <Mandos onExit={() => go('ahora')} />
       </div>
@@ -76,9 +95,9 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" data-theme={theme}>
       <span className="hud-notch" aria-hidden />
-      <TopBar title={t(section.title)} />
+      <TopBar title={t(section.title)} theme={theme} onThemeChange={chooseTheme} />
       <nav className="rail" aria-label={t('Secciones', 'Sections')}>
         {SECTIONS.map((s) => {
           const Icon = s.icon;
@@ -114,12 +133,12 @@ export function App() {
           )}
         </main>
       </div>
-      <StatusBar />
+      <StatusBar theme={theme} />
     </div>
   );
 }
 
-function TopBar({ title }: { title: string }) {
+function TopBar({ title, theme, onThemeChange }: { title: string; theme: ManufacturerTheme; onThemeChange: (theme: string) => void }) {
   const { snapshot, connected } = useLive();
   const state = snapshot?.state;
   const status = snapshot?.status;
@@ -145,12 +164,18 @@ function TopBar({ title }: { title: string }) {
   return (
     <header className="topbar">
       <div className="brand">
-        <img className="org-logo" src={logo} alt="Space Cowboys" width={60} height={51} />
+        <img className="manufacturer-logo" src={THEMES[theme].logo} alt={`${THEMES[theme].label} logo`} width={60} height={51} />
         <span>CommandGlass</span>
       </div>
       <h1 className="title">{title}</h1>
       <div className="topbar-status">
         <LangSwitch />
+        <label className="theme-switch">
+          <span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span>
+          <select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}>
+            <option value="RSI">RSI</option><option value="Anvil">Anvil</option>
+          </select>
+        </label>
         {snapshot?.channel && snapshot.channel !== 'LIVE' && <span className="pill channel-pill">{snapshot.channel}</span>}
         <span className="pill"><span className={`dot ${dot}`} /> {text}</span>
         {state?.player.name && <span className="pill"><UserRound size={16} strokeWidth={1.6} aria-hidden /> {state.player.name}</span>}
@@ -164,7 +189,7 @@ function TopBar({ title }: { title: string }) {
 }
 
 /** Franja inferior tipo HUD: lo esencial del estado, visible desde cualquier sección. */
-function StatusBar() {
+function StatusBar({ theme }: { theme: ManufacturerTheme }) {
   const { snapshot } = useLive();
   const { t } = useLang();
   const s = snapshot?.state ?? null;
@@ -182,7 +207,7 @@ function StatusBar() {
       />
       <Seg k={t('Nave', 'Ship')} icon={Rocket} v={s ? (s.ship?.name ?? t('A pie', 'On foot')) : '—'} className="opt" />
       <div className="status-emblem" aria-hidden>
-        <img className="org-logo" src={logo} alt="" width={64} height={54} />
+         <img className="manufacturer-logo" src={THEMES[theme].logo} alt="" width={64} height={54} />
       </div>
       <Seg k={t('Contratos', 'Contracts')} icon={FileText} v={s ? t(`${s.missions.length} activos`, `${s.missions.length} active`) : '—'} className="opt" />
       <Seg k={s?.endedAt ? t('Última sesión', 'Last session') : t('Sesión', 'Session')} icon={Timer} v={session ?? '—'} />

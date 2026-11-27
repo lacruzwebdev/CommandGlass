@@ -36,7 +36,7 @@ anterior sobre logos de fabricantes. La identidad estática de la aplicación us
 compartido con Hangar Forge; no depende del tema seleccionado. No debe aparecer ninguna
 identidad ni mención de una organización.
 
-Decisiones acordadas para la feature (pendiente de implementación):
+Temas disponibles:
 
 - El usuario elige manualmente un tema que se aplica a toda la aplicación, independientemente
   de la nave consultada. La elección se conserva en cada dispositivo.
@@ -48,6 +48,10 @@ Decisiones acordadas para la feature (pendiente de implementación):
 - Cada tema muestra el logo oficial de su fabricante en versión monocroma clara,
   incluida la cabecera y el emblema central del HUD.
 - El alcance visual del tema es colores y logos; se mantienen tipografía, formas y distribución.
+- El selector accesible de la cabecera persiste la elección localmente en `cg-theme`. RSI es el
+  fallback para valores ausentes/no reconocidos o almacenamiento no disponible.
+- La selección se aplica desde `.app[data-theme]`, incluidas las vistas inmersivas; los tokens
+  semánticos permanecen intactos.
 - Los colores semánticos de estados y categorías (errores, avisos, aliados y hostiles, entre
   otros) conservan su significado y sus colores actuales en ambos temas.
 - Los recursos y menciones de la identidad anterior deben retirarse también de las superficies

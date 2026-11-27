@@ -65,6 +65,28 @@
   color-scheme: dark;
 }
 
+.app[data-theme="Anvil"] {
+  --void: #101510;
+  --hull: #192219;
+  --hull-2: #202b20;
+  --hull-solid: #192219;
+  --seam: #344334;
+  --seam-hi: #53664d;
+  --line: rgba(180, 205, 160, 0.14);
+  --cell: rgba(160, 190, 130, 0.045);
+  --cell-hi: rgba(160, 190, 130, 0.09);
+  --accent: #7FA650;
+  --accent-dim: rgba(127, 166, 80, 0.14);
+  --accent-edge: rgba(127, 166, 80, 0.58);
+  --accent-glow: rgba(127, 166, 80, 0.3);
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.theme-switch { display: inline-flex; align-items: center; min-height: 40px; border-left: 1px solid var(--line); padding-left: 8px; }
+.theme-switch select { min-height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--seam-hi); border-radius: var(--r-ctl); background-color: var(--hull-solid); color: var(--frost); font: 600 13px var(--display); }
+.manufacturer-logo { display: block; height: auto; filter: brightness(0) invert(1); -webkit-user-drag: none; }
+.brand .manufacturer-logo { width: 60px; }
+.status-emblem .manufacturer-logo { width: 64px; }
+
 * { box-sizing: border-box; }
 
 html, body, #root { height: 100%; }
@@ -196,8 +218,8 @@ button { font: inherit; color: inherit; }
   text-transform: uppercase;
 }
 /* logo de la organización (Space Cowboys): imagen propia del usuario */
-.org-logo { display: block; height: auto; -webkit-user-drag: none; }
-.brand .org-logo { width: 60px; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.6)); }
+.manufacturer-logo { display: block; height: auto; -webkit-user-drag: none; }
+.brand .manufacturer-logo { width: 60px; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.6)); }
 
 .topbar .title {
   position: relative;
@@ -419,7 +441,7 @@ button { font: inherit; color: inherit; }
   inset: 1px;
   background: radial-gradient(circle at 50% 50%, rgba(77, 176, 255, 0.16), transparent 60%), #070c12;
 }
-.status-emblem .org-logo { width: 64px; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.7)); }
+.status-emblem .manufacturer-logo { width: 64px; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.7)); }
 
 /* ------------------------------------------------------------ rejillas */
 
@@ -952,12 +974,12 @@ button { font: inherit; color: inherit; }
   .app { padding-top: calc(var(--inset-t) + 8px); padding-bottom: calc(var(--inset-b) + 8px); }
   .topbar { margin-bottom: 10px; padding-bottom: 8px; }
   .brand { gap: 2px; }
-  .brand .org-logo { width: 46px; }
+  .brand .manufacturer-logo { width: 46px; }
   .brand span { display: none; }
   .topbar .title { font-size: 26px; padding-bottom: 10px; }
   .statusbar { min-height: 56px; margin-top: 10px; }
   .status-emblem { width: 84px; height: 72px; margin-top: -18px; }
-  .status-emblem .org-logo { width: 54px; }
+  .status-emblem .manufacturer-logo { width: 54px; }
   .rail-btn { min-height: 52px; gap: 6px; }
 }
 
