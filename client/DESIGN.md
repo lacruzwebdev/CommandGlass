@@ -47,6 +47,8 @@ Temas disponibles:
   con texto claro.
 - Cada tema muestra el logo oficial de su fabricante en versión monocroma clara,
   incluida la cabecera y el emblema central del HUD.
+- Los logos de la UI son marcas compactas sin el nombre completo: RSI conserva sus letras
+  estilizadas; Anvil muestra solo su símbolo. El filtro blanco se aplica también al emblema HUD.
 - El alcance visual del tema es colores y logos; se mantienen tipografía, formas y distribución.
 - El selector accesible de las cabeceras del panel y de escritorio persiste la elección localmente
   en `cg-theme` en cada almacenamiento de navegador/Electron. RSI es el

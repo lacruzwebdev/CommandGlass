@@ -1,7 +1,7 @@
 import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPin, Radar, Rocket, ScrollText, Server, ShieldAlert, ShieldCheck, Swords, Timer, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
-import { THEMES, readTheme, type ManufacturerTheme } from './theme.ts';
+import { THEMES, persistTheme, readTheme, type ManufacturerTheme } from './theme.ts';
 import { duration, hhmm } from './format.ts';
 import { LangSwitch, useLang } from './lang.tsx';
 import { useLive } from './live.tsx';
@@ -65,9 +65,7 @@ export function App() {
   const { t } = useLang();
   const [theme, setTheme] = useState<ManufacturerTheme>(readTheme);
   const chooseTheme = (value: string) => {
-    const next: ManufacturerTheme = value === 'Anvil' ? 'Anvil' : 'RSI';
-    setTheme(next);
-    try { localStorage.setItem('cg-theme', next); } catch { /* session preference still applies */ }
+    setTheme(persistTheme(value));
   };
   const manufacturer = THEMES[theme];
 
