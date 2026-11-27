@@ -83,3 +83,74 @@ test('desktop setup restores manufacturer theme and keeps warning colors semanti
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
 });
+
+test('desktop game warning stays readable and themed on the normal desktop path', async ({ page }) => {
+  await page.route('**/api/desktop', (route) => route.fulfill({
+    json: { version: 'test', gameDir: '', gameDirFound: false, dataDir: '', status: { found: false, active: false, lastWriteAt: null }, uexConfigured: true },
+  }));
+  await page.goto('/desktop.html');
+
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  const game = page.getByRole('region', { name: 'Star Citizen' });
+  const warning = game.getByText("Can't find Star Citizen");
+  await expect(warning).toBeVisible();
+
+  const getRenderedWarningColors = async () => {
+    const [text, panel] = await Promise.all([
+      warning.evaluate((element) => getComputedStyle(element).color),
+      game.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { border: style.borderTopColor, background: style.backgroundImage };
+      }),
+    ]);
+    return {
+      text,
+      ...panel,
+    };
+  };
+
+  const getFocusContrast = () => selector.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const color = style.outlineColor.match(/\d+/g)?.map(Number);
+    const background = getComputedStyle(document.body).backgroundColor.match(/\d+/g)?.map(Number);
+    if (!color || !background) throw new Error('Could not read rendered focus colors');
+    const luminance = ([r, g, b]: number[]) => {
+      const linear = (channel: number) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    };
+    const [a, b] = [luminance(color), luminance(background)].sort((x, y) => y - x);
+    return { width: style.outlineWidth, style: style.outlineStyle, color: style.outlineColor, contrast: (a + 0.05) / (b + 0.05) };
+  });
+  await expect(selector).toHaveValue('RSI');
+  const rsiColors = await getRenderedWarningColors();
+  expect(rsiColors).toEqual({
+    text: 'rgb(245, 194, 107)',
+    border: 'rgba(245, 194, 107, 0.4)',
+    background: 'linear-gradient(rgba(42, 31, 12, 0.95), rgba(20, 15, 7, 0.95))',
+  });
+
+  await selector.focus();
+  const focus = await getFocusContrast();
+  expect(focus.width).toBe('2px');
+  expect(focus.style).toBe('solid');
+  expect(focus.contrast).toBeGreaterThanOrEqual(3);
+
+  await selector.selectOption('Anvil');
+  const anvilColors = await getRenderedWarningColors();
+  expect(anvilColors).toEqual(rsiColors);
+  await selector.focus();
+  const anvilFocus = await getFocusContrast();
+  expect(anvilFocus).toEqual({
+    width: '2px',
+    style: 'solid',
+    color: 'rgb(127, 166, 80)',
+    contrast: expect.any(Number),
+  });
+  expect(anvilFocus.contrast).toBeGreaterThanOrEqual(3);
+  await expect(selector).toHaveValue('Anvil');
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
+});
