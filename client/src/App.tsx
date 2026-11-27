@@ -2,6 +2,7 @@ import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPi
 import { useEffect, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
 import { THEMES, useManufacturerTheme, type ManufacturerTheme, type ThemePreference } from './theme.ts';
+import { ThemeSwitch } from './components/ThemeSwitch.tsx';
 import { duration, hhmm } from './format.ts';
 import { LangSwitch, useLang } from './lang.tsx';
 import { useLive } from './live.tsx';
@@ -152,13 +153,7 @@ function TopBar({ title, theme, preference, onThemeChange }: { title: string; th
       <h1 className="title">{title}</h1>
       <div className="topbar-status">
         <LangSwitch />
-        <label className="theme-switch">
-          <span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span>
-          <select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={preference} onChange={(event) => onThemeChange(event.target.value)}>
-            {Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-            <option value="Auto">{preference === 'Auto' ? `Auto · ${theme}` : 'Auto'}</option>
-          </select>
-        </label>
+        <ThemeSwitch preference={preference} theme={theme} onThemeChange={onThemeChange} />
         {snapshot?.channel && snapshot.channel !== 'LIVE' && <span className="pill channel-pill">{snapshot.channel}</span>}
         <span className="pill"><span className={`dot ${dot}`} /> {text}</span>
         {state?.player.name && <span className="pill"><UserRound size={16} strokeWidth={1.6} aria-hidden /> {state.player.name}</span>}

@@ -4,6 +4,27 @@ import { telemetry, telemetryFixture } from './telemetry-fixture';
 
 test.beforeEach(async ({ page }) => isolate(page));
 
+test('Auto ignores a live vehicle response that expires during transport', async ({ page }) => {
+  await telemetryFixture(page);
+  const live = telemetry();
+  let requests = 0;
+  await page.route('**/api/telemetry*', async route => {
+    requests++;
+    if (requests === 2) {
+      await new Promise(resolve => setTimeout(resolve, 1800));
+      await route.fulfill({ json: { ...live, vehicle: { ...live.vehicle, className: 'DRAK_Cutlass_Black' } } });
+    } else {
+      await route.fulfill({ json: requests === 1 ? live : { ...live, vehicle: null } });
+    }
+  });
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  await expect.poll(() => requests).toBeGreaterThanOrEqual(3);
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+});
+
 test('Auto follows the active vehicle from Now without opening Telemetry', async ({ page }) => {
   await telemetryFixture(page);
   await page.goto('/');
@@ -14,6 +35,61 @@ test('Auto follows the active vehicle from Now without opening Telemetry', async
   await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
   await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(3, 17, 15)');
+});
+
+test('enabling Auto ignores an expired snapshot cached by Telemetry', async ({ page }) => {
+  await telemetryFixture(page);
+  let requests = 0;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/telemetry*', async route => {
+    requests++;
+    if (requests > 1) await pending;
+    await route.fulfill({ json: requests === 1 ? telemetry() : { ...telemetry(), vehicle: null } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Telemetry', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Ship', exact: true })).toBeVisible();
+  await expect.poll(() => requests).toBe(2);
+  await page.waitForTimeout(1800);
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · RSI');
+  release();
+  await page.waitForResponse('**/api/telemetry');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · RSI');
+});
+
+test('Auto restarts after its last consumer leaves a stalled request and ignores the late response', async ({ page }) => {
+  await telemetryFixture(page);
+  let requests = 0;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let releaseCurrent!: () => void;
+  const currentPending = new Promise<void>(resolve => { releaseCurrent = resolve; });
+  await page.route('**/api/telemetry*', async route => {
+    const request = ++requests;
+    if (request === 1) await pending;
+    if (request === 3) await currentPending;
+    await route.fulfill({ json: request === 1 ? telemetry() : request === 2 ? {
+      ...telemetry(), vehicle: { ...telemetry().vehicle, className: 'DRAK_Cutlass_Black' },
+    } : { ...telemetry(), vehicle: null } });
+  });
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect.poll(() => requests).toBe(1);
+  await selector.selectOption('Grey');
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');
+  await expect.poll(() => requests).toBe(3);
+  release();
+  await page.waitForTimeout(600);
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');
+  expect(requests).toBe(3);
+  releaseCurrent();
+  await expect.poll(() => requests).toBeGreaterThanOrEqual(4);
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');
 });
 
 test('Auto retains its effective theme through absent, disconnected and stale telemetry, then resumes', async ({ page }) => {

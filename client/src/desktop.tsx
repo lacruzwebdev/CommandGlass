@@ -9,6 +9,7 @@ import { Activity, CheckCircle2, Download, ExternalLink, FolderOpen, FolderSearc
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { THEMES, useManufacturerTheme, type ManufacturerTheme, type ThemePreference } from './theme.ts';
+import { ThemeSwitch } from './components/ThemeSwitch.tsx';
 import { hhmm } from './format.ts';
 import { LangProvider, LangSwitch, useLang } from './lang.tsx';
 import { startClientLog } from './clientLog.ts';
@@ -278,7 +279,7 @@ function Desktop() {
         <div className="desk-head-tools">
           <UpdateNotice />
           <LangSwitch />
-          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={preference} onChange={(event) => chooseTheme(event.target.value)}>{Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}<option value="Auto">{preference === 'Auto' ? `Auto · ${theme}` : 'Auto'}</option></select></label>
+          <ThemeSwitch preference={preference} theme={theme} onThemeChange={chooseTheme} />
         </div>
       </header>
 
@@ -593,7 +594,7 @@ function Setup({ info, chooseDir, choosing, dirMsg, theme, preference, onThemeCh
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
           <LangSwitch />
-          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={preference} onChange={(event) => onThemeChange(event.target.value)}>{Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}<option value="Auto">{preference === 'Auto' ? `Auto · ${theme}` : 'Auto'}</option></select></label>
+          <ThemeSwitch preference={preference} theme={theme} onThemeChange={onThemeChange} />
         </div>
       </header>
 
