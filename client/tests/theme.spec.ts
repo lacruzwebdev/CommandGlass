@@ -15,3 +15,21 @@ test('selects a manufacturer theme accessibly and restores it after reload', asy
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
 });
+
+
+test('manufacturer theme survives dashboard navigation and immersive controls', async ({ page }) => {
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Anvil');
+  await page.getByRole('button', { name: /Mandos|Controls/ }).click();
+  await expect(page.locator('.app.immersive')).toHaveAttribute('data-theme', 'Anvil');
+  await expect(page.locator('.app')).toHaveCSS('--accent', '#7FA650');
+  await page.getByRole('button', { name: /CommandGlass/ }).click();
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+});
+
+test('unknown saved theme falls back to RSI', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('cg-theme', 'unknown'));
+  await page.goto('/');
+  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('RSI');
+});
