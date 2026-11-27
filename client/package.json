@@ -7,7 +7,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "preview:edge": "vite --config vite.edge-preview.config.ts"
   },
   "dependencies": {
     "@fontsource/rajdhani": "^5.2.0",
