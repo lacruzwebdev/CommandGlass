@@ -75,6 +75,12 @@ typecheck y build correctos; diff sin errores de whitespace. Vite propio en
 4188, iniciado y detenido por Playwright. Instalación mediante `npm ci` en raíz
 y cliente; lockfiles intactos.
 
+Antes de entregar se fusionó `integration/xeneon-edge` en esta rama:
+`7c5324edc80eb3668c3deb9a95df6b4ccad18132` (incluye #8). Merge sin conflictos.
+Comprobaciones posteriores: **29/29 UI**, typecheck, build y diff correctos.
+Las seis pruebas nuevas de Mandos pasan junto con las ocho de Telemetría.
+El servidor no cambió durante ese merge; mantiene el resultado anterior 58/58.
+
 ## Hardware y límites
 
 Se reutiliza la evidencia de [#6](edge-6-validation.md): Edge 2560×720,
