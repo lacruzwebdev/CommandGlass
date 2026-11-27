@@ -41,6 +41,24 @@ Pre-integration checks: full existing + new UI suite **49 passed**, root/client
 typecheck and production build passed. Additional pagination failure test then
 passed after its red/green slice. Final integration checks recorded below.
 
+### Final integration result
+
+Merged integration tips `b593da7` (#21) and `84a441b` (#22) into this feature
+branch, without changing integration itself. At the latter tip:
+
+- Full Playwright suite: **62 passed**, `--workers=1`, port 4319.
+- `npm run typecheck`: passed (server/root and client).
+- `npm run build`: passed.
+- Final screenshots: evidence directory `final-tip/`.
+
+An earlier 2-worker integrated run had 55 passes and one intermittent failure
+in imported `contracts-edge.spec.ts:79`, at 1707×480: after keyboard End, the
+faction name was outside the viewport. Isolated runs passed, then repeated
+runs yielded 2 passes / 1 failure. The final full run passed, but this is **not
+a demonstrated fix** for that intermittent test. Preserve this follow-up for
+#21/#26; diagnostic artifacts are `final-integrated/`, `contracts-repro/` and
+`contracts-repeat/`. No Contracts code/tests were changed by #19.
+
 ## Evidence
 
 Artifacts are outside git:
