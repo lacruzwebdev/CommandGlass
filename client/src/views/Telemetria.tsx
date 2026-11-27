@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { n } from '../format.ts';
 import { locale, tr, useLang } from '../lang.tsx';
 import { getJson } from '../live.tsx';
+import './telemetry-edge.css';
 
 /**
  * Telemetría del juego (gRPC local de Star Citizen, solo lectura): personaje, nave y armas en directo.
@@ -178,8 +179,9 @@ export function Telemetria() {
     };
   }, [debug]);
 
-  const link: Link = failed || !snap ? 'off' : snap.link;
-  const showHelp = help || link === 'off';
+  const loading = !snap && !failed;
+  const link: Link = failed && snap ? 'stale' : snap?.link ?? 'off';
+  const showHelp = help || (!loading && link === 'off');
   const dbg = paused ? frozen : snap?.debug;
 
   const togglePause = () => {
@@ -188,7 +190,8 @@ export function Telemetria() {
   };
 
   let body;
-  if (showHelp) body = <HelpBody t={t} onBack={help && link !== 'off' ? () => setHelp(false) : undefined} />;
+  if (loading) body = <div className="tl-loading" role="status">{t('Cargando telemetría…', 'Loading telemetry…')}</div>;
+  else if (showHelp) body = <HelpBody t={t} onBack={help && link !== 'off' ? () => setHelp(false) : undefined} />;
   else if (link === 'waiting') body = <WaitBody t={t} ms={snap?.waitingMs ?? 0} onHelp={() => setHelp(true)} />;
   else if (debug && snap) body = <DebugBody t={t} snap={snap} dbg={dbg ?? null} paused={paused} onPause={togglePause} />;
   else if (snap?.vehicle && snap.actor) body = <ShipBody t={t} actor={snap.actor} vehicle={snap.vehicle} weapons={snap.weapons} />;
@@ -233,8 +236,11 @@ function Strip({
   const hz = fx(snap?.hz ?? 0, 0);
   let title: string;
   let sub: string;
-  if (failed) {
-    title = t('Apagada', 'Off');
+  if (!snap && !failed) {
+    title = t('Conectando', 'Connecting');
+    sub = t('Consultando la telemetría del juego', 'Requesting game telemetry');
+  } else if (failed) {
+    title = t('Error de conexión', 'Connection error');
     sub = t('Sin conexión con CommandGlass en el PC', 'No connection to CommandGlass on the PC');
   } else if (link === 'off') {
     title = t('Apagada', 'Off');
@@ -362,7 +368,7 @@ function ShipBody({ t, actor, vehicle, weapons }: { t: T; actor: Actor; vehicle:
 
 function CharacterPanel({ t, a }: { t: T; a: Actor }) {
   return (
-    <section className="panel tl-pj" aria-label={t('Personaje', 'Character')}>
+    <section className="panel tl-pj" aria-label={t('Personaje', 'Character')} tabIndex={0}>
       <PanelHead icon={UserRound} title={t('Personaje', 'Character')} extra={<span className="badge">{bi(t, LOCOMOTION[a.locomotion], String(a.locomotion))}</span>} />
       <div className="tl-vitals">
         {vitalsOf(a, t).map((r) => (
@@ -421,7 +427,7 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
   if (VTOL[v.vtol]) chips.push(bi(t, VTOL[v.vtol], ''));
   const noData = t('Sin dato en el espacio', 'No data in space');
   return (
-    <section className="panel tl-nave" aria-label={t('Nave', 'Ship')}>
+    <section className="panel tl-nave" aria-label={t('Nave', 'Ship')} tabIndex={0}>
       <PanelHead icon={Rocket} title={t('Nave', 'Ship')} extra={<span className="badge green">{t('Encendida', 'Powered')}</span>} />
       <div className="tl-id">
         <div className="tl-id-name">
@@ -544,7 +550,7 @@ function Heading({ t, deg }: { t: T; deg: number }) {
 function PowerPanel({ t, v }: { t: T; v: Vehicle }) {
   const on = v.power.filter(Boolean).length;
   return (
-    <section className="panel tl-power" aria-label={t('Energía', 'Power')}>
+    <section className="panel tl-power" aria-label={t('Energía', 'Power')} tabIndex={0}>
       <PanelHead icon={Zap} title={t('Energía', 'Power')} extra={<span className="tl-count">{t(`${on} de ${v.power.length}`, `${on} of ${v.power.length}`)}</span>} />
       <div className="tl-power-grid">
         {POWER.map((label, i) => (
@@ -570,7 +576,7 @@ function WeaponsPanel({ t, w }: { t: T; w: Weapons | null }) {
         extra={list.length ? <span className="tl-count">{t(`${ready} de ${list.length} listas`, `${ready} of ${list.length} ready`)}</span> : undefined}
       />
       {list.length ? (
-        <div className="tl-wlist">
+        <div className="tl-wlist" role="region" aria-label={t('Lista de armas', 'Weapon list')} tabIndex={0}>
           <div className="tl-wrow head" aria-hidden>
             <span />
             <span>{t('Energía', 'Power')}</span>
@@ -678,7 +684,7 @@ function Row({ k, v, u, tone }: { k: string; v: string; u?: string; tone?: 'ok' 
 function HelpBody({ t, onBack }: { t: T; onBack?: () => void }) {
   return (
     <div className="tl-help">
-      <section className="panel tl-steps" aria-label={t('Activar la telemetría', 'Turn on telemetry')}>
+      <section className="panel tl-steps" aria-label={t('Activar la telemetría', 'Turn on telemetry')} tabIndex={0}>
         <PanelHead
           icon={Power}
           title={t('Activar la telemetría del juego', "Turn on the game's telemetry")}
@@ -932,7 +938,7 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
             <span>{copied ? t('Copiado', 'Copied') : t('Copiar', 'Copy')}</span>
           </button>
         </div>
-        <div className="tl-rows" role="table" aria-label={t('Campos del fotograma', 'Frame fields')}>
+        <div className="tl-rows" role="table" aria-label={t('Campos del fotograma', 'Frame fields')} tabIndex={0}>
           <div className="tl-frow head" role="row">
             <span role="columnheader">{t('Campo', 'Field')}</span>
             <span role="columnheader">{t('Nombre (esquema)', 'Name (schema)')}</span>
