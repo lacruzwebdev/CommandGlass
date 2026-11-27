@@ -34,7 +34,30 @@ npm run dist:win   # release\commandglass_v.<versión>.exe
 
 ## Desarrollo
 
-Requisitos: Node.js 24 o superior.
+Se puede desarrollar en **Windows y Linux**. **Windows es la plataforma de ejecución
+y de pruebas de la aplicación de escritorio**, incluidas las integraciones con el
+juego y los monitores táctiles.
+
+Requisitos: Git y Node.js 24 o superior; se recomienda **Node.js 26**, como en CI.
+En Windows se pueden instalar desde PowerShell:
+
+```powershell
+winget install --id Git.Git --exact --source winget
+winget install --id OpenJS.NodeJS --version 26.12.1 --exact --source winget
+```
+
+Después de instalarlos, abre una terminal nueva para actualizar el `PATH`.
+En Linux, instala Node.js 26 y Git con el gestor de tu entorno.
+Desde la raíz del repositorio, instala las versiones de los archivos de bloqueo:
+
+```powershell
+npm ci
+npm ci --prefix client
+npm run build
+npm start
+```
+
+Como alternativa para una instalación rápida:
 
 ```powershell
 npm run setup     # instala dependencias y compila la interfaz
@@ -42,6 +65,34 @@ npm start         # arranca el servidor (o doble clic en "CommandGlass.cmd")
 ```
 
 Al arrancar, importa los logs archivados de `logbackups/` y empieza a vigilar `Game.log`.
+
+### Verificar el entorno
+
+```powershell
+npm test
+npm run typecheck
+npm run build
+npm --prefix client exec -- playwright install chromium
+npm --prefix client run test:ui
+```
+
+Las pruebas UI arrancan su propio servidor Vite en `127.0.0.1:4173`.
+Para desarrollar la interfaz con el servidor real, mantén `npm start` en una
+terminal y ejecuta `npm run dev:client` en otra.
+
+En Windows, comprueba también el arranque nativo y la generación del instalador:
+
+```powershell
+npm run desktop
+# Sal de la aplicación desde la bandeja antes de continuar.
+npm run dist:win
+```
+
+`npm run desktop` instala el ejecutable de Electron si falta (Electron 45 ofrece
+el comando `install-electron` separado de la instalación del paquete npm).
+
+La comprobación con Star Citizen, Mandos y pantallas táctiles requiere el juego y
+el hardware correspondiente; las pruebas UI no sustituyen esa validación.
 
 ### Pantallas locales y Corsair Xeneon Edge
 
