@@ -5,6 +5,7 @@ import { SessionSummaryCard } from '../components/SessionSummary.tsx';
 import { useLang } from '../lang.tsx';
 import { getJson } from '../live.tsx';
 import type { Overview, SessionSummary } from '../types.ts';
+import './archivo-edge.css';
 
 interface Wrapped {
   year: number;
@@ -30,10 +31,23 @@ function YearInReview() {
   const { t } = useLang();
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [w, setW] = useState<Wrapped | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    getJson<Wrapped>(`/api/wrapped?year=${year}`).then(setW).catch(() => setW(null));
-  }, [year]);
-  if (!w) return null;
+    let active = true;
+    setW(null);
+    setFailed(false);
+    getJson<Wrapped>(`/api/wrapped?year=${year}`)
+      .then(value => { if (active) setW(value); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [year, attempt]);
+  if (!w) return (
+    <section className="panel wrapped">
+      <div role={failed ? 'alert' : 'status'}>{failed ? t('No se ha podido cargar el resumen anual.', 'Could not load annual review.') : t('Cargando resumen anual…', 'Loading annual review…')}</div>
+      {failed && <button className="chip" onClick={() => setAttempt(a => a + 1)}>{t('Reintentar', 'Retry')}</button>}
+    </section>
+  );
   const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`);
   const list = (items: { name: string; v: string }[], empty: string) =>
     items.length ? items.map((i, k) => <div key={i.name} className="kv"><span><span className="wrap-rank">{k + 1}</span> {i.name}</span><span className="faint">{i.v}</span></div>) : <div className="empty">{empty}</div>;
@@ -103,13 +117,28 @@ export function Archivo() {
   const [picked, setPicked] = useState<number | null>(null);
   const [o, setO] = useState<Overview | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    getJson<Overview>('/api/overview').then(setO);
-    getJson<SessionSummary[]>('/api/sessions?limit=60').then(setSessions);
-  }, []);
+    let active = true;
+    setStatus('loading');
+    Promise.all([getJson<Overview>('/api/overview'), getJson<SessionSummary[]>('/api/sessions?limit=60')])
+      .then(([overview, rows]) => {
+        if (!active) return;
+        setO(overview);
+        setSessions(rows);
+        setStatus('ready');
+      }).catch(() => { if (active) setStatus('error'); });
+    return () => { active = false; };
+  }, [attempt]);
 
-  if (!o) return null;
+  if (status !== 'ready' || !o) return (
+    <section className="panel archive-state" role={status === 'error' ? 'alert' : 'status'}>
+      {status === 'error' ? t('No se ha podido cargar el archivo.', 'Could not load archive.') : t('Cargando archivo…', 'Loading archive…')}
+      {status === 'error' && <button className="chip" onClick={() => setAttempt(a => a + 1)}>{t('Reintentar', 'Retry')}</button>}
+    </section>
+  );
 
   const tiles: [number, string][] = [
     [o.hoursPlayed, t('Horas registradas', 'Hours recorded')],
@@ -123,25 +152,29 @@ export function Archivo() {
   ];
 
   return (
-    <div className="stack">
-      <SessionSummaryCard key={picked ?? 'last'} id={picked ?? 'last'} />
-      <YearInReview />
-      <div className="panel">
-        <div className="label">
-          <Archive size={14} aria-hidden /> {t('Tu historial', 'Your history')}
-          {o.firstSession && (lang === 'es' ? ` desde el ${day(o.firstSession).toLowerCase()}` : ` since ${day(o.firstSession)}`)}
-        </div>
-        <div className="grid g4">
-          {tiles.map(([v, k]) => (
-            <div className="stat" key={k}>
-              <div className="v">{n(v)}</div>
-              <div className="k">{k}</div>
-            </div>
-          ))}
-        </div>
+    <div className="stack archive-layout">
+      <div className="archive-detail">
+        <SessionSummaryCard key={picked ?? 'last'} id={picked ?? 'last'} />
       </div>
+      <section className="stack archive-review" aria-label={t('Resumen anual e historial', 'Annual review and history')} tabIndex={0}>
+        <YearInReview />
+        <div className="panel">
+          <div className="label">
+            <Archive size={14} aria-hidden /> {t('Tu historial', 'Your history')}
+            {o.firstSession && (lang === 'es' ? ` desde el ${day(o.firstSession).toLowerCase()}` : ` since ${day(o.firstSession)}`)}
+          </div>
+          <div className="grid g4">
+            {tiles.map(([v, k]) => (
+              <div className="stat" key={k}>
+                <div className="v">{n(v)}</div>
+                <div className="k">{k}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      <div className="panel sessions">
+      <section className="panel sessions" aria-label={t('Últimas sesiones', 'Recent sessions')} tabIndex={0}>
         <div className="label">{t('Últimas sesiones', 'Recent sessions')}</div>
         <div className="row head">
           <span>{t('Fecha', 'Date')}</span>
@@ -149,17 +182,22 @@ export function Archivo() {
           <span>Build</span>
           <span>{t('Eventos', 'Events')}</span>
         </div>
+        {!sessions.length && <div className="empty">{t('Aún no hay sesiones registradas.', 'No sessions recorded yet.')}</div>}
         {sessions.map((s) => (
-          <div className={`row session-row ${picked === s.id ? 'on' : ''}`} key={s.id} role="button" tabIndex={0}
-            onClick={() => (setPicked(s.id), window.scrollTo({ top: 0 }), document.querySelector('.view')?.scrollTo({ top: 0, behavior: 'smooth' }))}
-            onKeyDown={(e) => e.key === 'Enter' && setPicked(s.id)}>
+          <button className={`row session-row ${picked === s.id ? 'on' : ''}`} key={s.id} aria-pressed={picked === s.id}
+            onClick={() => {
+              setPicked(s.id);
+              if (!window.matchMedia('(min-width: 1600px) and (max-height: 900px)').matches) {
+                document.querySelector('.view')?.scrollTo({ top: 0, behavior: 'instant' });
+              }
+            }}>
             <span>{s.started_at ? day(s.started_at) : s.key}</span>
             <span>{s.started_at ? duration(s.started_at, s.ended_at) : '—'}</span>
             <span className="faint">{s.build}</span>
             <span>{n(s.event_count)}</span>
-          </div>
+          </button>
         ))}
-      </div>
+      </section>
     </div>
   );
 }
