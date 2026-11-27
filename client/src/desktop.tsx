@@ -281,7 +281,7 @@ function Desktop() {
         <div className="desk-head-tools">
           <UpdateNotice />
           <LangSwitch />
-          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => chooseTheme(event.target.value)}><option value="RSI">RSI</option><option value="Anvil">Anvil</option></select></label>
+          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => chooseTheme(event.target.value)}>{Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}</select></label>
         </div>
       </header>
 
@@ -596,7 +596,7 @@ function Setup({ info, chooseDir, choosing, dirMsg, theme, onThemeChange }: { in
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
           <LangSwitch />
-          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}><option value="RSI">RSI</option><option value="Anvil">Anvil</option></select></label>
+          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}>{Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}</select></label>
         </div>
       </header>
 
