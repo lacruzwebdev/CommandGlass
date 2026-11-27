@@ -1,0 +1,138 @@
+import { expect, test } from '@playwright/test';
+import { events, isolate, liveFixture, snapshot } from './edge-fixture';
+
+test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
+
+test('all ten section targets remain simultaneously visible, including Controls', async ({ page }) => {
+  await isolate(page);
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  const names = ['Now', 'Controls', 'Logbook', 'Contacts', 'Telemetry', 'Contracts', 'Combat', 'Trade', 'Map', 'Archive'];
+  for (const name of [...names, 'Controls', 'Now']) {
+    for (const label of names) {
+      const button = nav.getByRole('button', { name: label, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const box = await button.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(48);
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+    }
+    await nav.getByRole('button', { name, exact: true }).tap();
+    await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page');
+  }
+});
+
+for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }]) {
+  test(`themes, language, focus and rescue link at ${viewport.width}×${viewport.height}${viewport.width < 2560 ? ' (stress only)' : ''}`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await isolate(page);
+    const downed = structuredClone(snapshot);
+    downed.state!.downedAt = new Date().toISOString();
+    await liveFixture(page, downed);
+    await page.goto('/');
+    for (const theme of ['RSI', 'Anvil']) {
+      const selector = page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ });
+      await selector.selectOption(theme);
+      await selector.focus();
+      await expect(selector).toBeFocused();
+      await expect(selector).toHaveCSS('outline-style', 'solid');
+      const box = await selector.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+      await page.getByRole('button', { name: theme === 'RSI' ? 'ES' : 'EN', exact: true }).tap();
+      const nav = page.getByRole('navigation');
+      await expect(nav.getByRole('button')).toHaveCount(10);
+      for (const button of await nav.getByRole('button').all()) {
+        await expect(button).toBeInViewport({ ratio: 1 });
+      }
+      const panels = page.getByRole('main').getByRole('region');
+      await expect(panels).toHaveCount(7);
+      const boxes = [];
+      for (const panel of await panels.all()) {
+        await expect(panel).toBeInViewport({ ratio: 1 });
+        boxes.push((await panel.boundingBox())!);
+        expect(await panel.evaluate(el => ({ name: el.getAttribute('aria-label'), overflow: el.scrollWidth - el.clientWidth }))).toEqual({
+          name: await panel.getAttribute('aria-label'), overflow: 0,
+        });
+      }
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+      }
+      const link = page.getByRole('link', { name: /Ir a Mandos|Go to Controls/ });
+      await expect(page.getByText(/^(Incapacitado|Incapacitated)$/)).toHaveCSS('color', 'rgb(245, 194, 107)');
+      await link.scrollIntoViewIfNeeded();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      await link.focus();
+      await page.keyboard.press('Enter');
+      await expect(nav.getByRole('button', { name: /^(Controls|Mandos)$/ })).toHaveAttribute('aria-current', 'page');
+      await nav.getByRole('button', { name: /^(Now|Ahora)$/ }).tap();
+      await expect(page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ })).toHaveValue(theme);
+    }
+    await info.attach('Now panoramic', { body: await page.screenshot({ path: info.outputPath('now.png') }), contentType: 'image/png' });
+  });
+}
+
+test('Now keeps context and variable lists visible without duplicated HUD data', async ({ page }) => {
+  await isolate(page);
+  await liveFixture(page);
+  await page.route('**/api/events?**', route => route.fulfill({ json: events }));
+  await page.goto('/');
+  for (const name of ['Location', 'Jurisdiction', 'Ship', 'Active contracts', 'Health', 'This session', 'Live logbook']) {
+    await expect(page.getByRole('region', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await expect(page.getByText(snapshot.state!.location!.name, { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByText(snapshot.state!.ship!.name, { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'This session', exact: true }).getByText(snapshot.state!.shard!.label, { exact: false })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'This session', exact: true }).getByText('aUEC spent', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('region', { name: 'This session', exact: true }).getByText('4,000', { exact: true })).toBeInViewport({ ratio: 1 });
+  for (const [name, last] of [['Active contracts', 'Rescue contract 15'], ['Health', 'City hospitals heal everything.'], ['Live logbook', 'Expedition event 1']]) {
+    const region = page.getByRole('region', { name, exact: true });
+    const before = await page.getByRole('region', { name: 'Location', exact: true }).boundingBox();
+    await region.focus();
+    await page.keyboard.press('End');
+    await expect(region.getByText(last, { exact: false }).last()).toBeInViewport();
+    expect(await page.getByRole('region', { name: 'Location', exact: true }).boundingBox()).toEqual(before);
+  }
+  const text = page.getByText(snapshot.state!.location!.name, { exact: true }).filter({ visible: true });
+  expect(await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+});
+
+test('Now distinguishes loading the logbook from an API error and can retry', async ({ page }) => {
+  await isolate(page);
+  await liveFixture(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/events?**', async route => {
+    await pending;
+    await route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+  });
+  await page.goto('/');
+  await expect(page.getByText('Loading recent events…')).toBeVisible();
+  release();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not load recent events.' })).toBeVisible();
+  await page.route('**/api/events?**', route => route.fulfill({ json: [] }));
+  await page.getByRole('button', { name: 'Retry', exact: true }).tap();
+  await expect(page.getByText('Nothing has happened this session yet.')).toBeVisible();
+});
+
+test('empty and waiting states, event text and secondary text meet Edge reading sizes', async ({ page }) => {
+  await isolate(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Waiting for the game' })).toBeInViewport();
+  await expect(page.getByText('No connection to the PC', { exact: true })).toBeVisible();
+  const empty = structuredClone(snapshot);
+  empty.state!.missions = [];
+  empty.state!.injuries = [];
+  await liveFixture(page, empty);
+  await page.reload();
+  const message = page.getByText('No active contracts. Accept one from your in-game mobiGlas.');
+  await expect(message).toBeVisible();
+  expect(await message.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
+  await expect(page.getByText('No injuries', { exact: true })).toBeVisible();
+  await page.route('**/api/events?**', route => route.fulfill({ json: events }));
+  await page.reload();
+  const event = page.getByText('Expedition event 14', { exact: true });
+  await expect(event).toBeVisible();
+  expect(await event.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+  const time = page.getByRole('region', { name: 'Live logbook' }).getByText(/^\d\d:\d\d$/).first();
+  expect(await time.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
+});

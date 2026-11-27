@@ -14,16 +14,30 @@ export function Ahora() {
   const sessionId = snapshot?.status.sessionId ?? null;
   const [recent, setRecent] = useState<GameEvent[]>([]);
   const [baseline, setBaseline] = useState(0);
+  const [feedStatus, setFeedStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
   const { t } = useLang();
   useTick(30_000);
 
   useEffect(() => {
-    if (sessionId === null) return;
+    let current = true;
+    setRecent([]);
+    setBaseline(0);
+    if (sessionId === null) {
+      setFeedStatus('ready');
+      return;
+    }
+    setFeedStatus('loading');
     getJson<GameEvent[]>('/api/events?session=current&min=1&limit=14').then((evs) => {
+      if (!current) return;
       setRecent(evs);
       setBaseline(evs[0]?.id ?? 0);
+      setFeedStatus('ready');
+    }).catch(() => {
+      if (current) setFeedStatus('error');
     });
-  }, [sessionId]);
+    return () => { current = false; };
+  }, [sessionId, attempt]);
 
   const feed = useMemo(
     () => mergeEvents(liveEvents.filter((e) => e.importance >= 1 && e.sessionId === sessionId), recent).slice(0, 14),
@@ -47,22 +61,27 @@ export function Ahora() {
   }
 
   return (
-    <div className="stack">
-      <div className="grid g3">
+    <div className="stack now-layout">
+      <div className="grid g3 now-context">
         <LocationCard s={state} />
         <ZoneCard s={state} />
         <ShipCard s={state} />
       </div>
 
-      <div className="grid g3">
+      <div className="grid g3 now-activity">
         <MissionsCard s={state} />
         <HealthCard s={state} />
         <SessionCard s={state} />
       </div>
 
-      <div className="panel">
+      <div className="panel now-events" role="region" aria-label={t('Bitácora en directo', 'Live logbook')} tabIndex={0}>
         <div className="label"><Activity size={14} aria-hidden /> {t('Bitácora en directo', 'Live logbook')}</div>
-        {feed.length === 0 && <div className="empty">{t('Aún no ha pasado nada en esta sesión.', 'Nothing has happened this session yet.')}</div>}
+        {feedStatus === 'loading' && <div className="empty" role="status">{t('Cargando eventos recientes…', 'Loading recent events…')}</div>}
+        {feedStatus === 'error' && <div role="alert">
+          <p>{t('No se pudieron cargar los eventos recientes.', 'Could not load recent events.')}</p>
+          <button className="chip" onClick={() => setAttempt(n => n + 1)}>{t('Reintentar', 'Retry')}</button>
+        </div>}
+        {feedStatus === 'ready' && feed.length === 0 && <div className="empty">{t('Aún no ha pasado nada en esta sesión.', 'Nothing has happened this session yet.')}</div>}
         {feed.map((e) => (
           <EventRow key={e.id} e={e} fresh={e.id > baseline} />
         ))}
@@ -75,7 +94,7 @@ function LocationCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   const loc = s.location;
   return (
-    <div className="panel">
+    <div className="panel" role="region" aria-label={t('Ubicación', 'Location')} tabIndex={0}>
       <div className="label"><MapPin size={14} aria-hidden /> {t('Ubicación', 'Location')}</div>
       {loc ? (
         <>
@@ -99,7 +118,7 @@ function ZoneCard({ s }: { s: LiveState }) {
   const j = s.jurisdiction;
   const lawless = !!j?.lawless;
   return (
-    <div className={`panel ${lawless ? 'warn' : s.armistice ? 'safe' : ''}`}>
+    <div className={`panel ${lawless ? 'warn' : s.armistice ? 'safe' : ''}`} role="region" aria-label={t('Jurisdicción', 'Jurisdiction')} tabIndex={0}>
       <div className="label">
         {lawless ? <ShieldAlert size={14} aria-hidden /> : <ShieldCheck size={14} aria-hidden />} {t('Jurisdicción', 'Jurisdiction')}
       </div>
@@ -118,7 +137,7 @@ function ShipCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   const ship = s.ship;
   return (
-    <div className="panel">
+    <div className="panel" role="region" aria-label={t('Nave', 'Ship')} tabIndex={0}>
       <div className="label"><Rocket size={14} aria-hidden /> {t('Nave', 'Ship')}</div>
       {ship ? (
         <>
@@ -140,7 +159,7 @@ function ShipCard({ s }: { s: LiveState }) {
 function MissionsCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   return (
-    <div className="panel">
+    <div className="panel now-missions" role="region" aria-label={t('Contratos activos', 'Active contracts')} tabIndex={0}>
       <div className="label"><FileText size={14} aria-hidden /> {t('Contratos activos', 'Active contracts')} · {s.missions.length}</div>
       {s.missions.length === 0 && (
         <div className="empty">{t('Ningún contrato activo. Acepta uno en el mobiGlas del juego.', 'No active contracts. Accept one from your in-game mobiGlas.')}</div>
@@ -173,7 +192,7 @@ function HealthCard({ s }: { s: LiveState }) {
   const worstTier = injuries.length ? Math.min(...injuries.map((i) => i.tier || 3)) : null;
   const tone = downed ? 'warn' : injuries.some((i) => i.severity === 'Severe') ? 'warn' : '';
   return (
-    <div className={`panel ${tone}`}>
+    <div className={`panel now-health ${tone}`} role="region" aria-label={t('Salud', 'Health')} tabIndex={0}>
       <div className="label"><HeartPulse size={14} aria-hidden /> {t('Salud', 'Health')}</div>
       {downed ? (
         <>
@@ -220,10 +239,11 @@ function SessionCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   const st = s.stats;
   return (
-    <div className="panel">
+    <div className="panel now-session" role="region" aria-label={t('Esta sesión', 'This session')} tabIndex={0}>
       <div className="label">
         <Crosshair size={14} aria-hidden /> {t('Esta sesión', 'This session')} {s.startedAt && `· ${duration(s.startedAt, s.endedAt)}`}
       </div>
+      <div className="sub now-shard">Shard · {s.shard?.label ?? '—'}</div>
       <div className="stat-grid">
         <Stat v={st.missionsCompleted} k={t('Contratos completados', 'Contracts completed')} tone="good" />
         <Stat v={st.missionsFailed} k={t('Contratos fallidos', 'Contracts failed')} tone={st.missionsFailed ? 'bad' : undefined} />

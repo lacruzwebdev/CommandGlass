@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { isolate } from './edge-fixture';
+
+test.beforeEach(async ({ page }) => isolate(page));
 
 test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', async ({ page }) => {
   await page.goto('/');
