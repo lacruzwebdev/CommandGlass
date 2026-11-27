@@ -1,0 +1,114 @@
+/* Local Edge composition. The common HUD remains the single source of session
+   context; telemetry's ship class is live instrumentation, not the log's ship name. */
+@media (min-width: 1600px) and (max-height: 900px) {
+  .app:has(.tl) .view { height: 100%; overflow: hidden; }
+  .app:has(.tl) .statusbar {
+    grid-template-columns: 1.3fr 1.2fr 1.5fr .65fr .7fr 1.1fr;
+    margin-top: 0; min-height: 64px;
+  }
+  .app:has(.tl) .status-emblem { display: none; }
+  .app:has(.tl) .seg-hud { padding: 4px 14px; gap: 8px; }
+  .app:has(.tl) .seg-hud .k { font-size: 18px; color: var(--muted); }
+  .app:has(.tl) .seg-hud .v { font-size: 20px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .tl { font-size: 20px; gap: 8px; }
+  .tl.stale .tl-body { opacity: 1; }
+  .tl .tl-loading { display: grid; place-items: center; font-size: 24px; }
+  .tl .tl-wait .panel {
+    max-width: 1400px; height: 100%; display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 240px; gap: 16px;
+    text-align: left; align-content: center;
+  }
+  .tl .tl-wait-ring { grid-column: 1; grid-row: 1 / 4; }
+  .tl .tl-wait h2, .tl .tl-wait p { grid-column: 2; max-width: none; }
+  .tl .tl-waitstat { grid-column: 3; grid-row: 1 / 3; text-align: center; }
+  .tl .tl-wait .tl-btn { grid-column: 3; grid-row: 3; }
+  .tl .tl-wait p { font-size: 20px; }
+  .tl .tl-wait p.sub { font-size: 18px; }
+  .tl .tl-noship { font-size: 18px; }
+  .tl .tl-noship strong { font-size: 20px; }
+  .tl .tl-row { flex-wrap: wrap; }
+  .tl .tl-debug { grid-template-columns: minmax(500px, 1fr) minmax(0, 2fr); }
+  .tl .tl-debugcol { overflow: auto; scrollbar-width: auto; overscroll-behavior: contain; }
+  .tl .tl-debugcol .sub, .tl .tl-brow, .tl .tl-brow .tl-mono, .tl .tl-ifcs span { font-size: 18px; line-height: 1.2; }
+  .tl .tl-brow { min-height: 32px; }
+  .tl .tl-brow .name { white-space: normal; overflow-wrap: anywhere; }
+  .tl .tl-frame { overflow: hidden; }
+  .tl .tl-rows { flex: 1 1 0; padding-bottom: 4px; }
+  .tl .tl-frow { grid-template-columns: minmax(140px, .65fr) minmax(190px, 1fr) minmax(0, 3fr); font-size: 20px; }
+  .tl .tl-frow > span { white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+  .tl .tl-frow.head { font-size: 18px; }
+  .tl :is(.empty, .tl-steps p, .tl-steps li, .tl-exp-panel p, .tl-when) { font-size: 20px; }
+  .tl :is(.tl-steps .sub, .tl-safe, .tl-code) { font-size: 18px; }
+  .tl .tl-code { white-space: normal; overflow-wrap: anywhere; }
+  .tl .tl-ship {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1.8fr) minmax(0, .7fr) minmax(0, 1.4fr);
+    gap: 12px;
+  }
+  .tl .tl-sys { display: contents; }
+  .tl .tl-ship > .panel, .tl .tl-sys > .panel { grid-area: auto; }
+  .tl .panel { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; }
+  .tl .panel > * { flex-shrink: 0; }
+  .tl .panel .label { margin: 0 0 6px; padding: 0 0 8px; font-size: 18px; }
+  .tl :is(.k, .tl-sub, .tl-unit, .tl-count, .badge, .tl-chip, .tl-type, .tl-legend,
+      .tl-light .name, .tl-light .state, .tl-ins .tl-note, .tl-mono, .tl-wname .tl-mono,
+      .tl-wrow.head, .tl-strip-text small) { font-size: 18px; line-height: 1.15; }
+  .tl :is(.tl-vital > .k, .tl-row > .k, .tl-tile > .k, .tl-balance.big .k) { font-size: 18px; }
+  .tl :is(.tl-vital .v, .tl-cell .v, .tl-row .v, .tl-ins .v, .tl-heading strong,
+      .tl-wname > div:first-child, .tl-strip-text strong, .tl-sysbox, .tl-light .code) { font-size: 20px; line-height: 1.15; }
+  .tl :is(.tl-class, .tl-speed, .tl-vs, .tl-tile .v) { font-size: 24px; }
+  .tl :is(.tl-cell .v, .tl-wname > div:first-child, .tl-light .name, .tl-ins .tl-note,
+      .tl-ins > .k, .tl-sysbox .txt, .tl-strip-text small, .tl-strip-text strong) {
+    white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+  }
+  .tl :is(button, .tl-btn.small) { min-width: 48px; min-height: 48px; font-size: 20px; height: auto; }
+  .tl .tl-strip { flex-shrink: 0; padding: 8px 12px; }
+  .tl .tl-vital { grid-template-columns: minmax(130px, 1fr) minmax(20px, .5fr) auto; min-height: 26px; gap: 8px; }
+  .tl .tl-pj { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 6px; }
+  .tl .tl-pj > * { grid-column: 1 / -1; }
+  .tl .tl-pj > .label { grid-column: 1; grid-row: 1; }
+  .tl .tl-pj > .tl-balance { grid-column: 2; grid-row: 1; margin: 0; padding: 0; border: 0; flex-wrap: wrap; gap: 4px; }
+  .tl .tl-vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+  .tl .tl-vital { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .tl .tl-vital > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .tl .tl-vital > .k { grid-column: 1; grid-row: 1; white-space: normal; }
+  .tl .tl-vital > .v { grid-column: 2; grid-row: 1; }
+  .tl .tl-env { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tl .tl-id-name, .tl .tl-ann-head { flex-wrap: wrap; }
+  .tl .tl-nave { display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-auto-rows: max-content; gap: 4px; }
+  .tl .tl-nave > :not(.label):not(.tl-id) { grid-column: 1 / -1; }
+  .tl .tl-nave .label { flex-wrap: wrap; align-content: start; }
+  .tl .tl-nave .label .tl-grow { min-width: max-content; }
+  .tl .tl-ann { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .tl .tl-instr { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tl .tl-id { gap: 4px; }
+  .tl .tl-light { display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 3px; min-height: 0; gap: 2px; }
+  .tl .tl-light .code { grid-column: 1; grid-row: 1; }
+  .tl .tl-light .state { grid-column: 2; grid-row: 1; text-align: right; letter-spacing: .02em; }
+  .tl .tl-light .name { grid-column: 1 / -1; grid-row: 2; }
+  .tl .tl-legend { gap: 10px; }
+  .tl .tl-hero { padding: 0; }
+  .tl .tl-ins { padding: 6px; gap: 4px; }
+  .tl .tl-power-grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .tl .tl-sysbox { min-height: 28px; white-space: normal; }
+  .tl .tl-weapons { overflow: hidden; }
+  .tl .tl-wlist { flex: 1 1 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  .tl .tl-wrow { flex-shrink: 0; grid-template-columns: minmax(0, 1fr) 72px 64px 64px; padding: 8px 0; gap: 6px; }
+  .tl .tl-wrow.head { position: sticky; top: 0; background: var(--hull-solid); z-index: 1; letter-spacing: .02em; }
+  .tl .tl-cm { flex-shrink: 0; }
+  .tl :is(.panel, .tl-wlist, .tl-rows):focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+}
+
+/* Unvalidated scale stress cases retain every field through local scrolling. */
+@media (min-width: 1600px) and (max-width: 2300px) and (max-height: 900px) {
+  .tl .tl-vitals { grid-template-columns: minmax(0, 1fr); }
+  .tl .tl-env { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl .tl-pj > .label, .tl .tl-pj > .tl-balance { grid-column: 1 / -1; grid-row: auto; }
+  .tl .tl-ann { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .tl .tl-light { display: flex; }
+  .tl .tl-instr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tl .tl-id-name { flex-direction: column; gap: 4px; }
+  .tl .tl-power .label, .tl .tl-weapons .label { flex-wrap: wrap; }
+  .tl .tl-weapons { overflow: auto; }
+  .tl .tl-wlist { min-height: 140px; }
+}
