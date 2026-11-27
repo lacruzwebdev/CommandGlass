@@ -4,6 +4,7 @@ import { ago, day, duration, hhmm, n } from '../format.ts';
 import { getJson, useLive } from '../live.tsx';
 import { useLang } from '../lang.tsx';
 import { MISSION_KIND } from '../terms.ts';
+import './contracts-edge.css';
 import type { Briefing, CommunityContract, Mission, MissionIntel, MissionKind, MissionsResponse, Outcome, WikiInfo } from '../types.ts';
 
 /**
@@ -24,13 +25,17 @@ export function Contratos() {
   const { t } = useLang();
   const { snapshot, liveEvents } = useLive();
   const [data, setData] = useState<MissionsResponse | null>(null);
+  const [error, setError] = useState(false);
   const [kind, setKind] = useState<MissionKind | 'all'>('all');
   const [outcome, setOutcome] = useState<Outcome | 'all'>('all');
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<string | null>(null);
 
-  const load = () => getJson<MissionsResponse>('/api/missions').then(setData).catch(() => setData(null));
+  const load = () => {
+    setError(false);
+    return getJson<MissionsResponse>('/api/missions').then(setData).catch(() => setError(true));
+  };
   useEffect(() => {
     load();
   }, []);
@@ -56,13 +61,19 @@ export function Contratos() {
   }, [data, kind, outcome, query]);
   useEffect(() => setLimit(PAGE), [kind, outcome, query]);
 
-  if (!data) return <div className="panel"><div className="empty">{t('Cargando contratos…', 'Loading contracts…')}</div></div>;
+  if (!data) return <div className="contracts-layout"><div className="panel">
+    {error ? <div className="empty">
+      <p role="alert">{t('No se pudieron cargar los contratos.', 'Could not load contracts.')}</p>
+      <button className="chip" onClick={load}>{t('Reintentar', 'Retry')}</button>
+    </div> : <div className="empty">{t('Cargando contratos…', 'Loading contracts…')}</div>}
+  </div></div>;
 
   const tot = data.totals;
   const maxKind = Math.max(1, ...data.kinds.map((k) => k.total));
 
   return (
-    <div className="stack">
+    <div className="stack contracts-layout">
+      <div className="stack contracts-overview" role="region" aria-label={t('Briefings y resumen', 'Briefings and summary')} tabIndex={0}>
       <section aria-label={t('En curso', 'In progress')}>
         {live && activeIds.size > 0 ? (
           <div className="stack">
@@ -158,7 +169,8 @@ export function Contratos() {
         </section>
       )}
 
-      <section aria-label={t('Historial', 'History')}>
+      </div>
+      <section className="contracts-history" aria-label={t('Historial', 'History')}>
         <div className="toolbar">
           <input
             className="search"
@@ -179,7 +191,7 @@ export function Contratos() {
             </button>
           )}
         </div>
-        <div className="panel mission-list">
+        <div className="panel mission-list" role="region" aria-label={t('Registros de contratos', 'Contract records')} tabIndex={0}>
           {shown.length === 0 && <div className="empty">{t('Ningún contrato coincide. Prueba a quitar algún filtro.', 'No contracts match. Try removing a filter.')}</div>}
           {shown.slice(0, limit).map((m) => (
             <MissionRow key={m.id} m={m} active={activeIds.has(m.id)} open={open === m.id} onToggle={() => setOpen(open === m.id ? null : m.id)} />
