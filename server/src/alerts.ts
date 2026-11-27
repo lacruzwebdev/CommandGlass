@@ -2,8 +2,8 @@ import { tx } from './i18n.ts';
 import type { GameEvent } from './parser/types.ts';
 
 /**
- * Alertas para el tablet: de los eventos en directo, los que merecen un aviso emergente.
- * Se calculan en el servidor para que todos los dispositivos vean lo mismo; cada tablet decide si suena.
+ * Alertas para los paneles: de los eventos en directo, los que merecen un aviso emergente.
+ * Se calculan en el servidor para que todas las ventanas vean lo mismo; cada ventana decide si suena.
  * Los textos salen en el idioma de la interfaz; los eventos llegan ya con `summary` en ese idioma.
  */
 

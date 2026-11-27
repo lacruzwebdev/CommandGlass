@@ -1,7 +1,7 @@
 ; Extras del instalador de CommandGlass (lo incluye electron-builder en su script NSIS).
 ; - Página "Star Citizen": detecta dónde está el juego y, si no, pide la carpeta.
 ; - Guarda lo elegido en $INSTDIR\install.json para que la app lo use al arrancar.
-; - Regla de firewall para que el tablet conecte por la red local (solo redes privadas).
+; - Elimina la regla de firewall de instalaciones anteriores: el servidor es solo local.
 ; Nada de esto escribe en la carpeta del juego.
 
 !include MUI2.nsh
@@ -9,8 +9,6 @@
 !include LogicLib.nsh
 
 ; Textos en inglés (1033) y en español (3082): el instalador usa el idioma de Windows.
-LangString CgFirewall 1033 "CommandGlass: tablet connection over the local network"
-LangString CgFirewall 3082 "CommandGlass: conexión del tablet por la red local"
 
 !ifndef BUILD_UNINSTALLER
 
@@ -197,8 +195,6 @@ FunctionEnd
     ${EndIf}
   !endif
   nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="CommandGlass"'
-  Pop $0
-  nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="CommandGlass" dir=in action=allow program="$INSTDIR\CommandGlass.exe" enable=yes profile=private description="$(CgFirewall)"'
   Pop $0
 !macroend
 

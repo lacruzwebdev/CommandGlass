@@ -170,8 +170,8 @@ export function Comercio() {
             {refinery.length === 0 ? (
               <div className="empty">
                 {t(
-                  'Ninguna orden de refinería terminada todavía. Te avisaré en el tablet cuando una esté lista.',
-                  "No refinery jobs finished yet. I'll let you know on the tablet when one is ready.",
+                  'Ninguna orden de refinería terminada todavía. Te avisaré cuando una esté lista.',
+                  "No refinery jobs finished yet. I'll let you know when one is ready.",
                 )}
               </div>
             ) : (

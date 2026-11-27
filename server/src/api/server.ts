@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize } from 'node:path';
-import QRCode from 'qrcode';
 import { APP_VERSION, CLIENT_DIST, DATA_DIR, SHARED_DIR, type AppConfig } from '../config.ts';
 import type { LiveTailer } from '../ingest/tailer.ts';
 import type { BindingsService, GameLang } from '../game/bindings.ts';
@@ -37,18 +36,15 @@ const MIME: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.json': 'application/json; charset=utf-8',
-  '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
 };
 
-const COOKIE = 'scm_key';
 
 export interface ServerDeps {
   config: AppConfig;
   store: Store;
   tailer: LiveTailer;
-  lanUrl: string;
   bindings: BindingsService;
   keys: KeySender;
   wiki: WikiMissions;
@@ -82,10 +78,10 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, lanUrl, bindings, keys, wiki, catalog, community, uex, starmap, telemetry }: ServerDeps) {
-  // Conexiones en directo abiertas; "remote" = desde otro dispositivo (el iPad), no desde este PC.
-  const clients = new Map<ServerResponse, { remote: boolean; since: string; agent: string }>();
-  // Límite de informes de los tablets por dirección (por si una interfaz rota se pone a mandar errores sin parar).
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry }: ServerDeps) {
+  // Conexiones en directo de las ventanas locales.
+  const clients = new Map<ServerResponse, { since: string; agent: string }>();
+  // Límite de informes por dirección, por si una interfaz manda errores sin parar.
   const clientLogHits = new Map<string, number[]>();
 
   const broadcast = (event: string, data: unknown) => {
@@ -109,7 +105,7 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
   tailer.on('session', (state: LiveState) => broadcast('state', snapshot(state)));
 
   // Mantiene viva la conexión y refresca el indicador "en directo".
-  setInterval(() => broadcast('status', tailer.status()), 15_000);
+  const heartbeat = setInterval(() => broadcast('status', tailer.status()), 15_000);
 
   /** Estado para la interfaz: a cada contrato activo se le añade lo que da (reputación, recompensa) según la wiki. */
   // Versión del juego según la carpeta: LIVE, PTU, EPTU…
@@ -146,7 +142,6 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
     return { state: { ...state, shard, missions }, status: tailer.status(), channel };
   }
 
-  const pairUrl = `${lanUrl}/?k=${config.pairKey}`;
 
   /** Idioma de la interfaz y de los nombres del juego (el que usas en Star Citizen). */
   const gameLang = (): GameLang => getLang();
@@ -167,18 +162,11 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
         if (!sameHost) return json(res, 403, { error: tx('Origen no permitido', 'Origin not allowed') });
       }
 
-      if (!authorize(req, res, url, config.pairKey)) {
-        if (path.startsWith('/api/')) return json(res, 401, { error: tx('Empareja este dispositivo desde el PC', 'Pair this device from the PC') });
-        return html(res, 401, unauthorizedPage());
+      if (!isLoopback(req) || !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '')) {
+        return json(res, 403, { error: tx('Solo desde este PC', 'Only from this PC') });
       }
 
-      if (path === '/pair') {
-        if (!isLoopback(req)) return html(res, 403, tx('<p>Abre esta página en el PC.</p>', '<p>Open this page on the PC.</p>'));
-        const svg = await QRCode.toString(pairUrl, { type: 'svg', margin: 1, width: 320 });
-        return html(res, 200, pairPage(svg, pairUrl));
-      }
-
-      // Ventana de la app de escritorio: QR, estado y carpeta del juego. Solo en este PC (muestra la clave).
+      // Ventana de la app de escritorio: estado y carpeta del juego.
       if (path === '/escritorio') {
         if (!isLoopback(req)) return html(res, 403, tx('<p>Abre esta página en el PC.</p>', '<p>Open this page on the PC.</p>'));
         const file = join(CLIENT_DIST, 'desktop.html');
@@ -188,17 +176,11 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
 
       if (path === '/api/desktop') {
         if (!isLoopback(req)) return json(res, 403, { error: tx('Solo desde este PC', 'Only from this PC') });
-        const qrSvg = await QRCode.toString(pairUrl, { type: 'svg', margin: 1, width: 300, color: { dark: '#000000', light: '#ffffff' } });
-        const devices = [...clients.values()].filter((c) => c.remote);
         return json(res, 200, {
           version: APP_VERSION,
-          pairUrl,
-          lanUrl,
-          qrSvg,
           gameDir: config.gameDir,
           gameDirFound: config.gameDirFound,
           dataDir: DATA_DIR,
-          devices,
           status: tailer.status(),
           // La configuración inicial no termina hasta que hay un token de UEX válido.
           uexConfigured: uex.configured,
@@ -222,7 +204,7 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
         return send(res, 200, 'application/zip', zip, { 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
       }
 
-      // Lo que cuenta cada tablet al conectarse (navegador, pantalla) y los errores de su interfaz.
+      // Información de las ventanas locales y errores de su interfaz.
       if (path === '/api/client-log' && req.method === 'POST') {
         const ip = req.socket.remoteAddress ?? '';
         const now = Date.now();
@@ -235,22 +217,17 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
         const report = {
           ts: new Date().toISOString(),
           device: deviceName(req.headers['user-agent']),
-          remote: !isLoopback(req),
           kind,
           message: body.message.slice(0, 600),
           detail: typeof body.detail === 'string' ? body.detail.slice(0, 2000) : undefined,
         } as const;
         addClientReport(report);
-        const line = `[tablet] ${report.device}${report.remote ? '' : ' (PC)'} · ${kind === 'error' ? 'error' : 'conexión'}: ${report.message}`;
+        const line = `[panel] ${report.device} · ${kind === 'error' ? 'error' : 'conexión'}: ${report.message}`;
         if (kind === 'error') console.warn(`${line}${report.detail ? `\n${report.detail}` : ''}`);
         else console.log(line);
         return json(res, 200, { ok: true });
       }
 
-      if (path === '/manifest.webmanifest') {
-        // start_url lleva la clave: la app de pantalla de inicio de iOS no comparte cookies con Safari.
-        return send(res, 200, MIME['.webmanifest']!, JSON.stringify(manifest(config.pairKey)));
-      }
 
       if (path === '/api/state') return json(res, 200, snapshot(tailer.state));
 
@@ -631,7 +608,7 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
           Connection: 'keep-alive',
         });
         res.write(`retry: 3000\nevent: state\ndata: ${JSON.stringify(snapshot(tailer.state))}\n\n`);
-        clients.set(res, { remote: !isLoopback(req), since: new Date().toISOString(), agent: deviceName(req.headers['user-agent']) });
+        clients.set(res, { since: new Date().toISOString(), agent: deviceName(req.headers['user-agent']) });
         req.on('close', () => clients.delete(res));
         return;
       }
@@ -645,8 +622,9 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
     }
   });
 
-  server.listen(config.port, '0.0.0.0');
-  return { server, pairUrl };
+  server.on('close', () => clearInterval(heartbeat));
+  server.listen(config.port, '127.0.0.1');
+  return { server };
 }
 
 // ---------------------------------------------------------------- auth
@@ -656,18 +634,6 @@ function isLoopback(req: IncomingMessage): boolean {
   return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
 }
 
-function authorize(req: IncomingMessage, res: ServerResponse, url: URL, key: string): boolean {
-  if (isLoopback(req)) return true;
-  const fromQuery = url.searchParams.get('k');
-  if (fromQuery === key) {
-    res.setHeader('Set-Cookie', `${COOKIE}=${key}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`);
-    return true;
-  }
-  const cookie = req.headers.cookie ?? '';
-  const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(cookie);
-  if (m?.[1] === key) return true;
-  return req.headers['x-scm-key'] === key;
-}
 
 // ---------------------------------------------------------------- respuestas
 
@@ -680,14 +646,10 @@ function json(res: ServerResponse, status: number, data: unknown) {
   send(res, status, MIME['.json']!, JSON.stringify(data), { 'Cache-Control': 'no-store' });
 }
 
-/** Nombre corto del dispositivo a partir del user agent, para "iPad conectado". */
+/** Nombre de la interfaz local para el informe de diagnóstico. */
 function deviceName(ua: string | undefined): string {
   const s = ua ?? '';
-  if (/iPhone/.test(s)) return 'iPhone';
-  if (/iPad/.test(s)) return 'iPad';
-  if (/Android/.test(s)) return /Mobile/.test(s) ? tx('Móvil Android', 'Android phone') : tx('Tablet Android', 'Android tablet');
-  // Safari de iPadOS se presenta como un Mac: desde la red local, casi seguro que es el iPad.
-  if (/Macintosh/.test(s) && /Safari/.test(s) && !/Chrome|Edg|Firefox/.test(s)) return 'iPad';
+  if (/Electron/.test(s)) return 'CommandGlass';
   return tx('Navegador', 'Browser');
 }
 
@@ -731,39 +693,4 @@ function serveStatic(res: ServerResponse, path: string) {
   send(res, 200, MIME[extname(file)] ?? 'application/octet-stream', readFileSync(file), {
     'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
   });
-}
-
-function manifest(key: string) {
-  return {
-    name: 'CommandGlass',
-    short_name: 'CommandGlass',
-    description: tx('Tu mobiGlas inteligente para Star Citizen', 'Your smart mobiGlas for Star Citizen'),
-    start_url: `/?k=${key}`,
-    scope: '/',
-    display: 'standalone',
-    orientation: 'any',
-    background_color: '#060a10',
-    theme_color: '#060a10',
-    icons: [
-      { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-    ],
-  };
-}
-
-function unauthorizedPage(): string {
-  return tx(
-    `<div><h1>CommandGlass</h1><p>Este dispositivo aún no está emparejado.</p>
-<p>En el PC abre <code>http://localhost:8777/pair</code> y escanea el código QR con el iPad.</p></div>`,
-    `<div><h1>CommandGlass</h1><p>This device is not paired yet.</p>
-<p>On the PC open <code>http://localhost:8777/pair</code> and scan the QR code with your iPad.</p></div>`,
-  );
-}
-
-function pairPage(svg: string, url: string): string {
-  return `<div><h1>${tx('Empareja tu iPad', 'Pair your iPad')}</h1>
-<p>${tx('Escanea este código con la cámara del iPad y ábrelo en Safari.', 'Scan this code with the iPad camera and open it in Safari.')}</p>
-<div style="background:#fff;padding:16px;border-radius:12px;display:inline-block">${svg}</div>
-<p style="font-size:13px;opacity:.7">${url}</p>
-<p>${tx('Después, en Safari: <b>Compartir → Añadir a pantalla de inicio</b>.', 'Then, in Safari: <b>Share → Add to Home Screen</b>.')}</p></div>`;
 }

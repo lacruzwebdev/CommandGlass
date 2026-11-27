@@ -19,7 +19,7 @@ test('zip: cabeceras, CRC y contenido recuperable', () => {
   assert.equal(inflateRawSync(zip.subarray(30 + nameLen, 30 + nameLen + compLen)).toString(), 'hola ñandú');
 });
 
-test('registro: ni la clave de emparejamiento ni tokens', () => {
+test('registro: ni claves de URL heredadas ni tokens', () => {
   assert.equal(redact('GET /?k=abc123&x=1'), 'GET /?k=***&x=1');
   assert.equal(redact('Authorization: Bearer eyJhbGciOi.xyz'), 'Authorization: Bearer ***');
   assert.equal(redact('Llegas a Levski'), 'Llegas a Levski');

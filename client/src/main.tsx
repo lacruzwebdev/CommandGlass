@@ -9,7 +9,6 @@ import './styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
-import { InstallGuide } from './components/InstallGuide.tsx';
 import { ContractToast } from './components/ContractGains.tsx';
 import { AlertCenter } from './components/AlertCenter.tsx';
 import { LangProvider } from './lang.tsx';
@@ -17,7 +16,7 @@ import { LiveProvider } from './live.tsx';
 import { startClientLog } from './clientLog.ts';
 
 // Navegador, pantalla y errores de la interfaz al registro del PC (para el informe de diagnóstico).
-startClientLog('tablet');
+startClientLog('panel local');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -27,7 +26,6 @@ createRoot(document.getElementById('root')!).render(
         <App />
         <ContractToast />
         <AlertCenter />
-        <InstallGuide />
       </LiveProvider>
     </LangProvider>
   </StrictMode>,

@@ -50,7 +50,7 @@ LIVE 4.10.2. Solo he leído las cadenas del ejecutable, sin activar nada. El ser
     cambiado**. En el chat de la comunidad se habla de **33740**. Sin confirmar: el valor por
     defecto es un número dentro del código, no un texto, y no se puede leer en las cadenas.
   - `GRPC_CLIENT_SERVER_EXTERNAL`: según su descripción, «Bind to 0.0.0.0 to accept connections
-    from other computers». Con esto, otros equipos de la red (por ejemplo, el tablet) podrían
+    from other computers». Con esto, otros equipos de la red podrían
     conectarse directamente al juego.
 - **Ahora hay dos interruptores.** `GRPC_CLIENT_SERVER_ENABLED` solo levanta el servidor gRPC
   local. Para que el juego **envíe la telemetría** hay que activar además
@@ -206,8 +206,8 @@ Lo que esto cambia en el resto del informe:
   la consulta a CIG.
 - ⚠️ **Seguridad:** con `EXTERNAL` activado, cualquier equipo de la red podría leer los datos
   (incluido el saldo) y **lanzar acciones en el juego**, sin contraseña. CommandGlass no debe
-  pedirlo nunca. El tablet debe seguir pasando por el servidor de CommandGlass, que ya controla
-  quién se conecta.
+  pedirlo nunca. Los paneles deben pasar por el servidor de CommandGlass, que solo escucha
+  en loopback y valida el destino HTTP local.
 
 ## 1. Qué es y cómo se activa
 
@@ -368,7 +368,7 @@ aviso visibles desde cualquier sección.
   empaquetada puede escribir la variable de usuario sin que Windows la virtualice. Al principio
   mejor dar instrucciones y detectar el estado, en lugar de cambiar el entorno por el usuario.
 - **Volumen.** 17 Hz es poco para la red, pero no hay que guardar los fotogramas en SQLite. Solo
-  el estado actual en memoria, los eventos deducidos y los totales por sesión. Al tablet, a 4–5 Hz
+  el estado actual en memoria, los eventos deducidos y los totales por sesión. A los paneles, a 4–5 Hz
   como mucho.
 
 ### De las reglas del proyecto
@@ -381,7 +381,7 @@ aviso visibles desde cualquier sección.
   muestran tal cual llegan, sin traducir.
 - **Ficheros del juego:** solo lectura, como siempre.
 
-## 5. Reorganización de la navegación del tablet
+## 5. Reorganización de la navegación de los paneles
 
 ### Cómo está ahora
 
@@ -389,7 +389,7 @@ aviso visibles desde cualquier sección.
 secciones planas**: Ahora, Mandos, Bitácora, Contactos, Hangar, Contratos, Combate, Comercio, Mapa
 y Archivo. Además hay cabecera con el estado y una franja HUD inferior (`StatusBar`). La
 navegación va por hash (`#seccion/detalle`). Con la telemetría habría más datos que pantallas, y
-10 botones en la barra ya son muchos en vertical en un iPad.
+10 botones en la barra ya son muchos en pantallas de poca altura.
 
 ### Propuesta: actividad primero, como GameGlass
 

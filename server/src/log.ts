@@ -36,8 +36,6 @@ export function setupLog(dataDir: string): void {
 /** Escribe una línea en el registro (sin pasar por la consola). */
 export function write(level: string, message: string): void {
   if (!file) return;
-  // El QR del terminal no aporta nada en el registro.
-  if (/[█▀▄]/.test(message)) return;
   const line = `${new Date().toISOString()} [${level.toUpperCase()}] ${redact(message)}\n`;
   try {
     if (written + line.length > MAX_BYTES) {
@@ -51,7 +49,7 @@ export function write(level: string, message: string): void {
   }
 }
 
-/** Nada de claves ni tokens en el registro: la clave de emparejamiento va en los enlaces (?k=…). */
+/** Oculta tokens y claves de URL, también en registros de versiones anteriores. */
 export function redact(s: string): string {
   return s.replace(/([?&]k=)[^&\s"']+/g, '$1***').replace(/(Bearer\s+)[\w.-]+/gi, '$1***');
 }

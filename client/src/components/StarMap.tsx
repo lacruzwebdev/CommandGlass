@@ -60,7 +60,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
   const { t } = useLang();
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState({ k: 1, tx: 0, ty: 0 });
-  // Unidades del dibujo por píxel de pantalla: los símbolos y textos miden lo mismo en el iPad que en el PC.
+  // Unidades del dibujo por píxel de pantalla: tamaño uniforme en todos los monitores.
   const [u, setU] = useState(1.5);
   useEffect(() => {
     const el = svgRef.current;

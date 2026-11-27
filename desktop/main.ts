@@ -8,7 +8,7 @@ import { createScreens, MAX_SCREENS } from './screens.ts';
 
 /**
  * App de escritorio de CommandGlass.
- * - Arranca el servidor (server.mjs) como proceso hijo y abre una ventana con el QR (/escritorio).
+ * - Arranca el servidor local (server.mjs) como proceso hijo y abre los ajustes (/escritorio).
  * - Cerrar la ventana la oculta: la app sigue en la bandeja del sistema mientras juegas.
  * - Una sola instancia: abrirla otra vez trae la ventana al frente.
  */

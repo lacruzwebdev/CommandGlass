@@ -1,6 +1,6 @@
 # CommandGlass · sistema visual «mobiGlas»
 
-Nota de diseño del cliente: qué se replica, con qué piezas y cómo se adapta a cada tablet, para
+Nota de diseño del cliente: qué se replica, con qué piezas y cómo se adapta a cada pantalla local, para
 que cualquier vista nueva (Hangar, Comercio, Mapa…) encaje sin inventar estilos.
 
 ## Dirección
@@ -38,7 +38,7 @@ un anillo azul estrellado, entre laureles plateados. Lo aportó el propio usuari
   usa en la cabecera (`.brand .org-logo`, 60 px, o 46 px con poca altura) y en el hexágono central
   del HUD (`.status-emblem .org-logo`, 64 px, o 54 px). Se muestra siempre a todo color, sin
   teñir ni recolorear.
-- Iconos de la app (`public/icon-192.png`, `icon-512.png` y `apple-touch-icon.png`): el logo al
+- Iconos de la app (`public/icon-192.png` e `icon-512.png`): el logo al
   86 % sobre el azul noche del marco (`#060a10`) con un halo azul suave. Son ficheros fijos: ya no
   se generan al compilar (se ha retirado `scripts/make-icons.ts`).
 - El **emblema propio** (`components/Emblem.tsx`, hexágono de líneas dibujado a mano) queda para
@@ -120,10 +120,10 @@ quieto.
 
 | Condición | Dispositivos | Cambios |
 | --- | --- | --- |
-| > 1150 px | iPad 11" y 13" en horizontal, Android de 1280 y 1340 | Barra lateral de 104 px, rejillas de 3 y 4 columnas, HUD de 6 segmentos |
-| ≤ 1150 px | iPad mini en horizontal (1133) | Barra lateral de 92 px, márgenes de 14 px |
-| alto ≤ 820 px en horizontal | iPad mini, iPad 11", Android de 800 | Cabecera y HUD más bajos, emblema más pequeño |
-| ≤ 900 px | Cualquier tablet en vertical (744–1024) | Barra lateral de 80 px, rejillas a 2 columnas, Contactos de uno en uno, HUD de 4 segmentos |
+| > 1150 px | Monitores secundarios y Corsair Xeneon Edge | Barra lateral de 104 px, rejillas de 3 y 4 columnas, HUD de 6 segmentos |
+| ≤ 1150 px | Ventanas de ancho medio | Barra lateral de 92 px, márgenes de 14 px |
+| alto ≤ 820 px en horizontal | Corsair Xeneon Edge (2560×720) y pantallas bajas | Cabecera y HUD más bajos, emblema más pequeño |
+| ≤ 900 px | Ventanas estrechas o monitores en vertical | Barra lateral de 80 px, rejillas a 2 columnas, Contactos de uno en uno, HUD de 4 segmentos |
 | ≤ 700 px | Ventanas estrechas | Cifras a 2 columnas; Archivo sin la columna «Build»; emblema sin texto |
 
 No hay scroll horizontal de página. El scroll ocurre solo dentro de `.view`; la cabecera, la barra
@@ -161,7 +161,7 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
   Nunca se escribe en los ficheros del juego.
 - **Sin falsos interruptores:** el juego no informa del estado (tren, luces…), así que no hay on/off.
 - **Auto** cambia entre Nave y A pie según haya nave en el estado; el resto de modos se eligen a mano.
-  Cada tablet guarda su modo en `localStorage` (`cg-mandos`): una puede quedarse en Combate y otra en Nave.
+  El modo se guarda en `localStorage` (`cg-mandos`), compartido por las ventanas del mismo origen.
 - **Tamaños:** los controles centrales tienen medida fija y se reducen con `zoom` en poca altura o en
   vertical; en vertical el control central pasa arriba a lo ancho y los grupos van debajo.
 

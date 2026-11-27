@@ -4,7 +4,7 @@ import { useLang } from '../lang.tsx';
 import { useLive, type Alert } from '../live.tsx';
 
 /**
- * Avisos emergentes en el tablet (lo que el servidor considera importante: espacio sin ley, heridas,
+ * Avisos emergentes en los paneles (lo que el servidor considera importante: espacio sin ley, heridas,
  * naves perdidas, hostiles marcados, refinería, blueprints…). Con sonido opcional, por dispositivo.
  */
 

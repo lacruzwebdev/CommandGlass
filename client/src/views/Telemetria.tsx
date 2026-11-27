@@ -952,7 +952,7 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
   );
 }
 
-/** En el tablet la página va por http en la red local: sin portapapeles moderno, se usa el método antiguo. */
+/** Alternativa para navegadores sin API de portapapeles. */
 async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {

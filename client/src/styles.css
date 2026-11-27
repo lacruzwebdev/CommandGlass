@@ -939,7 +939,7 @@ button { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------ responsive */
 
-/* iPad mini en horizontal y tablets de ~1100 px */
+/* Ventanas de ancho medio (~1100 px). */
 @media (max-width: 1150px) {
   :root { --rail-w: 92px; --pad: 14px; --gap: 12px; }
   .topbar .title { font-size: 28px; }
@@ -947,7 +947,7 @@ button { font: inherit; color: inherit; }
   .seg-hud { padding: 0 14px; gap: 10px; }
 }
 
-/* poca altura en horizontal (iPad mini, Android de 800) */
+/* Poca altura en horizontal, incluida la Corsair Xeneon Edge (2560×720). */
 @media (max-height: 820px) and (orientation: landscape) {
   .app { padding-top: calc(var(--inset-t) + 8px); padding-bottom: calc(var(--inset-b) + 8px); }
   .topbar { margin-bottom: 10px; padding-bottom: 8px; }
@@ -961,7 +961,7 @@ button { font: inherit; color: inherit; }
   .rail-btn { min-height: 52px; gap: 6px; }
 }
 
-/* vertical en cualquier tablet */
+/* Ventanas estrechas o monitores en vertical. */
 @media (max-width: 900px) {
   :root { --rail-w: 80px; --pad: 12px; --gap: 12px; }
   .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1391,48 +1391,6 @@ body:has(.app.immersive) .alert-sound { display: none; }
 .kind-row.static { cursor: default; }
 .kind-row.static:hover { background: none; }
 .desk-ok { color: var(--green); }
-
-/* ------------------------------------------------------------ guía de instalación en el tablet */
-
-.install-guide {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(2, 5, 9, 0.78);
-}
-.install-card { position: relative; width: min(520px, 100%); padding: 22px 22px 18px; }
-.install-card h2 { margin: 4px 0 6px; font: 700 26px/1.1 var(--display); letter-spacing: 0.04em; color: var(--frost); }
-.install-steps { margin: 16px 0 0; padding-left: 22px; display: grid; gap: 12px; font-size: 16px; line-height: 1.4; }
-.install-steps svg { vertical-align: -3px; color: var(--accent); }
-.install-actions { margin-top: 18px; display: flex; justify-content: flex-end; }
-.install-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: var(--tap);
-  height: var(--tap);
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-/* Flecha hacia el botón Compartir de Safari (arriba a la derecha en iPadOS). */
-.install-arrow {
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + 4px);
-  right: 64px;
-  font: 700 44px/1 var(--display);
-  color: var(--accent);
-  text-shadow: 0 0 18px var(--accent-glow);
-  animation: install-bob 1.2s var(--ease-out) infinite alternate;
-}
-@keyframes install-bob { from { transform: translateY(6px); } to { transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .install-arrow { animation: none; } }
 
 /* ------------------------------------------------------------ mandos */
 
@@ -1986,7 +1944,7 @@ kbd {
 .mx-toast.err .mx-toast-dot { background: var(--red); }
 .mx-toast.ok .mx-toast-dot { background: var(--green); }
 
-/* poca altura (iPad mini, Android de 800 en horizontal): el control central encoge */
+/* Poca altura en horizontal: el control central encoge. */
 @media (max-height: 820px) and (orientation: landscape) {
   .mx { gap: 10px; }
   .mx-top { grid-auto-rows: 50px; }
@@ -1996,7 +1954,7 @@ kbd {
   .mx-row { height: 54px; }
 }
 
-/* ancho medio (iPad mini en horizontal, 1133 px) */
+/* Ancho medio (1133 px). */
 @media (max-width: 1150px) {
   .mx-tab { padding: 0 11px; font-size: 14px; }
   .mx-back span { display: none; }
@@ -2019,7 +1977,7 @@ kbd {
   .mx-sheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mpad.dock .mpad-label { font-size: 12.5px; }
 }
-/* iPad mini y tablets de 800 px en vertical: la cabecera cabe en una línea */
+/* Ventanas de 800 px de ancho: la cabecera cabe en una línea. */
 @media (max-width: 820px) {
   .mx-head { gap: 6px; }
   .mx-back { min-width: 44px; justify-content: center; padding: 0 8px 0 4px; }
@@ -2480,7 +2438,7 @@ kbd {
 .tl-frow.head { position: sticky; top: 0; padding-bottom: 4px; background: var(--hull); font: 600 10px/1.4 var(--display); letter-spacing: 0.12em; text-transform: uppercase; }
 .tl-frow.head > span { color: #71859a; }
 
-/* tablets más pequeños en horizontal (iPad mini, Android de 800 px de alto) */
+/* Pantallas horizontales de poca altura (hasta 800 px). */
 @media (max-width: 1180px) and (min-width: 901px) {
   .tl-ship { grid-template-columns: minmax(230px, 260px) minmax(0, 1fr) minmax(210px, 240px); }
   .tl-vital { grid-template-columns: 92px minmax(0, 1fr) 60px; gap: 8px; }

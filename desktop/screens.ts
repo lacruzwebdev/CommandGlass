@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 /**
- * CommandGlass en las pantallas de este PC: la interfaz del tablet a pantalla completa en un monitor secundario
+ * CommandGlass en las pantallas de este PC: los paneles a pantalla completa en un monitor secundario
  * (o una pantalla táctil como la Xeneon Edge), en hasta dos ventanas.
  *
  * Son ventanas que no se activan al tocarlas ni al hacer clic (WS_EX_NOACTIVATE, como el teclado en pantalla de

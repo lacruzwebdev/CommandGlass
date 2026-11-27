@@ -1,5 +1,3 @@
-import { networkInterfaces } from 'node:os';
-import QRCode from 'qrcode';
 import { startServer } from './api/server.ts';
 import { APP_VERSION, backupsDir, DATA_DIR, dbPath, gameLogPath, loadConfig, SHARED_DIR } from './config.ts';
 import { BindingsService } from './game/bindings.ts';
@@ -84,8 +82,6 @@ try {
   console.warn(`Controles: no disponibles (${(err as Error).message})`);
 }
 
-const lanIp = pickLanIp();
-const lanUrl = `http://${lanIp}:${config.port}`;
 // Datos de misiones de la Star Citizen Wiki (facción, reputación, recompensa): se descargan en segundo plano.
 const wiki = new WikiMissions(DATA_DIR);
 wiki.list();
@@ -99,9 +95,9 @@ const uex = new UexMarket(DATA_DIR, () => readUexToken(store, SHARED_DIR));
 // Starmap del juego (posiciones reales de cada parche), extraído por la Star Citizen Wiki.
 const starmap = new GameStarmap(DATA_DIR);
 void starmap.refresh();
-// Telemetría del juego (gRPC local, solo lectura): se conecta solo mientras el tablet tiene abierta la pestaña.
+// Telemetría del juego (gRPC local, solo lectura): se conecta solo mientras está abierta la pestaña.
 const telemetry = new GameTelemetry();
-const { server, pairUrl } = startServer({ config, store, tailer, lanUrl, bindings, keys, wiki, catalog, community, uex, starmap, telemetry });
+const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry });
 
 server.on('listening', () => {
   started = true;
@@ -119,26 +115,6 @@ server.on('error', (err: NodeJS.ErrnoException) => {
 });
 
 console.log(`\nEn este PC:   http://localhost:${config.port}`);
-console.log(`Emparejar:    http://localhost:${config.port}/pair  (o escanea este QR con el iPad)\n`);
-console.log(await QRCode.toString(pairUrl, { type: 'terminal', small: true }));
-console.log('Si Windows pregunta por el firewall, permite el acceso en redes privadas.');
-
-function pickLanIp(): string {
-  const candidates: { name: string; address: string }[] = [];
-  for (const [name, addrs] of Object.entries(networkInterfaces())) {
-    for (const a of addrs ?? []) {
-      if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) {
-        candidates.push({ name, address: a.address });
-      }
-    }
-  }
-  const virtual = /vEthernet|WSL|VirtualBox|VMware|Hyper-V|Loopback|Tailscale/i;
-  const best =
-    candidates.find((c) => !virtual.test(c.name) && c.address.startsWith('192.168.')) ??
-    candidates.find((c) => !virtual.test(c.name)) ??
-    candidates[0];
-  return process.env.SC_LAN_IP ?? best?.address ?? 'localhost';
-}
 
 const shutdown = () => {
   tailer.stop();

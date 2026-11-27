@@ -12,14 +12,13 @@ import { makeZip } from './zip.ts';
 /**
  * Informe de diagnóstico: un .zip que el usuario guarda y nos manda por correo si algo no funciona.
  * Lleva el registro de CommandGlass, un resumen de lo que la app ha entendido del juego y, si el usuario lo
- * deja marcado, el Game.log de la última partida. Nunca lleva el token de UEX ni la clave de emparejamiento.
+ * deja marcado, el Game.log de la última partida. Nunca lleva el token de UEX.
  * No se envía solo: lo genera el usuario desde la ventana del PC.
  */
 
 export interface ClientReport {
   ts: string;
   device: string;
-  remote: boolean;
   kind: 'hello' | 'error';
   message: string;
   detail?: string;
@@ -28,7 +27,7 @@ export interface ClientReport {
 const MAX_CLIENT = 100;
 const clientReports: ClientReport[] = [];
 
-/** Lo que cuentan los tablets: qué navegador y pantalla tienen y los errores de la interfaz. */
+/** Información de las ventanas locales y errores de la interfaz. */
 export function addClientReport(r: ClientReport): void {
   clientReports.push(r);
   if (clientReports.length > MAX_CLIENT) clientReports.shift();
@@ -57,7 +56,7 @@ export interface DiagnosticsDeps {
   store: Store;
   tailer: LiveTailer;
   sources: Record<string, unknown>;
-  devices: { remote: boolean; since: string; agent: string }[];
+  devices: { since: string; agent: string }[];
 }
 
 interface Count {
@@ -117,7 +116,7 @@ export function buildDiagnostics({ config, store, tailer, sources, devices }: Di
 
   out('== Dispositivos conectados ahora');
   if (!devices.length) out('(ninguno)');
-  for (const d of devices) out(`${d.agent} · ${d.remote ? 'tablet' : 'este PC'} · desde ${d.since}`);
+  for (const d of devices) out(`${d.agent} · este PC · desde ${d.since}`);
   out();
 
   out('== Últimas sesiones');
@@ -158,10 +157,10 @@ export function buildDiagnostics({ config, store, tailer, sources, devices }: Di
   }
   out();
 
-  out('== Tablets (navegador, pantalla y errores de la interfaz)');
+  out('== Paneles locales (navegador, pantalla y errores de la interfaz)');
   const reports = recentClientReports();
-  if (!reports.length) out('(nada todavía: abre CommandGlass en el tablet antes de crear el informe)');
-  for (const r of reports) out(`${r.ts} ${r.device}${r.remote ? '' : ' (PC)'} · ${r.kind === 'hello' ? 'conexión' : 'ERROR'}: ${r.message}${r.detail ? `\n    ${r.detail.replace(/\n/g, '\n    ')}` : ''}`);
+  if (!reports.length) out('(nada todavía: abre un panel antes de crear el informe)');
+  for (const r of reports) out(`${r.ts} ${r.device} · ${r.kind === 'hello' ? 'conexión' : 'ERROR'}: ${r.message}${r.detail ? `\n    ${r.detail.replace(/\n/g, '\n    ')}` : ''}`);
   out();
 
   // Lo que hace la app de escritorio por su cuenta (botón de telemetría, pantallas de este PC, actualizaciones).

@@ -9,6 +9,20 @@ Este archivo es la fuente de las notas de las dos. Cada versión lleva su parte 
 flujo `Instalador de Windows` copia la sección de la etiqueta (`v0.1.3-beta` → `## 0.1.3-beta`) en la release.
 Lo que se vaya haciendo se apunta en la versión «en desarrollo» de arriba.
 
+## En desarrollo
+
+- Uso exclusivo desde el mismo PC: paneles en monitores secundarios y Corsair Xeneon Edge con controles táctiles.
+- Selector de pantallas como entrada principal; eliminados el emparejamiento, los códigos QR y la instalación móvil.
+- Servidor limitado a loopback, con validación de Host y Origin. Sin apertura de puertos en el firewall; se retira la regla de instalaciones anteriores.
+
+### English
+
+- Local-PC use only: dashboards on secondary monitors and Corsair Xeneon Edge touchscreens.
+- Display selection is the main entry point; pairing, QR codes and mobile installation have been removed.
+- Loopback-only server with Host and Origin validation. No inbound firewall rules; the previous installation's rule is removed.
+
+Las entradas siguientes describen versiones históricas del proyecto original.
+
 ## 0.1.8-beta — 2026-11-23
 
 - **Juego en otro idioma: ahora sí se ve cuándo subes a una nave.** El arreglo de la 0.1.7 no llegaba a quien ya tenía la app instalada: los textos del juego se quedaban guardados de la versión anterior, sin los nuevos. Ahora se vuelven a leer y el historial se procesa de nuevo.

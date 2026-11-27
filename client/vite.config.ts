@@ -3,20 +3,20 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 // En desarrollo, Vite (5173) reenvía la API al servidor de CommandGlass (8777, o CG_API_PORT si la app instalada ya usa ese puerto).
-const api = `http://localhost:${process.env.CG_API_PORT ?? 8777}`;
+const api = `http://127.0.0.1:${process.env.CG_API_PORT ?? 8777}`;
 export default defineConfig({
   plugins: [react()],
   server: {
+    host: '127.0.0.1',
     port: 5173,
     proxy: {
       '/api': { target: api, changeOrigin: false },
-      '/manifest.webmanifest': api,
     },
   },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    // Dos páginas: la app del iPad (index) y la ventana de escritorio con el QR (desktop).
+    // Dos páginas: los paneles locales (index) y los ajustes de escritorio (desktop).
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),

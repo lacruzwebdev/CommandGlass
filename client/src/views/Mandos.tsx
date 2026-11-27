@@ -735,8 +735,8 @@ function SearchSheet({ missingOnly, setMissingOnly, onClose }: { missingOnly: bo
         </div>
         <p className="mx-sheet-hint">
           {missingOnly
-            ? t('Funciones de Mandos que hoy no se pueden usar desde la tablet porque en tu perfil del juego no tienen tecla de teclado. Asígnales una en Opciones › Controles y CommandGlass las activará sola.',
-              "Controls functions you can't use from the tablet yet because they have no keyboard key in your game profile. Bind one under Options › Keybindings and CommandGlass picks it up by itself.")
+            ? t('Funciones de Mandos que hoy no se pueden usar porque en tu perfil del juego no tienen tecla de teclado. Asígnales una en Opciones › Controles y CommandGlass las activará sola.',
+              "Controls functions you can't use yet because they have no keyboard key in your game profile. Bind one under Options › Keybindings and CommandGlass picks it up by itself.")
             : t('Todas las acciones de tus controles. Lo que uses a menudo está mejor en su modo.', 'Every action in your controls. Whatever you use often is better in its mode.')}
         </p>
         <div className="mx-results">

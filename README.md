@@ -1,10 +1,10 @@
 # CommandGlass
 
-Tu mobiGlas inteligente para Star Citizen. Lee el `Game.log` del juego en tiempo real (solo lectura: no toca la memoria ni los ficheros del juego), guarda todo tu historial en una base de datos local y lo muestra en una web app pensada para el iPad.
+Tu mobiGlas inteligente para Star Citizen. Lee el `Game.log` del juego en tiempo real (solo lectura: no toca la memoria ni los ficheros del juego), guarda todo tu historial en una base de datos local y lo muestra en las pantallas del mismo PC. Pensado para un monitor secundario y, especialmente, una **Corsair Xeneon Edge de 2560×720 con controles táctiles**.
 
 ```
 Game.log ──► lector en vivo ──┐
-logbackups/*.log ► importador ┴► parser (reglas) ► SQLite ► servidor local ► iPad (Safari, pantalla completa)
+logbackups/*.log ► importador ┴► parser (reglas) ► SQLite ► servidor local ► pantallas del PC
 ```
 
 ## Instalarlo (para el resto de la organización)
@@ -12,13 +12,13 @@ logbackups/*.log ► importador ┴► parser (reglas) ► SQLite ► servidor l
 1. Descarga `commandglass_v.X.Y.Z_b.exe` y ábrelo. Si Windows muestra «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas** (pasa mientras el instalador no esté firmado).
 2. Se instala en `C:\Program Files\CommandGlass`. Una página del instalador detecta dónde está Star Citizen: lo busca en el registro del lanzador de RSI y en las rutas habituales, y si no lo encuentra te pide la carpeta.
 3. Al terminar, CommandGlass se abre solo (también está en el menú Inicio y en el escritorio) con la **configuración inicial**: confirma la carpeta de Star Citizen y pega tu **token de UEX**. Es obligatorio y gratis: entra en [uexcorp.space/api/apps](https://uexcorp.space/api/apps) con tu cuenta y copia tu **Bearer Token** (no hace falta crear ninguna aplicación; el token no cambia). CommandGlass lo comprueba con UEX y lo guarda solo en tu PC.
-4. Después aparece un **QR**. Escanéalo con la cámara del tablet. La primera vez, la app te enseña cómo añadirla a la pantalla de inicio (en iPad: **Compartir → Añadir a pantalla de inicio**).
+4. En **Pantallas de este PC**, selecciona el monitor secundario o la Corsair Xeneon Edge. Los paneles se abren a pantalla completa. También puedes abrirlos en el navegador del mismo PC.
 
 Cerrar la ventana no apaga CommandGlass: sigue en la bandeja del sistema, junto al reloj, mientras juegas. Para tenerlo en la barra de tareas: clic derecho en su icono → **Anclar a la barra de tareas** (Windows no deja que un instalador lo haga por ti).
 
-El instalador añade una regla de firewall para que el tablet pueda conectarse, solo en **redes privadas**. Si tu wifi está marcada como pública en Windows, el tablet no conectará: cámbiala a privada en Configuración → Red e Internet.
+El servidor escucha únicamente en `127.0.0.1`: no acepta conexiones desde otros equipos ni necesita abrir puertos en el firewall. El instalador elimina la regla de firewall de versiones anteriores.
 
-Tus datos (historial, notas, emparejamiento) se guardan en `%APPDATA%\CommandGlass\data` y se conservan al desinstalar o actualizar.
+Tus datos (historial y notas) se guardan en `%APPDATA%\CommandGlass\data` y se conservan al desinstalar o actualizar.
 
 ## Construir el instalador
 
@@ -30,7 +30,7 @@ npm run dist:win   # release\commandglass_v.<versión>.exe
 - En GitHub, el flujo **Instalador de Windows** (`.github/workflows/windows-installer.yml`) hace lo mismo en `windows-latest`. Se lanza a mano desde Actions o al subir una etiqueta `v*`. El `.exe` queda en los artefactos de la ejecución; con etiqueta, también en una Release.
 - **Firma**: sale sin firmar mientras el repositorio no tenga secretos de firma. Se activa sola con un certificado `.pfx` (`WIN_CSC_LINK` en base64 + `WIN_CSC_KEY_PASSWORD`) o con Azure Artifact Signing (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`, `AZURE_SIGNING_PROFILE`, `AZURE_SIGNING_PUBLISHER`). Smart App Control solo acepta certificados de autoridades de confianza o Artifact Signing, no autofirmados.
 - **Microsoft Store**: `npm run dist:store` genera `release\commandglass_v.<versión>.appx`, o lo hace el flujo **Microsoft Store** en Actions. La Store lo firma al publicarlo. Paso a paso, identidad del producto y audiencia privada: [docs/microsoft-store.md](docs/microsoft-store.md).
-- La app de escritorio es Electron (`desktop/`): arranca el servidor como proceso hijo, muestra `/escritorio` (QR y estado) y vive en la bandeja.
+- La app de escritorio es Electron (`desktop/`): arranca el servidor local como proceso hijo, muestra `/escritorio` (pantallas, ajustes y estado) y vive en la bandeja.
 
 ## Desarrollo
 
@@ -43,14 +43,15 @@ npm start         # arranca el servidor (o doble clic en "CommandGlass.cmd")
 
 Al arrancar, importa los logs archivados de `logbackups/` y empieza a vigilar `Game.log`.
 
-### Emparejar el iPad
+### Pantallas locales y Corsair Xeneon Edge
 
-1. En el PC abre `http://localhost:8777/pair` (o usa el QR que sale en la consola).
-2. Escanéalo con la cámara del iPad y ábrelo en Safari. El iPad y el PC tienen que estar en la misma red.
-3. En Safari: **Compartir → Añadir a pantalla de inicio**. Se abrirá a pantalla completa como una app.
-4. La primera vez, Windows preguntará por el firewall: permite el acceso en **redes privadas**.
+1. Conecta la pantalla a Windows como monitor extendido.
+2. En la ventana de CommandGlass o en el menú de la bandeja, selecciona **Pantallas táctiles de este PC (experimental)**.
+3. Elige la pantalla: se admiten hasta dos paneles a pantalla completa y se recuerda la sección abierta.
 
-Para que el iPad no se apague mientras juegas: Ajustes → Pantalla y brillo → Bloqueo automático → Nunca (o usa Acceso Guiado).
+Los toques en las ventanas nativas mantienen el juego en primer plano para que funcione Mandos. Para escribir texto se toma el foco temporalmente. Con el ratón, si el juego pierde el foco, Mandos no envía teclas. La interfaz reduce cabecera y controles en pantallas de poca altura, incluida la Xeneon Edge.
+
+En desarrollo, abre `http://localhost:8777/` para los paneles o `http://localhost:8777/escritorio` para el estado. La selección nativa de monitores requiere Electron (`npm run desktop`).
 
 ## Secciones
 
@@ -67,7 +68,7 @@ Para que el iPad no se apague mientras juegas: Ajustes → Pantalla y brillo →
 | **Mapa** | Esquema orbital por sistema con tus sitios, tu última ruta y los saltos entre sistemas | Registro del juego |
 | **Archivo** | Resumen de tu año y todas tus sesiones | Registro del juego |
 
-**Avisos en el tablet:** espacio sin ley, heridas, incapacitación, nave perdida u objetivo destruido, delitos, refinería lista, blueprints conseguidas, contratos fallidos, fin de sesión y cualquier jugador que hayas marcado como **hostil** en Contactos. El sonido se activa con la campana (abajo a la izquierda) en cada tablet.
+**Avisos en los paneles:** espacio sin ley, heridas, incapacitación, nave perdida u objetivo destruido, delitos, refinería lista, blueprints conseguidas, contratos fallidos, fin de sesión y cualquier jugador que hayas marcado como **hostil** en Contactos. El sonido se activa con la campana (abajo a la izquierda).
 
 **LIVE y PTU:** si tienes las dos versiones instaladas, la ventana del PC deja elegir cuál vigilar. Cada una tiene su propio historial.
 
@@ -77,13 +78,13 @@ Los datos de la wiki se descargan en segundo plano y se guardan en `data/game/` 
 
 **Datos de contratos de la comunidad:** la reputación, el cooldown, las naves que esperar y las blueprints posibles de cada contrato salen de [StarStrings](https://github.com/MrKraken/StarStrings) (MrKraken), que los extrae de los ficheros del juego en cada build y publica `src/For_Tool_Creators/contracts.ini` para otras herramientas (rama `master` para LIVE y `sc-ptu` para PTU). Se casa con el registro por el *debug name* del contrato. Se descarga una vez al día a `data/game/community/`.
 
-**Mercado (UEX):** los precios de mercancías salen de la API 2.0 de [UEX](https://uexcorp.space), que reportan los propios jugadores. Cada uno pone su token, gratuito: el **Bearer Token** de [uexcorp.space/api/apps](https://uexcorp.space/api/apps). Se pide en la configuración inicial del PC (sin él no aparece el QR para emparejar el tablet); se puede cambiar por otro desde Comercio, pero no quitar. Se guarda solo en el PC (`uex-token.json`, uno para LIVE, PTU y las demás versiones del juego; también en los ajustes de cada historial) y nunca vuelve a la interfaz. Terminales, mercancías y naves se descargan una vez al día; los precios, cada 20 minutos, en `data/game/uex/`. Las rutas son dentro del mismo sistema y no tienen en cuenta la distancia. La carga de tu nave sale de UEX; si no la conoce, la indicas tú.
+**Mercado (UEX):** los precios de mercancías salen de la API 2.0 de [UEX](https://uexcorp.space), que reportan los propios jugadores. Cada uno pone su token, gratuito: el **Bearer Token** de [uexcorp.space/api/apps](https://uexcorp.space/api/apps). Se pide en la configuración inicial del PC; se puede cambiar por otro desde Comercio, pero no quitar. Se guarda solo en el PC (`uex-token.json`, uno para LIVE, PTU y las demás versiones del juego; también en los ajustes de cada historial) y nunca vuelve a la interfaz. Terminales, mercancías y naves se descargan una vez al día; los precios, cada 20 minutos, en `data/game/uex/`. Las rutas son dentro del mismo sistema y no tienen en cuenta la distancia. La carga de tu nave sale de UEX; si no la conoce, la indicas tú.
 
 **Nombres:** los sitios, naves, objetos y acciones usan su nombre oficial, sacado de la traducción del propio juego (`global.ini` de `Data.p4k`). Los nombres propios nunca se traducen. El selector EN/ES de la barra superior elige el idioma de los términos del juego (EN por defecto).
 
 ## Mandos (botonera)
 
-La sección **Mandos** convierte el iPad en una botonera: cada botón pulsa en el PC la tecla de una acción del juego (tren de aterrizaje, pedir aterrizaje, faros, señuelos, linterna, casco…). También incluye una **chuleta** con todos tus controles, con buscador.
+La sección **Mandos** convierte tu pantalla táctil en una botonera: cada botón pulsa en el PC la tecla de una acción del juego (tren de aterrizaje, pedir aterrizaje, faros, señuelos, linterna, casco…). También incluye una **chuleta** con todos tus controles, con buscador.
 
 - Las teclas por defecto se leen de `Data.p4k` (`Libs/Config/defaultProfile.xml`) junto con los textos oficiales en español. Tus cambios se leen de `user/client/0/Profiles/default/actionmaps.xml`. Los ficheros del juego **solo se leen**. Lo extraído se copia en `data/game/` y se vuelve a extraer cuando un parche cambia `Data.p4k`.
 - Las teclas se envían por código físico (`SendInput`), así que da igual la distribución del teclado.
@@ -97,9 +98,6 @@ La sección **Mandos** convierte el iPad en una botonera: cada botón pulsa en e
 
 - `gameDir`: carpeta `LIVE` (o `PTU`) de Star Citizen. También se puede pasar con la variable `SC_GAME_DIR`.
 - `port`: puerto del servidor (8777 por defecto).
-- `pairKey`: clave de emparejamiento. Bórrala y reinicia para generar otra y desemparejar todos los dispositivos.
-
-`SC_LAN_IP` fuerza la IP que se pone en el QR si la detección automática elige mal la tarjeta de red.
 
 ## Comandos
 
@@ -117,7 +115,7 @@ La sección **Mandos** convierte el iPad en una botonera: cada botón pulsa en e
 - `server/src/parser/`: trocea cada línea del log y la convierte en eventos con reglas por etiqueta (`rules.ts`). Cuando CIG cambie un formato, se añade una variante nueva para que el historial antiguo siga leyéndose. Si cambian las reglas, sube `PARSER_VERSION` en `config.ts` y el historial se vuelve a procesar entero.
 - `server/src/state/reducer.ts`: estado en vivo (ubicación, jurisdicción, nave, contratos, estadísticas de sesión).
 - `server/src/ingest/`: importador de backups y lector en vivo. Ambos retoman por offset en bytes, porque el `Game.log` y su copia en `logbackups/` comparten la misma clave de sesión.
-- `server/src/api/server.ts`: HTTP + Server-Sent Events, sin frameworks. Desde la red local exige la clave de emparejamiento (cookie); desde el propio PC no.
+- `server/src/api/server.ts`: HTTP + Server-Sent Events, sin frameworks, accesible únicamente desde el mismo PC. Valida que el destino HTTP sea local.
 - `client/`: React + Vite. Secciones en `client/src/views/`.
 
 ## Qué registra hoy el log (builds de 2026)

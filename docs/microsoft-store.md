@@ -46,7 +46,7 @@ El resultado es `release\commandglass_v.<versión>.appx`.
 3. **Clasificación por edades**: rellena el cuestionario IARC. No tiene contenido propio, solo muestra datos del juego.
 4. **Paquetes**: arrastra el `.appx`. Partner Center valida la identidad y la versión.
 5. **Opciones de envío → Funcionalidades restringidas**: el paquete declara `runFullTrust`, como cualquier app de escritorio empaquetada. Justificación sugerida:
-   > CommandGlass es una aplicación de escritorio (Electron) empaquetada. Necesita ejecutarse con plena confianza para leer el registro del juego (Game.log) en la carpeta de instalación de Star Citizen, servir una página web en la red local para el tablet del propio usuario y enviar pulsaciones de teclado al juego cuando el usuario lo pide desde el tablet.
+   > CommandGlass es una aplicación de escritorio (Electron) empaquetada. Necesita ejecutarse con plena confianza para leer el registro del juego (Game.log) en la carpeta de instalación de Star Citizen, mostrar paneles en los monitores del mismo PC y enviar pulsaciones de teclado al juego cuando el usuario lo pide desde los controles táctiles. Su servidor HTTP solo escucha en loopback.
 6. **Ficha de Store** (español y, si quieres, inglés):
    - Descripción, al menos una captura de 1366×768 o mayor, y el logo.
    - **Avisos de CIG**: usa los textos de su [Fankit and Fandom FAQ](https://support.robertsspaceindustries.com/hc/en-us/articles/360006895793-Star-Citizen-Fankit-and-Fandom-FAQ), tal cual y en inglés. Son los mismos que salen en la app y en la web:
@@ -59,7 +59,7 @@ El resultado es `release\commandglass_v.<versión>.appx`.
 
 ### Directiva de privacidad (texto para publicar)
 
-> CommandGlass funciona en tu PC. Lee el registro de Star Citizen (Game.log) y los ficheros del juego, solo en lectura, y guarda tu historial en una base de datos local en tu equipo. No envía tus datos a nadie: no hay cuentas, analíticas ni publicidad. El tablet se conecta directamente a tu PC por tu red local. La app descarga información pública de la Star Citizen Wiki (api.star-citizen.wiki), de StarStrings (GitHub) y, si pones tu token, precios de UEX (uexcorp.space); esas peticiones no incluyen tu historial. Tu token de UEX se guarda solo en tu PC. Al desinstalar la app de la Store, Windows borra sus datos.
+> CommandGlass funciona en tu PC. Lee el registro de Star Citizen (Game.log) y los ficheros del juego, solo en lectura, y guarda tu historial en una base de datos local en tu equipo. No envía tus datos a nadie: no hay cuentas, analíticas ni publicidad. Los paneles se abren en los monitores del mismo PC; no se aceptan conexiones de otros equipos. La app descarga información pública de la Star Citizen Wiki (api.star-citizen.wiki), de StarStrings (GitHub) y, si pones tu token, precios de UEX (uexcorp.space); esas peticiones no incluyen tu historial. Tu token de UEX se guarda solo en tu PC. Al desinstalar la app de la Store, Windows borra sus datos.
 
 ## 5. Probarlo antes de enviar (opcional)
 

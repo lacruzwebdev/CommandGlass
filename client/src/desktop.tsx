@@ -5,7 +5,7 @@ import '@fontsource/saira-semi-condensed/400.css';
 import '@fontsource/saira-semi-condensed/500.css';
 import './styles.css';
 import './desktop.css';
-import { Activity, CheckCircle2, Coffee, Copy, Download, ExternalLink, FileDown, FolderOpen, FolderSearch, KeyRound, LifeBuoy, MessagesSquare, Monitor, Power, Radio, RefreshCw, Tablet, TriangleAlert } from 'lucide-react';
+import { Activity, CheckCircle2, Coffee, Download, ExternalLink, FileDown, FolderOpen, FolderSearch, KeyRound, LifeBuoy, MessagesSquare, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import logo from './assets/space-cowboys.png';
@@ -18,21 +18,17 @@ startClientLog('ventana del PC');
 
 /**
  * Ventana de la app de escritorio: lo que ven tus compis al abrir CommandGlass en el PC.
- * QR para emparejar el tablet, estado del juego y de los dispositivos, y ajustes básicos.
+ * Selección de pantallas locales, estado del juego y ajustes básicos.
  * Las acciones nativas (elegir carpeta, iniciar con Windows) llegan por window.commandglass (preload de Electron).
  */
 
 interface DesktopInfo {
   version: string;
-  pairUrl: string;
-  lanUrl: string;
-  qrSvg: string;
   gameDir: string;
   gameDirFound: boolean;
   dataDir: string;
-  devices: { remote: boolean; since: string; agent: string }[];
   status: { found: boolean; active: boolean; lastWriteAt: string | null };
-  /** Sin token de UEX la ventana muestra la configuración inicial y no deja emparejar el tablet. */
+  /** Estado de la integración de precios con UEX. */
   uexConfigured: boolean;
 }
 
@@ -97,8 +93,8 @@ interface ScreenInfo {
 }
 
 /**
- * Sin tablet: CommandGlass a pantalla completa en un monitor de este PC (hasta dos). Esas ventanas no se activan al
- * tocarlas, así que el juego sigue en primer plano y Mandos funciona como desde el tablet.
+ * CommandGlass a pantalla completa en un monitor de este PC (hasta dos). Esas ventanas no se activan al
+ * tocarlas, así que el juego sigue en primer plano y Mandos puede enviar las pulsaciones.
  */
 function LocalScreens() {
   const { t } = useLang();
@@ -123,7 +119,7 @@ function LocalScreens() {
   return (
     <div className="desk-conn desk-screens" aria-label={t('En una pantalla táctil de este PC', 'On a touchscreen of this PC')}>
       <div className="desk-sublabel">
-        {t('O en una pantalla táctil de este PC', 'Or on a touchscreen of this PC')} <span className="desk-experimental">{t('Experimental', 'Experimental')}</span>
+         {t('Pantallas de este PC', 'Displays on this PC')} <span className="desk-experimental">{t('Experimental', 'Experimental')}</span>
       </div>
       <div className="sub">
         {t(
@@ -235,7 +231,6 @@ function useDesktopInfo() {
 function Desktop() {
   const { t } = useLang();
   const { info, error } = useDesktopInfo();
-  const [copied, setCopied] = useState(false);
   const [atLogin, setAtLogin] = useState<boolean | null>(null);
   const [storeLogin, setStoreLogin] = useState(false);
   const [dirMsg, setDirMsg] = useState<string | null>(null);
@@ -253,17 +248,6 @@ function Desktop() {
     if (!bridge || ch === channels?.current) return;
     setDirMsg(t(`Cambiando a ${ch}…`, `Switching to ${ch}…`));
     await bridge.setChannel(ch);
-  };
-
-  const copy = async () => {
-    if (!info) return;
-    try {
-      await navigator.clipboard.writeText(info.pairUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* sin portapapeles */
-    }
   };
 
   const chooseDir = async () => {
@@ -285,8 +269,6 @@ function Desktop() {
     const v = await bridge.setOpenAtLogin(!atLogin);
     if (v !== null) setAtLogin(v);
   };
-
-  const devices = info?.devices ?? [];
 
   if (info && !info.uexConfigured) {
     return <Setup info={info} chooseDir={chooseDir} choosing={choosing} dirMsg={dirMsg} />;
@@ -318,61 +300,13 @@ function Desktop() {
       )}
 
       <main className="desk-main">
-        <section className="panel desk-tablet" aria-label={t('Emparejar el tablet', 'Pair the tablet')}>
-          <div className="label"><Tablet size={16} aria-hidden /> {t('Empareja tu tablet', 'Pair your tablet')}</div>
-          <div className="desk-qr-wrap">
-            {info ? (
-              <div
-                className="qr-box"
-                dangerouslySetInnerHTML={{ __html: info.qrSvg }}
-                aria-label={t('Código QR para abrir CommandGlass en el tablet', 'QR code to open CommandGlass on the tablet')}
-                role="img"
-              />
-            ) : (
-              <div className="qr-box qr-loading">{t('Preparando código…', 'Preparing code…')}</div>
-            )}
-          </div>
-          <ol className="desk-howto">
-            <li>
-              <span className="desk-num" aria-hidden>1</span>
-              <span>
-                {t('Abre la', 'Open the tablet')} <strong>{t('cámara', 'camera')}</strong> {t('del tablet y apunta al código.', 'and point it at the code.')}
-              </span>
-            </li>
-            <li>
-              <span className="desk-num" aria-hidden>2</span>
-              <span>{t('Toca el aviso para abrir CommandGlass en el navegador.', 'Tap the notification to open CommandGlass in the browser.')}</span>
-            </li>
-            <li>
-              <span className="desk-num" aria-hidden>3</span>
-              <span>
-                {t('Añádelo a la pantalla de inicio: en el iPad,', 'Add it to the Home Screen: on iPad,')} <strong>{t('Compartir', 'Share')}</strong>
-                {t('; en Android, el', '; on Android, the')} <strong>{t('menú ⋮', '⋮ menu')}</strong>.
-              </span>
-            </li>
-          </ol>
-          <div className="desk-pair-foot">
-            <span className="faint">{t('El tablet tiene que estar en la misma wifi que este PC.', 'The tablet must be on the same Wi-Fi as this PC.')}</span>
-            {info && (
-              <button className="chip" onClick={copy}>
-                <Copy size={15} aria-hidden /> {copied ? t('Enlace copiado', 'Link copied') : t('Copiar enlace', 'Copy link')}
-              </button>
-            )}
-          </div>
-          <div className="desk-conn" aria-label={t('Conectados ahora', 'Connected now')}>
-            <div className="desk-sublabel">{t('Conectados ahora', 'Connected now')}</div>
-            {devices.length === 0 ? (
-              <div className="sub">{t('Ningún tablet todavía. Escanea el código para empezar.', 'No tablet yet. Scan the code to get started.')}</div>
-            ) : (
-              devices.map((d, i) => (
-                <div key={i} className="desk-device">
-                  <span className="desk-ok"><CheckCircle2 size={16} aria-hidden /> {d.agent}</span>
-                  <span className="faint">{t(`desde las ${hhmm(d.since)}`, `since ${hhmm(d.since)}`)}</span>
-                </div>
-              ))
-            )}
-          </div>
+        <section className="panel desk-displays" aria-label={t('Pantallas y controles táctiles', 'Displays and touch controls')}>
+          <div className="label"><Monitor size={16} aria-hidden /> {t('Tu panel de vuelo', 'Your flight dashboard')}</div>
+          <p>{t('Usa CommandGlass en un monitor secundario o en tu Corsair Xeneon Edge (2560×720). Selecciona una pantalla para abrir los paneles a tamaño completo.', 'Use CommandGlass on a secondary monitor or your Corsair Xeneon Edge (2560×720). Select a display to open the dashboard full screen.')}</p>
           <LocalScreens />
+          <a className="chip" href="/" target="_blank" rel="noreferrer">
+            <ExternalLink size={15} aria-hidden /> {t('Abrir paneles en el navegador', 'Open dashboard in browser')}
+          </a>
         </section>
 
         <section className={`panel desk-game ${info && !info.gameDirFound ? 'warn' : ''}`} aria-label="Star Citizen">
@@ -492,7 +426,7 @@ function Desktop() {
   );
 }
 
-/** Abrir el RSI Launcher con la telemetría encendida, para la pestaña Telemetría del tablet. */
+/** Abrir el RSI Launcher con la telemetría encendida para los paneles locales. */
 function TelemetryLaunch() {
   const { t } = useLang();
   // null = aún no se sabe; false = versión de la Store (o una app antigua): se explica cómo hacerlo a mano.
@@ -517,7 +451,7 @@ function TelemetryLaunch() {
   };
 
   const message = (r: LaunchResult): string => {
-    if (r.ok) return t('Launcher abierto con la telemetría. Entra al universo y mira la pestaña Telemetría del tablet.', 'Launcher opened with telemetry. Enter the universe and check the Telemetry tab on the tablet.');
+    if (r.ok) return t('Launcher abierto con la telemetría. Entra al universo y mira la pestaña Telemetría.', 'Launcher opened with telemetry. Enter the universe and check the Telemetry tab.');
     switch (r.reason) {
       case 'launcher-running':
         return t(
@@ -531,8 +465,8 @@ function TelemetryLaunch() {
         );
       case 'needs-admin':
         return t(
-          'Tu RSI Launcher se abre como administrador, y así Windows no deja a CommandGlass pasarle la telemetría. Quita esa opción (clic derecho en el acceso directo del launcher → Propiedades → Compatibilidad → «Ejecutar este programa como administrador») o actívala a mano como explica la pestaña Telemetría del tablet, con PowerShell abierto como administrador.',
-          'Your RSI Launcher runs as administrator, so Windows won\'t let CommandGlass pass telemetry to it. Turn that off (right-click the launcher shortcut → Properties → Compatibility → "Run this program as an administrator") or turn telemetry on by hand as the Telemetry tab on the tablet explains, with PowerShell opened as administrator.',
+          'Tu RSI Launcher se abre como administrador, y así Windows no deja a CommandGlass pasarle la telemetría. Quita esa opción (clic derecho en el acceso directo del launcher → Propiedades → Compatibilidad → «Ejecutar este programa como administrador») o actívala a mano como explica la pestaña Telemetría, con PowerShell abierto como administrador.',
+          'Your RSI Launcher runs as administrator, so Windows won\'t let CommandGlass pass telemetry to it. Turn that off (right-click the launcher shortcut → Properties → Compatibility → "Run this program as an administrator") or turn telemetry on by hand as the Telemetry tab explains, with PowerShell opened as administrator.',
         );
       case 'game-running':
         return t('Star Citizen está abierto. Sal del juego y vuelve a pulsar: la telemetría se enciende al abrir el launcher.', 'Star Citizen is running. Quit the game and press again: telemetry turns on when the launcher opens.');
@@ -554,8 +488,8 @@ function TelemetryLaunch() {
       </div>
       <p className="sub">
         {t(
-          'Star Citizen puede enviar al tablet lo que pasa en directo, unas 18 veces por segundo. Viene apagada: se enciende al abrir el RSI Launcher de una forma concreta, solo para esa vez.',
-          "Star Citizen can send the tablet what's happening live, about 18 times a second. It's off by default: it turns on when the RSI Launcher is opened in a specific way, just for that time.",
+          'Star Citizen puede enviar a los paneles lo que pasa en directo, unas 18 veces por segundo. Viene apagada: se enciende al abrir el RSI Launcher de una forma concreta, solo para esa vez.',
+          "Star Citizen can send the dashboard what's happening live, about 18 times a second. It's off by default: it turns on when the RSI Launcher is opened in a specific way, just for that time.",
         )}
       </p>
       <div className="desk-tele-what">
@@ -580,7 +514,7 @@ function TelemetryLaunch() {
           </li>
           <li>
             <span className="desk-num" aria-hidden>3</span>
-            <span>{t('En el tablet, abre la pestaña Telemetría.', 'On the tablet, open the Telemetry tab.')}</span>
+            <span>{t('Abre la pestaña Telemetría en tus paneles.', 'Open the Telemetry tab in your dashboard.')}</span>
           </li>
         </ol>
       )}
@@ -588,8 +522,8 @@ function TelemetryLaunch() {
         {can === false ? (
           <div className="sub">
             {t(
-              'En la versión de la Microsoft Store se activa a mano: la pestaña Telemetría del tablet explica cómo.',
-              'In the Microsoft Store version it is turned on by hand: the Telemetry tab on the tablet explains how.',
+              'En la versión de la Microsoft Store se activa a mano: la pestaña Telemetría explica cómo.',
+              'In the Microsoft Store version it is turned on by hand: the Telemetry tab explains how.',
             )}
           </div>
         ) : (
@@ -641,8 +575,8 @@ function Diagnostics() {
       <div className="label"><LifeBuoy size={16} aria-hidden /> {t('¿Algo no funciona?', "Something isn't working?")}</div>
       <div className="sub">
         {t(
-          'Crea un informe y mándalo por correo contando qué falla. No se envía solo y nunca lleva tu token de UEX. Si falla el tablet, tenlo abierto al crearlo.',
-          "Create a report and email it, telling us what's wrong. Nothing is sent automatically and it never includes your UEX token. If the tablet is failing, keep it open while you create it.",
+          'Crea un informe y mándalo por correo contando qué falla. No se envía solo y nunca lleva tu token de UEX. Si falla un panel, tenlo abierto al crearlo.',
+          "Create a report and email it, telling us what's wrong. Nothing is sent automatically and it never includes your UEX token. If a dashboard is failing, keep it open while you create it.",
         )}
       </div>
       <div className="desk-report">
@@ -704,7 +638,7 @@ function CommunityFooter({ children }: { children?: ReactNode }) {
 
 /**
  * Configuración inicial (obligatoria): carpeta de Star Citizen y token de UEX.
- * Hasta que el token no esté guardado no aparece el código para emparejar el tablet.
+ * Una vez guardado el token se muestran los ajustes y el selector de pantallas.
  */
 function Setup({ info, chooseDir, choosing, dirMsg }: { info: DesktopInfo; chooseDir: () => void; choosing: boolean; dirMsg: string | null }) {
   const { t } = useLang();
@@ -721,7 +655,7 @@ function Setup({ info, chooseDir, choosing, dirMsg }: { info: DesktopInfo; choos
       });
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
       if (!res.ok) throw new Error(body?.error ?? t('No se ha podido guardar el token.', "Couldn't save the token."));
-      // La ventana se refresca sola en unos segundos y pasa al código QR.
+      // La ventana se refresca sola en unos segundos y muestra las pantallas.
       setState({ k: 'saved' });
       setToken('');
     } catch (err) {
@@ -823,18 +757,18 @@ function Setup({ info, chooseDir, choosing, dirMsg }: { info: DesktopInfo; choos
               {state.k === 'error' && <div id="setup-token-err" className="pad-msg err" role="alert">{state.msg}</div>}
               {state.k === 'saved' && (
                 <div className="desk-ok" role="status">
-                  <CheckCircle2 size={16} aria-hidden /> {t('Token guardado. Abriendo el código del tablet…', 'Token saved. Opening the tablet code…')}
+                  <CheckCircle2 size={16} aria-hidden /> {t('Token guardado. Abriendo las pantallas…', 'Token saved. Opening display settings…')}
                 </div>
               )}
             </form>
           </div>
         </section>
 
-        <section className="panel setup-step locked" aria-label={t('Paso 3: tablet', 'Step 3: tablet')}>
+        <section className="panel setup-step locked" aria-label={t('Paso 3: pantallas', 'Step 3: displays')}>
           <div className="setup-num" aria-hidden>3</div>
           <div className="setup-body">
-            <div className="label"><Tablet size={14} aria-hidden /> {t('Tu tablet', 'Your tablet')}</div>
-            <div className="sub">{t('En cuanto guardes el token verás el código para emparejar el tablet.', "As soon as you save the token, you'll see the code to pair your tablet.")}</div>
+            <div className="label"><Monitor size={14} aria-hidden /> {t('Tus pantallas', 'Your displays')}</div>
+            <div className="sub">{t('En cuanto guardes el token podrás elegir un monitor secundario o tu Corsair Xeneon Edge.', 'Once you save the token, you can select a secondary monitor or your Corsair Xeneon Edge.')}</div>
           </div>
         </section>
       </main>

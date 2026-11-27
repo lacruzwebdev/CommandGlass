@@ -28,7 +28,7 @@ interface Summary {
   crimes: string[];
 }
 
-/** Copia texto; en el iPad por http (red local) no hay API de portapapeles y se usa el método antiguo. */
+/** Copia texto con alternativa para navegadores sin API de portapapeles. */
 function copyText(text: string): boolean {
   try {
     if (navigator.clipboard && window.isSecureContext) {

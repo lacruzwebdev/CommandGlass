@@ -1,6 +1,6 @@
 /**
- * El tablet le cuenta al PC con qué navegador y pantalla se conecta, y los errores de la interfaz.
- * Queda en el registro de CommandGlass del PC y en el informe de diagnóstico; no sale de tu red.
+ * Cada ventana registra su navegador, pantalla y errores de la interfaz.
+ * Queda en el registro local de CommandGlass y en el informe de diagnóstico; no sale del PC.
  */
 
 let sent = 0;
@@ -27,13 +27,11 @@ export function reportClientError(message: string, detail?: string) {
 }
 
 export function startClientLog(app: string) {
-  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
   const hello = [
     app,
     navigator.userAgent,
     `pantalla ${screen.width}×${screen.height} @${window.devicePixelRatio}x`,
     `ventana ${window.innerWidth}×${window.innerHeight}`,
-    standalone ? 'pantalla de inicio' : 'navegador',
     `idioma ${navigator.language}`,
   ].join(' · ');
   post('hello', hello);

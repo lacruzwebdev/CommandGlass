@@ -4,7 +4,7 @@ import { getJson, postJson } from './live.tsx';
 /**
  * Idioma de CommandGlass: en inglés, todo en inglés; en español, todo en español salvo los nombres propios
  * (sitios, naves, objetos, facciones, acciones del juego…), que nunca se traducen.
- * Se guarda en el servidor, así que es el mismo en el tablet y en el PC.
+ * Se guarda en el servidor local, así que es el mismo en todas las ventanas.
  *
  * En los componentes: const { t } = useLang(); t('Ubicación', 'Location').
  * Fuera de React (format.ts y utilidades): tr('Ubicación', 'Location').
