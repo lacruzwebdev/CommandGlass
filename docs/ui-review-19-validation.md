@@ -51,6 +51,10 @@ branch, without changing integration itself. At the latter tip:
 - `npm run build`: passed.
 - Final screenshots: evidence directory `final-tip/`.
 
+The subsequently advanced integration tip `3febbf3` (#23) was also merged.
+Post-merge relevant UI checks (shell/Now/navigation, all #19 tests, Trade):
+**24 passed**, artifacts `trade-tip/`; root/client typecheck and build passed.
+
 An earlier 2-worker integrated run had 55 passes and one intermittent failure
 in imported `contracts-edge.spec.ts:79`, at 1707×480: after keyboard End, the
 faction name was outside the viewport. Isolated runs passed, then repeated
