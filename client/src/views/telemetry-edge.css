@@ -2,14 +2,6 @@
    context; telemetry's ship class is live instrumentation, not the log's ship name. */
 @media (min-width: 1600px) and (max-height: 900px) {
   .app:has(.tl) .view { height: 100%; overflow: hidden; }
-  .app:has(.tl) .statusbar {
-    grid-template-columns: 1.3fr 1.2fr 1.5fr .65fr .7fr 1.1fr;
-    margin-top: 0; min-height: 64px;
-  }
-  .app:has(.tl) .status-emblem { display: none; }
-  .app:has(.tl) .seg-hud { padding: 4px 14px; gap: 8px; }
-  .app:has(.tl) .seg-hud .k { font-size: 18px; color: var(--muted); }
-  .app:has(.tl) .seg-hud .v { font-size: 20px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
   .tl { font-size: 20px; gap: 8px; }
   .tl.stale .tl-body { opacity: 1; }
   .tl .tl-loading { display: grid; place-items: center; font-size: 24px; }

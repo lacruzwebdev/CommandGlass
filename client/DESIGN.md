@@ -60,7 +60,7 @@ Temas disponibles:
   fallback para valores ausentes/no reconocidos o almacenamiento no disponible.
 - La selección se aplica desde `.app[data-theme]` y `.desk[data-theme]`, incluidas Mandos y
   la configuración inicial de escritorio. Mandos conserva su cabecera compacta inmersiva,
-   sin añadir la cabecera de navegación. En formato Edge comparte los accesos inferiores
+    sin añadir la cabecera de navegación. En formato Edge comparte los accesos derechos
    descritos en «Composición panorámica Edge». Los tokens semánticos permanecen intactos.
 - Los colores semánticos de estados y categorías (errores, avisos, aliados y hostiles, entre
   otros) conservan su significado y sus colores actuales en ambos temas.
@@ -154,7 +154,7 @@ y hasta 900 px de alto (viewport CSS, no resolución física). La medición inic
 la Edge disponible es 2560×720 CSS, DPR 1, escala Electron/Windows 1 y zoom 1 en
 un renderer de diagnóstico. Véanse límites y evidencia en `../docs/edge-6-validation.md`.
 
-- Navegación inferior en diez columnas, separadas 8 px, con todos los accesos
+- Navegación vertical derecha en diez filas, separadas 6 px, con todos los accesos
   simultáneos y objetivos de al menos 48×48 px. Se conserva en Mandos, que mantiene
   su propio encabezado y la salida CommandGlass.
 - Cabecera, navegación y controles de Ahora usan un mínimo táctil de 48 px.
@@ -169,6 +169,12 @@ un renderer de diagnóstico. Véanse límites y evidencia en `../docs/edge-6-val
   contiene ubicación, jurisdicción, nave, contratos, sesión **y shard**, y sustituye
   el HUD en Edge. Ahora es la primera composición que lo aplica. Las siguientes
   deben integrar todos esos datos antes de usarlo; no se elimina el HUD indiscriminadamente.
+  Tras el feedback físico sobre `dc0611e`, el HUD de las demás vistas pasa a una
+  columna izquierda de 260 px y la navegación derecha ocupa 184 px y toda la altura.
+  Se retira el emblema redundante del HUD, conservando los seis datos y la marca
+  de cabecera. A alturas de estrés ≤600 px, los accesos usan dos columnas derechas
+  y el contexto vuelve a una fila para preservar ancho útil. No promete soporte
+  físico a 125/150%. Evidencia: `../docs/edge-navigation-validation.md`.
 - Tema de fabricante, idioma, colores semánticos y diseño fuera del formato Edge
   siguen sus reglas existentes. La administración de escritorio no carga estos estilos.
 - Carga, vacío y error del historial reciente tienen textos explícitos; el error permite
@@ -203,7 +209,7 @@ elemento propio.
 Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScTLx7wWPzcFLheN8LLCCz).
 
 - **Marco inmersivo.** En `#mandos`, `App` pinta `.app.immersive` con `<Mandos onExit>`: sin barra
-  lateral, cabecera global ni franja de estado. En Edge conserva la navegación inferior
+  lateral, cabecera global ni franja de estado. En Edge conserva la navegación derecha
   común. «‹ CommandGlass» vuelve a Ahora.
 - **Misma estructura en los seis modos** (Nave, Combate, A pie, Minería, Chatarreo, Social):
   cabecera con pestañas → `.mx-top` (6 conmutadores) → `.mx-body` (grupo izquierdo, **control central**,
