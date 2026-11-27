@@ -1,39 +1,42 @@
-/* Nave/Combate: reserve the existing global navigation and share the remaining
-   width between actions. Other modes retain their layout until slice #9. */
+/* Feedback occupies its own row rather than covering a control or search result. */
+.mx > .mx-toast { position: static; transform: none; max-width: none; flex: none; }
+.mx-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* Edge: reserve global navigation and distribute all six modes without zoom. */
 @media (min-width: 1600px) and (max-height: 900px) {
-  .mx:is([data-mode="nave"], [data-mode="combate"]) {
+  .mx[data-mode] {
     gap: 10px;
     overflow: auto;
   }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) :is(button, [role="tab"]) {
+  .mx[data-mode] :is(button, [role="tab"]) {
     min-width: 48px;
     min-height: 48px;
   }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) :is(.mx-tab, .mx-auto, .mx-back span, .mx-cover) { font-size: 20px; }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) :is(.mx-clock small, .mx-group-title, .mpad-badge, .mx-track-label, .q-hint, .target-caption, .mx-banner, .mx-error) {
+  .mx[data-mode] :is(.mx-tab, .mx-auto, .mx-back span, .mx-cover) { font-size: 20px; }
+  .mx[data-mode] :is(.mx-clock small, .mx-group-title, .mpad-badge, .mx-track-label, .q-hint, .target-caption, .mx-banner, .mx-error) {
     font-size: 18px;
     letter-spacing: .03em;
     line-height: 1.15;
   }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-top { grid-auto-rows: minmax(72px, auto); }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-body {
+  .mx[data-mode] .mx-top { grid-auto-rows: minmax(72px, auto); }
+  .mx[data-mode] .mx-body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
     min-height: 360px;
     gap: 18px;
     padding-top: 8px;
   }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-side { gap: 18px; }
+  .mx[data-mode] .mx-side { gap: 18px; }
   .mx[data-mode="nave"] .mx-group:first-child { flex-grow: 2; }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-group { padding: 18px 12px 10px; }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) .mpad-label {
+  .mx[data-mode] .mx-group { padding: 18px 12px 10px; }
+  .mx[data-mode] .mpad-label {
     display: block;
     overflow: visible;
     font-size: 20px;
     line-height: 1.15;
     -webkit-line-clamp: unset;
   }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-row { height: 64px; }
-  .mx:is([data-mode="nave"], [data-mode="combate"]) .mx-dock { min-height: 64px; flex-shrink: 0; }
+  .mx[data-mode] .mx-row { height: 64px; }
+  .mx[data-mode] .mx-dock { min-height: 64px; flex-shrink: 0; }
   .mx[data-mode="nave"] .mx-stage { container-type: size; }
   .mx[data-mode="nave"] .mpad.quantum {
     width: min(90cqw, 96cqh);
@@ -65,4 +68,44 @@
   .mx[data-mode="combate"] .target-caption { position: static; transform: none; grid-column: 1 / -1; text-align: center; }
   .mx[data-mode="combate"] .target-caption.top { grid-row: 1; }
   .mx[data-mode="combate"] .target-caption.bottom { grid-row: 5; }
+  .mx[data-mode="pie"] .wheel-stage {
+    zoom: 1;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(72px, 1fr));
+    gap: 10px;
+  }
+  .mx[data-mode="pie"] .wheel-ring { display: none; }
+  .mx[data-mode="pie"] :is(.mpad.spoke, .mpad.wheel-center) {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: auto;
+    height: auto;
+    border-radius: var(--r-ctl);
+  }
+  .mx[data-mode="pie"] .mpad.wheel-center { grid-column: 1 / -1; }
+  .mx[data-mode="mineria"] .laser-stage { grid-template-columns: minmax(0, 1fr) minmax(140px, .3fr); }
+  .mx[data-mode="mineria"] .laser-main { grid-template-rows: minmax(0, 1fr) minmax(72px, auto); }
+  .mx[data-mode="chatarreo"] .mx-row { height: auto; min-height: 90px; }
+  .mx[data-mode] :is(.mx-search-bar .search, .mx-search-bar .chip, .mx-close) {
+    font-size: 20px;
+    min-height: 48px;
+  }
+  .mx[data-mode] .mx-search-bar .search-wrap { flex: 1; min-width: 320px; }
+  .mx[data-mode] .mx-search-bar .search { width: 100%; }
+  .mx[data-mode] :is(.mx-sheet-hint, .mx-sheet-head p, .mx-results .empty, .pad-keys kbd) { font-size: 18px; }
+  .mx[data-mode] .mx-results { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max-content; }
+  .mx[data-mode] .mpad.result { min-height: 72px; }
+  .mx[data-mode] .mx-sheet { min-height: 0; }
+  .mx[data-mode] .mx-sheet-head { flex-shrink: 0; }
+  .mx[data-mode] .mx-sheet-grid { overflow-y: auto; grid-auto-rows: minmax(88px, 1fr); }
+  .mx[data-mode] .mx-toast { font-size: 20px; padding: 4px 12px; }
+  .mx[data-mode]:has(> .mx-toast) .mx-body {
+    min-height: 0;
+    overflow-y: auto;
+    grid-template-rows: minmax(360px, 1fr);
+  }
 }

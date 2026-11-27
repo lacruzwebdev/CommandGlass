@@ -161,6 +161,15 @@ const EMERGENCY: Btn[] = [
   b('spaceship_general.v_self_destruct', { danger: true }), b('player.force_respawn', { danger: true }),
 ];
 
+// The catalogue search must preserve the same confirmations as the mode pads.
+const CONFIRM_ACTIONS = new Set([
+  ...EMERGENCY,
+  ...MODES.flatMap(mode => [
+    ...mode.top, ...mode.row,
+    ...[...mode.left, ...mode.right].flatMap(side => side.kind === 'grid' ? side.buttons : []),
+  ]),
+].filter(btn => btn.danger).map(btn => btn.id));
+
 /** Mapas internos del juego que no pintan nada en la lista completa. */
 const HIDDEN_MAPS = new Set([
   'debug', 'flycam', 'spectator', 'view_director_mode', 'server_renderer', 'character_customizer',
@@ -318,6 +327,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
           <Clock focus={focus} available={data?.available ?? true} />
         </header>
 
+        {!data && <div className="mx-error" role="status">{t('Cargando controles…', 'Loading controls…')}</div>}
         {data?.error && <div className="mx-error" role="alert">{data.error}</div>}
 
         <div className="mx-top">
@@ -325,19 +335,24 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
         </div>
 
         <div className="mx-body">
-          <div className="mx-side left">{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
-          <div className="mx-hero">
+          <div className="mx-side left" inert={overlay !== 'none'}>{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
+          <div className="mx-hero" inert={overlay !== 'none'}>
             <Hero mode={mode} />
             {mode.row.length > 0 && (
               <div className="mx-row">{mode.row.map((btn, i) => <Pad key={`${mode.id}-row-${i}`} btn={btn} />)}</div>
             )}
           </div>
-          <div className="mx-side right">{mode.right.map((s, i) => <SideBlock key={`${mode.id}-r${i}`} side={s} />)}</div>
+          <div className="mx-side right" inert={overlay !== 'none'}>{mode.right.map((s, i) => <SideBlock key={`${mode.id}-r${i}`} side={s} />)}</div>
 
           {overlay === 'emergency' && <EmergencySheet onClose={() => setOverlay('none')} />}
           {overlay === 'search' && <SearchSheet missingOnly={searchMissing} setMissingOnly={setSearchMissing} onClose={() => setOverlay('none')} />}
-          {toast && <div className={`mx-toast ${toast.kind}`} role="status"><span className="mx-toast-dot" />{toast.text}</div>}
         </div>
+
+        {toast && <div className={`mx-toast ${toast.kind}`} role="status">
+          <span className="mx-toast-dot" />
+          <span className="mx-toast-text">{toast.text}</span>
+          <button type="button" className="mx-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss message')}><X size={20} aria-hidden /></button>
+        </div>}
 
         <footer className="mx-dock" aria-label={t('Siempre a mano', 'Always at hand')}>
           {DOCK_LEFT.map((btn, i) => <Pad key={`dl${i}`} btn={btn} className="dock" />)}
@@ -467,6 +482,19 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
       onPointerUp={onUp}
       onPointerLeave={onUp}
       onPointerCancel={onUp}
+      onBlur={onUp}
+      onKeyDown={e => {
+        if ((e.key === ' ' || e.key === 'Enter') && (continuous || btn.danger)) {
+          e.preventDefault();
+          if (!e.repeat) onDown();
+        } else if (e.key === 'Escape') onUp();
+      }}
+      onKeyUp={e => {
+        if ((e.key === ' ' || e.key === 'Enter') && (continuous || btn.danger)) {
+          e.preventDefault();
+          onUp();
+        }
+      }}
       onContextMenu={(e) => e.preventDefault()}
       title={action?.description ?? undefined}
       aria-label={badge ? `${label}, ${badge}` : label}
@@ -680,10 +708,24 @@ function InviteLabel({ id }: { id: string }) {
 
 // ---------------------------------------------------------------- emergencia y búsqueda
 
+/** Use native focus so the desktop's existing temporary-input-focus bridge still applies. */
+function useSheetFocus<T extends HTMLElement>() {
+  const initial = useRef<T>(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    initial.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
+  return initial;
+}
+
 function EmergencySheet({ onClose }: { onClose: () => void }) {
   const { t } = useLang();
+  const initial = useSheetFocus<HTMLButtonElement>();
   return (
-    <div className="mx-overlay">
+    <div className="mx-overlay" onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } }}>
       <section className="mx-sheet danger" aria-label={t('Emergencia', 'Emergency')}>
         <div className="mx-sheet-head">
           <Lock size={24} strokeWidth={1.6} aria-hidden />
@@ -691,7 +733,7 @@ function EmergencySheet({ onClose }: { onClose: () => void }) {
             <h2>{t('Emergencia', 'Emergency')}</h2>
             <p>{t('Tapa levantada. Mantén pulsado 1,5 s para confirmar; si sueltas antes, no se envía nada.', 'Cover lifted. Hold for 1.5 s to confirm; release early and nothing is sent.')}</p>
           </div>
-          <button type="button" className="mx-close" onClick={onClose}>{t('Cerrar la tapa', 'Close the cover')}</button>
+          <button ref={initial} type="button" className="mx-close" onClick={onClose}>{t('Cerrar la tapa', 'Close the cover')}</button>
         </div>
         <div className="mx-sheet-grid">
           {EMERGENCY.map((btn) => <Pad key={btn.id} btn={{ ...btn, big: true }} />)}
@@ -707,6 +749,7 @@ function SearchSheet({ missingOnly, setMissingOnly, onClose }: { missingOnly: bo
   const { byId } = useMandos();
   const [query, setQuery] = useState('');
   const [showKeys, setShowKeys] = useState(false);
+  const initial = useSheetFocus<HTMLInputElement>();
 
   const used = useMemo(() => {
     const ids = new Set<string>();
@@ -744,12 +787,12 @@ function SearchSheet({ missingOnly, setMissingOnly, onClose }: { missingOnly: bo
   }, [byId, used, query, missingOnly, showKeys]);
 
   return (
-    <div className="mx-overlay">
+    <div className="mx-overlay" onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } }}>
       <section className="mx-sheet" aria-label={t('Buscar acción', 'Search action')}>
         <div className="mx-search-bar">
           <label className="search-wrap">
             <Search size={16} aria-hidden />
-            <input className="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+            <input ref={initial} className="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder={t('Buscar acción: aterrizaje, casco, señuelos…', 'Search action: landing, helmet, decoys…')} aria-label={t('Buscar acción', 'Search action')} />
           </label>
           <button type="button" className={`chip ${!missingOnly ? 'on' : ''}`} onClick={() => setMissingOnly(false)}>{t('Todas', 'All')}</button>
@@ -768,7 +811,7 @@ function SearchSheet({ missingOnly, setMissingOnly, onClose }: { missingOnly: bo
         <div className="mx-results">
           {rows.length === 0 && <div className="empty">{missingOnly ? t('No falta ninguna tecla: todo Mandos funciona con tu perfil.', 'No keys missing: all of Controls works with your profile.') : t('Nada coincide con la búsqueda.', 'Nothing matches your search.')}</div>}
           {rows.map((a) => (
-            <Pad key={a.id} btn={b(a.id)} className="result">
+            <Pad key={a.id} btn={b(a.id, { danger: CONFIRM_ACTIONS.has(a.id) })} className="result">
               <span className="mpad-label">{cleanLabel(a.label)}</span>
               {showKeys && a.keyLabels.length > 0 && <span className="pad-keys">{a.keyLabels.map((k) => <kbd key={k}>{k}</kbd>)}</span>}
             </Pad>
