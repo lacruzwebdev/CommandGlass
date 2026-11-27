@@ -137,7 +137,7 @@ Los datos de la wiki se descargan en segundo plano y se guardan en `data/game/` 
 
 ## Mandos (botonera)
 
-La sección **Mandos** convierte tu pantalla táctil en una botonera: cada botón pulsa en el PC la tecla de una acción del juego (tren de aterrizaje, pedir aterrizaje, faros, señuelos, linterna, casco…). También incluye una **chuleta** con todos tus controles, con buscador.
+La sección **Mandos** convierte tu pantalla táctil en una botonera: cada botón pulsa en el PC la tecla de una acción del juego (tren de aterrizaje, pedir aterrizaje, faros, señuelos…). Incluye los modos Nave, Combate, Minería, Chatarreo y Social, y una **chuleta** con buscador. Los controles exclusivos de A pie no aparecen.
 
 - Las teclas por defecto se leen de `Data.p4k` (`Libs/Config/defaultProfile.xml`) junto con los textos oficiales en español. Tus cambios se leen de `user/client/0/Profiles/default/actionmaps.xml`. Los ficheros del juego **solo se leen**. Lo extraído se copia en `data/game/` y se vuelve a extraer cuando un parche cambia `Data.p4k`.
 - Las teclas se envían por código físico (`SendInput`), así que da igual la distribución del teclado.

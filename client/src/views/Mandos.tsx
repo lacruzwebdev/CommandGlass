@@ -1,5 +1,5 @@
 import {
-  Check, ChevronLeft, Crosshair, Keyboard, Lock, MessageSquare, Pickaxe, Rocket, Search, Target, User, Wrench, X,
+  Check, ChevronLeft, Crosshair, Keyboard, Lock, MessageSquare, Pickaxe, Rocket, Search, Target, Wrench, X,
   type LucideIcon,
 } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -11,7 +11,7 @@ import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import './mandos-edge.css';
 
 /**
- * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, a pie, minería,
+ * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, minería,
  * chatarreo, social). Cada modo tiene una fila de conmutadores rápidos, un control central y dos grupos a
  * los lados; abajo, una barra fija con lo que se usa siempre y la emergencia tras una tapa.
  *
@@ -22,7 +22,7 @@ import './mandos-edge.css';
 
 type Bi = { es: string; en: string };
 type Tone = 'accent' | 'green' | 'red' | 'amber' | 'violet';
-type ModeId = 'nave' | 'combate' | 'pie' | 'mineria' | 'chatarreo' | 'social';
+type ModeId = 'nave' | 'combate' | 'mineria' | 'chatarreo' | 'social';
 
 interface Btn {
   /** Acción del juego, "mapa.acción". */
@@ -38,7 +38,7 @@ interface Btn {
 interface Group { kind: 'grid'; title: Bi; cols: number; buttons: Btn[] }
 interface Tracks { kind: 'tracks'; title: Bi; tracks: { label: Bi; plus: string; minus: string }[]; reset: string }
 type Side = Group | Tracks;
-type HeroKind = 'quantum' | 'target' | 'wheel' | 'laser' | 'salvage' | 'invite';
+type HeroKind = 'quantum' | 'target' | 'laser' | 'salvage' | 'invite';
 
 interface Mode {
   id: ModeId;
@@ -95,20 +95,6 @@ const MODES: Mode[] = [
       grid({ es: 'Ráfaga de señuelos', en: 'Decoy burst' }, 2, [b('spaceship_defensive.v_weapon_countermeasure_decoy_burst_increase'), b('spaceship_defensive.v_weapon_countermeasure_decoy_burst_decrease')]),
     ],
     row: [b(TARGET + 'v_target_unlock'), b(TARGET + 'v_target_remove_all_pins')],
-  },
-  {
-    id: 'pie', label: { es: 'A pie', en: 'On foot' }, icon: User, hero: 'wheel',
-    top: [b('player.toggle_lowered'), b('player.weapon_change_firemode'), b('player.customize'), b('player_choice.pc_pit_inventory'),
-      b('player.thirdperson'), b('player.free_thirdperson_camera')],
-    left: [
-      grid({ es: 'Equipo', en: 'Gear' }, 2, [b('player.toggleAttachHelmet'), b('player.toggle_flashlight'), b('player.visor_wipe'), b('player_choice.pc_interaction_mode')]),
-      grid({ es: 'Mira', en: 'Sights' }, 2, [b('player.weapon_zeroing_increase'), b('player.weapon_zeroing_decrease')]),
-    ],
-    right: [
-      grid({ es: 'Supervivencia', en: 'Survival' }, 2, [b('player_choice.pc_qs_consumables', { tone: 'green' }), b('player_choice.pc_qs_grenades'), b('player_choice.pc_personal_thought'), b('player.ammoRepool')]),
-      grid({ es: 'Señales', en: 'Signals' }, 2, [b(EMOTE + 'emote_cs_forward'), b(EMOTE + 'emote_cs_stop'), b(EMOTE + 'emote_cs_yes'), b(EMOTE + 'emote_cs_no')]),
-    ],
-    row: [],
   },
   {
     id: 'mineria', label: { es: 'Minería', en: 'Mining' }, icon: Pickaxe, hero: 'laser',
@@ -222,16 +208,16 @@ async function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): 
 // ---------------------------------------------------------------- vista
 
 const STORE = 'cg-mandos';
-interface Saved { mode: ModeId; auto: boolean }
+interface Saved { mode: ModeId }
 
 function loadSaved(): Saved {
   try {
     const s = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Saved> | null;
-    if (s && MODES.some((m) => m.id === s.mode)) return { mode: s.mode as ModeId, auto: s.auto !== false };
+    if (s && MODES.some((m) => m.id === s.mode)) return { mode: s.mode as ModeId };
   } catch {
     /* sin almacenamiento */
   }
-  return { mode: 'nave', auto: true };
+  return { mode: 'nave' };
 }
 
 export function Mandos({ onExit, theme }: { onExit: () => void; theme: ManufacturerTheme }) {
@@ -257,9 +243,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
     return m;
   }, [data]);
 
-  // Modo automático: en una nave, Nave; si no, A pie. Minería, chatarreo, combate y social se eligen a mano.
-  const suggested: ModeId = snapshot?.state?.ship ? 'nave' : 'pie';
-  const modeId = saved.auto ? suggested : saved.mode;
+  const modeId = saved.mode;
   const mode = MODES.find((m) => m.id === modeId) ?? MODES[0]!;
   useEffect(() => {
     try {
@@ -291,7 +275,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   const pick = (id: ModeId) => {
-    setSaved({ mode: id, auto: id === suggested ? saved.auto : false });
+    setSaved({ mode: id });
     setOverlay('none');
   };
 
@@ -309,18 +293,9 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
               <button key={m.id} type="button" role="tab" aria-selected={m.id === mode.id} className={`mx-tab ${m.id === mode.id ? 'on' : ''}`} onClick={() => pick(m.id)}>
                 <m.icon size={18} strokeWidth={1.6} aria-hidden />
                 <span>{t(m.label)}</span>
-                {saved.auto && m.id === suggested && <span className="mx-auto-dot" aria-label={t('elegido por el juego', 'picked from the game')} />}
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            className={`mx-auto ${saved.auto ? 'on' : ''}`}
-            onClick={() => setSaved((s) => (s.auto ? { mode: modeId, auto: false } : { ...s, auto: true }))}
-            aria-label={saved.auto ? t('Modo automático: cambia solo entre Nave y A pie', 'Auto mode: switches between Ship and On foot by itself') : t('Modo fijado a mano: pulsa para que siga al juego', 'Mode pinned by hand: tap to follow the game')}
-          >
-            <span className="mx-auto-dot" /> Auto
-          </button>
           <button type="button" className="mx-icon-btn" onClick={() => { setSearchMissing(false); setOverlay('search'); }} aria-label={t('Buscar cualquier acción', 'Search any action')}>
             <Search size={20} strokeWidth={1.7} aria-hidden />
           </button>
@@ -552,7 +527,6 @@ function Hero({ mode }: { mode: Mode }) {
   switch (mode.hero) {
     case 'quantum': return <QuantumHero />;
     case 'target': return <TargetHero />;
-    case 'wheel': return <WheelHero />;
     case 'laser': return <LaserHero />;
     case 'salvage': return <SalvageHero />;
     case 'invite': return <InviteHero />;
@@ -625,26 +599,6 @@ function TargetHero() {
           );
         })}
         <span className="target-caption bottom">{t('Marcar objetivo', 'Pin target')}</span>
-      </div>
-    </div>
-  );
-}
-
-/** Rueda de armas: las seis selecciones alrededor y «enfundar» en el centro. */
-function WheelHero() {
-  const ids = ['player.select_primary_pit', 'player.select_secondary_pit', 'player.select_sidearm_pit', 'player.select_gadget_pit', 'player.selectUnarmedCombat', 'player.select_meleeweapon_pit'];
-  return (
-    <div className="mx-stage">
-      <div className="wheel-stage">
-        <svg className="wheel-ring" viewBox="0 0 400 400" aria-hidden>
-          <circle cx="200" cy="200" r="150" />
-          <circle cx="200" cy="200" r="84" />
-        </svg>
-        {ids.map((id, i) => {
-          const a = ((-90 + i * 60) * Math.PI) / 180;
-          return <Pad key={id} btn={b(id, i === 0 ? { tone: 'accent' } : undefined)} className="spoke" style={{ left: `calc(50% + ${Math.round(Math.cos(a) * 150 - 70)}px)`, top: `calc(50% + ${Math.round(Math.sin(a) * 150 - 32)}px)` }} />;
-        })}
-        <Pad btn={b('player.holster')} className="wheel-center" />
       </div>
     </div>
   );
@@ -768,17 +722,17 @@ function SearchSheet({ missingOnly, setMissingOnly, onClose }: { missingOnly: bo
     [
       'spaceship_quantum.v_toggle_qdrive_engagement', MINING + 'v_toggle_mining_laser_fire', MINING + 'v_toggle_mining_laser_type',
       MINING + 'v_increase_mining_throttle', MINING + 'v_decrease_mining_throttle', SALV + 'v_salvage_toggle_fire_left', SALV + 'v_salvage_toggle_fire_right',
-      SALV + 'v_salvage_toggle_fire_fracture', SALV + 'v_salvage_toggle_fire_disintegrate', TARGET + 'v_auto_targeting_toggle_long', 'player.holster',
+      SALV + 'v_salvage_toggle_fire_fracture', SALV + 'v_salvage_toggle_fire_disintegrate', TARGET + 'v_auto_targeting_toggle_long',
       'ui_notification.ui_notification_accept', 'ui_notification.ui_notification_decline',
     ].forEach((id) => ids.add(id));
     for (const n of [1, 2, 3]) { ids.add(`${TARGET}v_target_toggle_lock_index_${n}`); ids.add(`${TARGET}v_target_toggle_pin_index_${n}`); }
-    ['player.select_primary_pit', 'player.select_secondary_pit', 'player.select_sidearm_pit', 'player.select_gadget_pit', 'player.selectUnarmedCombat', 'player.select_meleeweapon_pit'].forEach((id) => ids.add(id));
     return ids;
   }, []);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const all = [...byId.values()].filter((a) => !HIDDEN_MAPS.has(a.map) && a.label !== a.name);
+    const all = [...byId.values()].filter((a) => !HIDDEN_MAPS.has(a.map) && a.label !== a.name
+      && (!['player', 'player_choice'].includes(a.map) || used.has(a.id)));
     const list = missingOnly ? all.filter((a) => used.has(a.id) && availability(a) !== 'ok') : all;
     return list
       .filter((a) => !q || a.label.toLowerCase().includes(q) || (showKeys && a.keyLabels.join(' ').toLowerCase().includes(q)))
@@ -793,7 +747,7 @@ function SearchSheet({ missingOnly, setMissingOnly, onClose }: { missingOnly: bo
           <label className="search-wrap">
             <Search size={16} aria-hidden />
             <input ref={initial} className="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('Buscar acción: aterrizaje, casco, señuelos…', 'Search action: landing, helmet, decoys…')} aria-label={t('Buscar acción', 'Search action')} />
+              placeholder={t('Buscar acción: aterrizaje, escáner, señuelos…', 'Search action: landing, scanner, decoys…')} aria-label={t('Buscar acción', 'Search action')} />
           </label>
           <button type="button" className={`chip ${!missingOnly ? 'on' : ''}`} onClick={() => setMissingOnly(false)}>{t('Todas', 'All')}</button>
           <button type="button" className={`chip ${missingOnly ? 'on' : ''}`} onClick={() => setMissingOnly(true)}>{t('Sin tecla en Mandos', 'Unbound in Controls')}</button>

@@ -12,11 +12,11 @@ const groups: Record<string, string[]> = {
   default: ['focus_on_chat_textinput', 'cycle_chat_lobby', 'toggle_contact'],
   ui_notification: ['ui_notification_ignore'],
 };
-export const weaponLabel = 'Select primary weapon for the expedition away team';
-export const extraHoldId = 'player_choice.pc_interaction_mode';
+export const tractorLabel = 'Increase tractor beam distance for the expedition cargo';
+export const extraHoldId = 'player_choice.pc_pit_miningmode_actions';
 export const extraActions: BoundAction[] = Object.entries(groups).flatMap(([map, names]) => names.map(name => ({
   id: `${map}.${name}`, map, name,
-  label: name === 'select_primary_pit' ? weaponLabel : name.replace(/^v_/, '').replaceAll('_', ' '),
+  label: name === 'tractor_beam_vehicle_increase_distance' ? tractorLabel : name.replace(/^v_/, '').replaceAll('_', ' '),
   description: null, keys: ['k'], keyLabels: ['K'], sendable: true,
   mode: `${map}.${name}` === extraHoldId ? 'hold' : 'tap',
   plan: { holdMs: 50, taps: 1, momentary: true }, custom: false,

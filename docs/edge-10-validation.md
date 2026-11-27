@@ -84,7 +84,7 @@ Sentado a distancia habitual de brazo, sin acercarse:
 2. Telemetría nave: constantes, nombre de nave, luces, energía, armas y
    contramedidas. Desplazar armas y registros de depuración; abrir/cerrar ayuda.
    Repetir con URL a pie: constantes, entorno, saldo y explicación sin nave.
-3. Mandos: **Nave, Combate, A pie, Minería, Chatarreo, Social**.
+3. Mandos: **Nave, Combate, Minería, Chatarreo, Social**.
    Leer etiquetas, tocar controles vecinos, abrir buscador, escribir, recorrer
    resultados, cerrar y comprobar emergencias/confirmación mantenida.
    Los envíos en esta URL solo se registran en memoria.
@@ -117,7 +117,7 @@ Tampoco certifica liberación/inyección nativa mediante un juego activo.
 | Telemetría nave | PENDIENTE |
 | Telemetría a pie | PENDIENTE |
 | Mandos Nave / Combate | PENDIENTE |
-| Mandos A pie / Minería | PENDIENTE |
+| Mandos Minería | PENDIENTE |
 | Mandos Chatarreo / Social | PENDIENTE |
 | Buscador / emergencias / overlays | PENDIENTE |
 | Foco temporal y retorno Electron | PENDIENTE |

@@ -1635,24 +1635,6 @@ kbd {
   color: var(--accent);
   box-shadow: inset 0 -2px 0 var(--accent), 0 0 16px rgba(var(--accent-rgb), 0.12);
 }
-.mx-auto-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px rgba(111, 209, 138, 0.8); }
-.mx-auto {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--seam-hi);
-  border-radius: var(--r-ctl);
-  background: var(--cell);
-  color: var(--muted);
-  font: 600 13px/1 var(--display);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.mx-auto:not(.on) .mx-auto-dot { background: transparent; border: 1px solid var(--muted); box-shadow: none; }
-.mx-auto.on { border-color: rgba(111, 209, 138, 0.45); background: var(--green-bg); color: var(--green); }
 .mx-icon-btn {
   display: inline-grid;
   place-items: center;
@@ -1917,24 +1899,6 @@ kbd {
 .target-caption.top { top: 0; }
 .target-caption.bottom { bottom: 0; }
 
-/* A pie: rueda de armas */
-.wheel-stage { position: relative; width: 420px; height: 400px; }
-.wheel-ring { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; transform: translate(-50%, -50%); }
-.wheel-ring circle { fill: none; stroke-width: 1.5; }
-.wheel-ring circle:first-child { stroke: var(--seam-hi); stroke-dasharray: 3 8; }
-.wheel-ring circle:last-child { stroke: var(--seam); }
-.mpad.spoke { position: absolute; width: 140px; height: 64px; }
-.mpad.spoke .mpad-label { font-size: 14px; }
-.mpad.wheel-center {
-  position: absolute;
-  left: calc(50% - 64px);
-  top: calc(50% - 64px);
-  width: 128px;
-  height: 128px;
-  border-radius: 50%;
-  clip-path: none;
-}
-
 /* Minería: láser y potencia */
 .laser-stage { flex: 1; min-height: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) 96px; }
 .laser-main { display: grid; gap: 10px; grid-template-rows: minmax(0, 1fr) 60px; min-height: 0; }
@@ -2092,7 +2056,7 @@ kbd {
   .mx-top { grid-auto-rows: 50px; }
   .mx-body { gap: 16px; padding-top: 8px; }
   .mpad.quantum { width: 260px; height: 260px; }
-  .target-stage, .wheel-stage { zoom: 0.84; }
+  .target-stage { zoom: 0.84; }
   .mx-row { height: 54px; }
 }
 
@@ -2114,7 +2078,7 @@ kbd {
     grid-template-areas: 'hero hero' 'left right';
   }
   .mx-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .target-stage, .wheel-stage { zoom: 0.8; }
+  .target-stage { zoom: 0.8; }
   .mpad.quantum { width: 280px; height: 280px; }
   .mx-sheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mpad.dock .mpad-label { font-size: 12.5px; }
@@ -2126,7 +2090,6 @@ kbd {
   .mx-back img { display: none; }
   .mx-tabs { gap: 2px; }
   .mx-tab { padding: 0 8px; font-size: 12px; letter-spacing: 0.04em; }
-  .mx-auto { padding: 0 10px; }
   .mx-clock { padding-left: 8px; }
   .mx-clock strong { font-size: 18px; }
 }

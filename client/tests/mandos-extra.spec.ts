@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { extraFixture, weaponLabel, extraHoldId, extraActions } from './mandos-extra-fixture';
+import { extraFixture, tractorLabel, extraHoldId, extraActions } from './mandos-extra-fixture';
 import { controlsFixture } from './mandos-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 
-test('On foot, Mining, Salvage and Social retain readable actions without overlapping targets', async ({ page }, info) => {
+test('Mining, Salvage and Social retain readable actions without overlapping targets', async ({ page }, info) => {
   await extraFixture(page);
   await page.goto('/#mandos');
   for (const [mode, label] of [
-    ['On foot', weaponLabel], ['Mining', 'mining use permanent modifier'],
-    ['Salvage', 'tractor beam vehicle increase distance'], ['Social', 'emote cs forward'],
+    ['Mining', 'mining use permanent modifier'],
+    ['Salvage', tractorLabel], ['Social', 'emote cs forward'],
   ]) {
     await page.getByRole('tab', { name: new RegExp(`^${mode}`) }).tap();
     const text = page.getByText(label, { exact: true });
@@ -32,11 +32,10 @@ test('On foot, Mining, Salvage and Social retain readable actions without overla
   }
 });
 
-test('representative actions in all four modes send only to the simulated API', async ({ page }) => {
+test('representative actions in all three modes send only to the simulated API', async ({ page }) => {
   const sent = await extraFixture(page);
   await page.goto('/#mandos');
   for (const [mode, label, id] of [
-    ['On foot', weaponLabel, 'player.select_primary_pit'],
     ['Mining', 'toggle mining laser fire', 'spaceship_mining.v_toggle_mining_laser_fire'],
     ['Salvage', 'salvage toggle fire right', 'spaceship_salvage.v_salvage_toggle_fire_right'],
     ['Social', 'emote salute', 'player_emotes.emote_salute'],
@@ -45,7 +44,7 @@ test('representative actions in all four modes send only to the simulated API', 
     await page.getByRole('button', { name: label, exact: true }).tap();
     await expect.poll(() => sent.at(-1)).toEqual({ id, phase: 'tap', confirm: false });
   }
-  expect(sent).toHaveLength(4);
+  expect(sent).toHaveLength(3);
 });
 
 test('unbound controls explain their state and the missing-key search remains usable', async ({ page }) => {
@@ -69,7 +68,7 @@ test('catalogue errors and unavailable sending remain readable across modes', as
   await extraFixture(page);
   await page.route('**/api/controls', route => route.fulfill({ json: { available: false, catalog: null, error: 'Control profile unavailable. Load a keyboard profile in the game.' } }));
   await page.goto('/#mandos');
-  for (const mode of ['On foot', 'Mining', 'Salvage', 'Social']) {
+  for (const mode of ['Mining', 'Salvage', 'Social']) {
     await page.getByRole('tab', { name: new RegExp(`^${mode}`) }).tap();
     await expect(page.getByRole('alert')).toHaveCSS('font-size', '18px');
     await expect(page.getByText('Sending unavailable', { exact: true })).toHaveCSS('font-size', '18px');
@@ -85,7 +84,7 @@ test('Spanish overlays retain the chosen manufacturer theme and keyboard close',
   await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
   await page.getByRole('button', { name: 'ES', exact: true }).tap();
   await page.getByRole('navigation').getByRole('button', { name: 'Mandos', exact: true }).tap();
-  for (const mode of ['A pie', 'Minería', 'Chatarreo', 'Social']) {
+  for (const mode of ['Minería', 'Chatarreo', 'Social']) {
     await page.getByRole('tab', { name: mode, exact: true }).tap();
     await page.getByRole('button', { name: 'Buscar cualquier acción' }).tap();
     await expect(page.getByRole('searchbox', { name: 'Buscar acción' })).toBeFocused();
@@ -105,11 +104,11 @@ test('shorter stress viewports keep search closing and global navigation accessi
   for (const viewport of [{ width: 2048, height: 576 }, { width: 1707, height: 480 }]) {
     await page.setViewportSize(viewport);
     await page.goto('/#mandos');
-    await page.getByRole('tab', { name: 'On foot', exact: true }).tap();
+    await page.getByRole('tab', { name: 'Salvage', exact: true }).tap();
     await page.getByRole('button', { name: 'Search any action' }).tap();
     const search = page.getByRole('searchbox', { name: 'Search action' });
     await search.fill('expedition');
-    await page.getByRole('region', { name: 'Search action', exact: true }).getByRole('button', { name: weaponLabel, exact: true }).tap();
+    await page.getByRole('region', { name: 'Search action', exact: true }).getByRole('button', { name: tractorLabel, exact: true }).tap();
     await page.getByRole('button', { name: 'Close', exact: true }).tap();
     for (const button of await page.getByRole('navigation').getByRole('button').all()) {
       await expect(button).toBeInViewport({ ratio: 1 });
@@ -177,8 +176,8 @@ test('keyboard hold and confirmation release on keyup, blur, cancellation and ov
   await page.clock.install();
   await page.goto('/#mandos');
   await expect(page.getByText('Game ready', { exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'On foot', exact: true }).tap();
-  const hold = page.getByRole('button', { name: 'pc interaction mode, While held', exact: true });
+  await page.getByRole('tab', { name: 'Mining', exact: true }).tap();
+  const hold = page.getByRole('button', { name: 'pc pit miningmode actions, While held', exact: true });
   await hold.focus();
   await page.keyboard.down('Space');
   await expect.poll(() => sent.at(-1)).toEqual({ id: extraHoldId, phase: 'down', confirm: false });
@@ -218,7 +217,7 @@ test('keyboard opens, searches and closes overlays with focus returned to the op
   const search = page.getByRole('searchbox', { name: 'Search action' });
   await expect(search).toBeFocused();
   await page.keyboard.type('expedition');
-  await expect(page.getByRole('button', { name: weaponLabel, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: tractorLabel, exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(search).toHaveCount(0);
   await expect(opener).toBeFocused();
@@ -238,15 +237,15 @@ test('search and emergency surfaces keep large controls, long results and indepe
   await expect(search).toHaveCSS('font-size', '20px');
   expect((await search.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   await search.fill('expedition');
-  const result = page.getByRole('button', { name: weaponLabel, exact: true });
+  const result = page.getByRole('button', { name: tractorLabel, exact: true });
   await expect(result).toBeInViewport({ ratio: 1 });
-  await expect(result.getByText(weaponLabel)).toHaveCSS('font-size', '20px');
+  await expect(result.getByText(tractorLabel)).toHaveCSS('font-size', '20px');
   await result.tap();
-  await expect.poll(() => sent.at(-1)?.id).toBe('player.select_primary_pit');
+  await expect.poll(() => sent.at(-1)?.id).toBe('spaceship_salvage.tractor_beam_vehicle_increase_distance');
   await search.fill('does not exist');
   await expect(page.getByText('Nothing matches your search.', { exact: true })).toHaveCSS('font-size', '18px');
   await search.fill('');
-  await page.getByRole('button', { name: 'weapon zeroing increase', exact: true }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'weapon countermeasure decoy burst increase', exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Show keys', exact: true }).tap();
   await expect(page.getByText('K', { exact: true }).first()).toHaveCSS('font-size', '18px');

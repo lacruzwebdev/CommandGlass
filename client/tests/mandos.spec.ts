@@ -79,24 +79,25 @@ test('losing game focus releases a held action even before the finger is lifted'
   expect(sent).toHaveLength(2);
 });
 
-test('Auto releases held ship controls when live context changes to on foot', async ({ page }) => {
+test('leaving the ship releases held controls and keeps Ship selected', async ({ page }) => {
   const sent = await controlsFixture(page);
   await page.goto('/#mandos');
   await page.getByRole('button', { name: 'invoke ping, While held', exact: true }).dispatchEvent('pointerdown');
   const onFoot = structuredClone(snapshot);
   onFoot.state!.ship = null;
   await page.evaluate(value => window.dispatchEvent(new CustomEvent('fixture-state', { detail: value })), onFoot);
-  await expect(page.getByRole('tab', { name: /^On foot/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: /^On foot/ })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: /^Ship/ })).toHaveAttribute('aria-selected', 'true');
   await expect.poll(() => sent.map(x => [x.id, x.phase])).toEqual([[holdId, 'down'], [holdId, 'up']]);
 });
 
-test('language, manufacturer theme, keyboard focus and the other four modes survive navigation', async ({ page }) => {
+test('language, manufacturer theme, keyboard focus and the other three modes survive navigation', async ({ page }) => {
   await controlsFixture(page);
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
   await page.getByRole('button', { name: 'ES', exact: true }).tap();
   await page.getByRole('navigation').getByRole('button', { name: 'Mandos', exact: true }).tap();
-  for (const mode of ['Combate', 'A pie', 'Minería', 'Chatarreo', 'Social', 'Nave']) {
+  for (const mode of ['Combate', 'Minería', 'Chatarreo', 'Social', 'Nave']) {
     const tab = page.getByRole('tab', { name: new RegExp(`^${mode}`) });
     await tab.tap();
     await expect(tab).toHaveAttribute('aria-selected', 'true');

@@ -296,7 +296,7 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
 - **Marco inmersivo.** En `#mandos`, `App` pinta `.app.immersive` con `<Mandos onExit>`: sin barra
   lateral, cabecera global ni franja de estado. En Edge conserva la navegación derecha
   común. «‹ CommandGlass» vuelve a Ahora.
-- **Misma estructura en los seis modos** (Nave, Combate, A pie, Minería, Chatarreo, Social):
+- **Misma estructura en los cinco modos** (Nave, Combate, Minería, Chatarreo, Social):
   cabecera con pestañas → `.mx-top` (6 conmutadores) → `.mx-body` (grupo izquierdo, **control central**,
   grupo derecho) → `.mx-dock` (aceptar, rechazar, mobiGlas · logo · mapa, chat, emergencia).
 - **Los botones (`.mpad`) dicen qué hacen, nunca la tecla.** Llevan el nombre oficial de la acción del
@@ -310,7 +310,7 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
   con el ratón. El grupo lo avisa y **Buscar › Sin tecla en Mandos** las lista para asignarlas en el juego.
   Nunca se escribe en los ficheros del juego.
 - **Sin falsos interruptores:** el juego no informa del estado (tren, luces…), así que no hay on/off.
-- **Auto** cambia entre Nave y A pie según haya nave en el estado; el resto de modos se eligen a mano.
+- Los modos se eligen a mano y se recuerda la selección. Las preferencias antiguas de A pie vuelven a Nave.
   El modo se guarda en `localStorage` (`cg-mandos`), compartido por las ventanas del mismo origen.
 - **Tamaños:** los controles centrales tienen medida fija y se reducen con `zoom` en poca altura o en
   vertical; en vertical el control central pasa arriba a lo ancho y los grupos van debajo.
