@@ -18,7 +18,7 @@
 
 ## Checks
 
-- Full UI suite: **50 passed**, Chromium, two workers, dedicated `CG_UI_PORT=4323`.
+- Full UI suite: **50 passed** before integration; **56 passed** after merging integration tip `b593da7`, Chromium, two workers, dedicated `CG_UI_PORT=4323`.
 - `npm run typecheck`: passed (server and client).
 - `npm run build`: passed.
 - Trade matrix: 2560×720, 2048×576, 1707×480, non-Edge 1280×1000; RSI/Anvil × ES/EN, reduced motion. Long fixture lists (24 commodities, 20 detail terminals, 30 purchases), large amounts, keyboard focus/scroll, selection, save and failure paths.
