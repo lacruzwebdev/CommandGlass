@@ -28,23 +28,35 @@ Elementos que se toman de los conceptos:
 - **Cifras** con la etiqueta pequeña arriba y el valor debajo, separadas por trazos verticales.
 - **Botones rectangulares** de esquina pequeña. Los activos llevan relleno azul tenue y subrayado.
 
-## Identidad: Space Cowboys
+## Identidad: temas de fabricante
 
-Restricción: ni logotipos ni recursos de CIG o RSI. Donde los conceptos ponen el logo de Star
-Citizen va el **logo de la organización del usuario, Space Cowboys**: una estrella dorada sobre
-un anillo azul estrellado, entre laureles plateados. Lo aportó el propio usuario.
+La identidad visual se basa en los fabricantes de naves de Star Citizen. Se permite usar
+los logos oficiales de RSI y Anvil para sus temas; esta decisión sustituye la restricción
+anterior sobre logos de fabricantes. No debe aparecer ninguna identidad ni mención de
+una organización.
 
-- `src/assets/space-cowboys.png`: recortado al contenido, 360 × 306 px y fondo transparente. Se
-  usa en la cabecera (`.brand .org-logo`, 60 px, o 46 px con poca altura) y en el hexágono central
-  del HUD (`.status-emblem .org-logo`, 64 px, o 54 px). Se muestra siempre a todo color, sin
-  teñir ni recolorear.
-- Iconos de la app (`public/icon-192.png` e `icon-512.png`): el logo al
-  86 % sobre el azul noche del marco (`#060a10`) con un halo azul suave. Son ficheros fijos: ya no
-  se generan al compilar (se ha retirado `scripts/make-icons.ts`).
-- El **emblema propio** (`components/Emblem.tsx`, hexágono de líneas dibujado a mano) queda para
-  los estados decorativos de una sola tinta: «Próximamente» y los vacíos.
-- Para regenerar los PNG desde el original se usó el decodificador WebP de Windows (WPF/WIC) con
-  un script de PowerShell. Si cambia el logo, basta con sustituir esos cuatro ficheros.
+Decisiones acordadas para la feature (pendiente de implementación):
+
+- El usuario elige manualmente un tema que se aplica a toda la aplicación, independientemente
+  de la nave consultada. La elección se conserva en cada dispositivo.
+- El selector de tema se sitúa en la cabecera, junto al selector de idioma.
+- Los primeros temas son **RSI** y **Anvil**. RSI es el tema inicial por defecto y aprovecha
+  la paleta azul actual.
+- Anvil usa verde militar apagado: acento `#7FA650`, fondo `#101510` y paneles `#192219`,
+  con texto claro.
+- Cada tema muestra el logo oficial de su fabricante en versión monocroma clara,
+  incluida la cabecera y el emblema central del HUD.
+- El alcance visual del tema es colores y logos; se mantienen tipografía, formas y distribución.
+- Los colores semánticos de estados y categorías (errores, avisos, aliados y hostiles, entre
+  otros) conservan su significado y sus colores actuales en ambos temas.
+- Los recursos y menciones de la identidad anterior deben retirarse también de las superficies
+  de arranque y de los iconos de aplicación.
+- Los iconos estáticos de la aplicación usarán el mismo logo que Hangar Forge, cuyo recurso
+  de origen es `/home/pr0x/ccu/apps/hangar/public/hangarlogo.png`. En la implementación se
+  incorporará una copia local; el logo de fabricante dentro de la UI depende del tema elegido.
+
+El **emblema propio** (`components/Emblem.tsx`, hexágono de líneas dibujado a mano) queda para
+los estados decorativos de una sola tinta: «Próximamente» y los vacíos.
 
 ## Tokens (`:root` en `src/styles.css`)
 
