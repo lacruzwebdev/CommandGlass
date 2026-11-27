@@ -148,7 +148,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
       const ship = page.getByRole('region', { name: names[1], exact: true });
       await readable(ship.getByText(names[1], { exact: true }));
       if (viewport.width === 2560) {
-        await readable(ship.getByText(theme === 'Anvil' ? 'Apagado' : 'Off', { exact: true }).last());
+        await expect(ship.getByRole('img', { name: theme === 'Anvil' ? / · Apagado$/ : / · Off$/ }).last()).toBeInViewport();
         await readable(page.getByRole('region', { name: names[3], exact: true }).getByText(theme === 'Anvil' ? 'Energía' : 'Power', { exact: true }));
       }
       const title = (await ship.getByText(names[1], { exact: true }).boundingBox())!;
@@ -158,7 +158,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         await expect(button).toBeInViewport({ ratio: 1 });
         expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
       }
-      const warning = page.getByText(theme === 'Anvil' ? 'Aviso' : 'Caution', { exact: true }).last();
+      const warning = page.getByRole('img', { name: theme === 'Anvil' ? / · Aviso$/ : / · Caution$/ }).last().getByText('WPN', { exact: true });
       await expect(warning).toHaveCSS('color', 'rgb(245, 194, 107)');
       const list = page.getByRole('region', { name: /^(Weapon list|Lista de armas)$/ });
       await list.focus();

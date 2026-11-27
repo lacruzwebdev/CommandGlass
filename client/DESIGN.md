@@ -202,10 +202,12 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
 - **Telemetría:** conexión/estado, instrumentos operativos y Depuración forman
   niveles distintos. Se conservan Personaje, Nave, Energía y Armas. Velocidad y
   rumbo tienen una superficie focal; las reservas forman un banco de tres columnas
-  por dos filas, en lugar de seis columnas estrechas. Un resumen textual de los
-  avisos recibidos precede a los anunciadores completos, con normalidad discreta
-  y avisos/alertas semánticos. «Sin avisos reportados» no afirma que todos los
-  sistemas sean conocidos o estén encendidos. A pie, salud/oxígeno destacan y
+   por dos filas, en lugar de seis columnas estrechas. Tras la prueba del usuario,
+   se elimina el resumen redundante de avisos: «Luces de aviso» conserva todos
+   los estados y la fila de velocidad/rumbo ocupa todo el ancho, cediendo el
+   espacio recuperado al rumbo. Las luces muestran sigla, nombre y color, sin
+   repetir Normal/Aviso/Alerta/Apagado; el estado completo queda en su nombre
+   accesible. Los estados desconocidos conservan texto explícito. A pie, salud/oxígeno destacan y
   las precauciones incluyen icono y texto; entorno, traje y saldo siguen visibles.
   Armas y datos técnicos desplazan independientemente. Ausencia no equivale a cero;
   los valores antiguos conservan opacidad completa con indicación explícita de
@@ -320,7 +322,7 @@ la especificación de la sesión de telemetría; lo esencial:
   Panel/Depuración y el botón «?» con las instrucciones de activación.
 - **Cuerpo según el estado:** con nave (Personaje · Nave · Energía + Armas), a pie (estado físico,
   traje y entorno, saldo y una franja «Sin nave»), esperando, apagada (cómo activarla) y depuración.
-- **Luces de aviso:** sigla del juego tal cual (PWR, WPN…), significado y estado. Normal en verde
+- **Luces de aviso:** sigla del juego tal cual (PWR, WPN…), significado y estado accesible. Normal en verde
   tenue, Aviso en ámbar, Alerta con fondo rojo relleno (se distingue también por luminosidad);
   los estados «flashing» parpadean y, con movimiento reducido, se rayan en lugar de parpadear.
 - **Sin dato ≠ 0:** altitud `3.4e38` o densidad ausente se muestran como «—» con su motivo.

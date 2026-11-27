@@ -442,24 +442,17 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
           ))}
         </div>
       </div>
-      <ShipStatus t={t} annunciators={v.annunciators} />
       <div className="tl-ann-head">
         <h3 className="tl-sub flat">{t('Luces de aviso', 'Warning lights')}</h3>
-        <div className="tl-legend" aria-hidden>
-          <span><i className="nom" />{t('Normal', 'Nominal')}</span>
-          <span><i className="minor" />{t('Aviso', 'Caution')}</span>
-          <span><i className="major" />{t('Alerta', 'Warning')}</span>
-          <span><i className="off" />{t('Apagado', 'Off')}</span>
-        </div>
       </div>
       <div className="tl-ann">
         {ANN.map((a, i) => {
           const s = ANN_STATE[v.annunciators[i] ?? 0] ?? UNKNOWN_STATE;
           return (
-            <div key={a.code} className={`tl-light ${s.tone} ${s.flash ? 'flash' : ''}`}>
+            <div key={a.code} className={`tl-light ${s.tone} ${s.flash ? 'flash' : ''}`} role="img" aria-label={`${a.code} · ${t(a.name[0], a.name[1])} · ${t(s.label[0], s.label[1])}`}>
               <span className="code">{a.code}</span>
               <span className="name">{t(a.name[0], a.name[1])}</span>
-              <span className="state">{t(s.label[0], s.label[1])}</span>
+              {s === UNKNOWN_STATE && <span className="state">{t(s.label[0], s.label[1])}</span>}
             </div>
           );
         })}
@@ -502,25 +495,6 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
         />
       </div>
     </section>
-  );
-}
-
-/** Priorities come from the game's annunciators, never inferred flight limits. */
-function ShipStatus({ t, annunciators }: { t: T; annunciators: number[] }) {
-  const groups = [
-    { tone: 'major', label: t('Alerta', 'Warning'), codes: ANN.filter((_, i) => ANN_STATE[annunciators[i] ?? 0]?.tone === 'major') },
-    { tone: 'minor', label: t('Aviso', 'Caution'), codes: ANN.filter((_, i) => ANN_STATE[annunciators[i] ?? 0]?.tone === 'minor') },
-    { tone: 'unknown', label: t('Desconocido', 'Unknown'), codes: ANN.filter((_, i) => !ANN_STATE[annunciators[i] ?? 0]) },
-  ].filter(group => group.codes.length);
-  return (
-    <div className="tl-priority" role="status" aria-label={t('Estado de nave', 'Ship status')}>
-      {groups.length ? groups.map(group => (
-        <span key={group.tone} className={group.tone}>
-          <TriangleAlert size={20} aria-hidden />
-          {group.label} · {group.codes.map(a => a.code).join(', ')}
-        </span>
-      )) : <span>{t('Sin avisos reportados', 'No reported warnings')}</span>}
-    </div>
   );
 }
 
