@@ -26,7 +26,7 @@ const groups: Record<string, string[]> = {
 export const holdId = 'spaceship_radar.v_invoke_ping';
 export const combatHoldId = 'spaceship_defensive.v_weapon_countermeasure_noise_launch';
 export const longLabel = 'Request clearance for the designated cargo loading area';
-export async function controlsFixture(page: Page) {
+export async function controlsFixture(page: Page, extra: BoundAction[] = []) {
   await isolate(page);
   await liveFixture(page);
   // Drive the existing SSE boundary during an active gesture.
@@ -48,6 +48,7 @@ export async function controlsFixture(page: Page) {
     mode: [holdId, combatHoldId].includes(`${map}.${name}`) ? 'hold' : 'tap',
     plan: { holdMs: 50, taps: 1, momentary: true }, custom: false,
   })));
+  actions.push(...extra);
   await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: {
     maps: [{ name: 'fixture', label: 'Fixture', category: 'flight', actions }],
     extractedAt: '', userProfile: null, userProfileChangedAt: null,
