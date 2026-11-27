@@ -1,7 +1,7 @@
 import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPin, Radar, Rocket, ScrollText, Server, ShieldAlert, ShieldCheck, Swords, Timer, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
-import { THEMES, persistTheme, readTheme, type ManufacturerTheme } from './theme.ts';
+import { THEMES, useManufacturerTheme, type ManufacturerTheme, type ThemePreference } from './theme.ts';
 import { duration, hhmm } from './format.ts';
 import { LangSwitch, useLang } from './lang.tsx';
 import { useLive } from './live.tsx';
@@ -64,10 +64,7 @@ export function App() {
   const [sectionId, go] = useHashSection();
   const section = SECTIONS.find((s) => s.id === sectionId) ?? SECTIONS[0]!;
   const { t } = useLang();
-  const [theme, setTheme] = useState<ManufacturerTheme>(readTheme);
-  const chooseTheme = (value: string) => {
-    setTheme(persistTheme(value));
-  };
+  const { theme, preference, chooseTheme } = useManufacturerTheme();
   const navigation = (
     <nav className="rail" aria-label={t('Secciones', 'Sections')}>
       {SECTIONS.map((s) => {
@@ -97,7 +94,7 @@ export function App() {
   return (
     <div className="app" data-theme={theme} data-context={section.id === 'ahora' ? 'integrated' : 'hud'}>
       <span className="hud-notch" aria-hidden />
-      <TopBar title={t(section.title)} theme={theme} onThemeChange={chooseTheme} />
+      <TopBar title={t(section.title)} theme={theme} preference={preference} onThemeChange={chooseTheme} />
       {navigation}
       <div className="main">
         <main className="view" key={section.id}>
@@ -123,7 +120,7 @@ export function App() {
   );
 }
 
-function TopBar({ title, theme, onThemeChange }: { title: string; theme: ManufacturerTheme; onThemeChange: (theme: string) => void }) {
+function TopBar({ title, theme, preference, onThemeChange }: { title: string; theme: ManufacturerTheme; preference: ThemePreference; onThemeChange: (theme: string) => void }) {
   const { snapshot, connected } = useLive();
   const state = snapshot?.state;
   const status = snapshot?.status;
@@ -157,8 +154,9 @@ function TopBar({ title, theme, onThemeChange }: { title: string; theme: Manufac
         <LangSwitch />
         <label className="theme-switch">
           <span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span>
-          <select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}>
+          <select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={preference} onChange={(event) => onThemeChange(event.target.value)}>
             {Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+            <option value="Auto">{preference === 'Auto' ? `Auto · ${theme}` : 'Auto'}</option>
           </select>
         </label>
         {snapshot?.channel && snapshot.channel !== 'LIVE' && <span className="pill channel-pill">{snapshot.channel}</span>}
