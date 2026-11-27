@@ -38,6 +38,8 @@
   del SVG. Comprueba además separación horizontal de planetas >60% del dibujo.
 - Segundo rojo: carga a 14 px; verde a 20 px con fallo/reintento.
 - Estrés 1707×480 detectó mapa recortado; se corrigió mediante desplazamiento local.
+- Otra comprobación de estrés detectó Reset view visible solo al 27%; controles
+  en fila horizontal a ≤600 px conservan los tres objetivos completamente visibles.
 - Revisión de captura detectó salto Pyro parcialmente recortado; un nuevo test falló
   con visibilidad 66.7%, y pasó al reservar altura suficiente al panel.
 - Pruebas de selección, doble toque/clic, migas, ubicación actual, sistemas y saltos;
@@ -52,6 +54,16 @@
   saltos; incluye Now, marco/Bitácora #19, Contratos y Telemetría (el patrón
   `edge.spec.ts` también selecciona esos archivos).
 - `npm run typecheck` en raíz (servidor y cliente) y `npm run build`: correctos.
+
+### Verificación final después de integrar
+
+- Commit de implementación: `d842674`.
+- Merge de `integration/ui-review-18` en `2e580c4` (incluye #20) hacia esta rama:
+  `0d53ae0`; sin conflictos.
+- **45/45 Playwright**, incluidos **9/9 de Mapa**, después del merge:
+  `CG_UI_PORT=4325 npm --prefix client run test:ui -- map-25.spec.ts edge.spec.ts ui-review-19.spec.ts ui-review-20.spec.ts --workers=1`.
+- Tipos raíz/cliente y build repetidos después del merge: correctos.
+- Evidencias finales copiadas al directorio externo indicado abajo.
 
 ## Evidencia comparable
 
