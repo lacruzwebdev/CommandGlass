@@ -15,6 +15,13 @@ test('all ten section targets remain simultaneously visible, including Controls'
       const box = await button.boundingBox();
       expect(box!.width).toBeGreaterThanOrEqual(48);
       expect(box!.height).toBeGreaterThanOrEqual(48);
+      expect(box!.x).toBeGreaterThan(2300);
+      expect(await button.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+    }
+    const boxes = await nav.getByRole('button').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i].x).toBe(boxes[0].x);
+      expect(boxes[i].y).toBeGreaterThanOrEqual(boxes[i - 1].bottom + 4);
     }
     await nav.getByRole('button', { name, exact: true }).tap();
     await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page');
@@ -94,6 +101,28 @@ test('Now keeps context and variable lists visible without duplicated HUD data',
   }
   const text = page.getByText(snapshot.state!.location!.name, { exact: true }).filter({ visible: true });
   expect(await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+});
+
+test('shared context sits beside the full-height view with every value readable once', async ({ page }, info) => {
+  await isolate(page);
+  await liveFixture(page);
+  await page.goto('/#telemetria');
+  const context = page.getByRole('contentinfo', { name: 'Status' });
+  const main = page.getByRole('main');
+  const view = (await main.boundingBox())!;
+  const hud = (await context.boundingBox())!;
+  expect(hud.x + hud.width).toBeLessThanOrEqual(view.x);
+  expect(view.height).toBeGreaterThan(590);
+  for (const text of [snapshot.state!.location!.name, snapshot.state!.jurisdiction!.name, snapshot.state!.ship!.name, '15 active', snapshot.state!.shard!.label]) {
+    const value = page.getByText(text, { exact: true });
+    await expect(value).toHaveCount(1);
+    await expect(value).toBeInViewport({ ratio: 1 });
+    expect(await value.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await value.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+  }
+  await expect(context.getByText('Session', { exact: true })).toBeInViewport({ ratio: 1 });
+  await info.attach('shell geometry', { body: JSON.stringify({ view, context: hud, navigation: await page.getByRole('navigation').boundingBox() }, null, 2), contentType: 'application/json' });
+  await info.attach('right navigation and context', { body: await page.screenshot(), contentType: 'image/png' });
 });
 
 test('Now distinguishes loading the logbook from an API error and can retry', async ({ page }) => {

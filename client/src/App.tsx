@@ -83,7 +83,7 @@ export function App() {
     </nav>
   );
 
-  // Mandos conserva su cabecera y controles. En Edge comparte los diez accesos inferiores.
+  // Mandos conserva su cabecera y controles. En Edge comparte los diez accesos derechos.
   if (section.id === 'mandos') {
     return (
         <div className="app immersive" data-theme={theme}>
