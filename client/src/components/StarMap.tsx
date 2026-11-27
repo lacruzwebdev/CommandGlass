@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLang } from '../lang.tsx';
 
 /**
- * Starmap con las posiciones reales del juego, vistas desde arriba. Los ángulos son los del juego; las
- * distancias se comprimen (raíz en el sistema, logaritmo alrededor de un planeta) para que quepa todo.
+ * Starmap esquemático basado en las posiciones reales del juego, vistas desde arriba.
+ * Distancias comprimidas (raíz en el sistema, logaritmo alrededor de un planeta).
+ * En Edge los ejes se adaptan al rectángulo disponible; fuera de Edge se conservan los ángulos.
  * Se puede mover y hacer zoom con el dedo, la rueda o los botones.
  */
 
@@ -62,6 +63,8 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
   const [view, setView] = useState({ k: 1, tx: 0, ty: 0 });
   // Unidades del dibujo por píxel de pantalla: tamaño uniforme en todos los monitores.
   const [u, setU] = useState(1.5);
+  const [aspect, setAspect] = useState(1);
+  const [panoramic, setPanoramic] = useState(false);
   useEffect(() => {
     const el = svgRef.current;
     if (!el) return;
@@ -69,6 +72,9 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
       const r = el.getBoundingClientRect();
       const side = Math.min(r.width, r.height || r.width);
       if (side > 0) setU(S / side);
+      const wide = getComputedStyle(el).getPropertyValue('--panoramic').trim() === '1';
+      setPanoramic(wide);
+      setAspect(wide && r.height > 0 ? Math.max(1, r.width / r.height) : 1);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -112,7 +118,9 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
     return { f, at: (x: number, y: number) => polar(x - ox, y - oy, f) };
   }, [center, focus, shown, sys.belts]);
 
-  const scr = (p: { x: number; y: number }) => ({ x: C + (p.x - C) * view.k + view.tx, y: C + (p.y - C) * view.k + view.ty });
+  // Stretch the schematic positions/orbits, never glyphs, text or hit targets.
+  // The SVG itself keeps a uniform screen transform, also used by pointer gestures.
+  const scr = (p: { x: number; y: number }) => ({ x: C + (p.x - C) * aspect * view.k + view.tx, y: C + (p.y - C) * view.k + view.ty });
   const posOf = (b: Body) => (b.id === center?.id ? { x: C, y: C } : project.at(b.x, b.y));
 
   /** El objeto visible que contiene a otro (una luna para un puesto en ella, en la vista del sistema el planeta…). */
@@ -226,15 +234,15 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
       if (b.kind === 'station' && !v && b.id !== selectedId && !focus && view.k < 2) continue;
       const p = scr(posOf(b));
       const big = b.kind === 'planet' || b.kind === 'moon';
-      const fs = (big ? 14 : 12.5) * u;
+      const fs = (panoramic ? 20 : big ? 14 : 12.5) * u;
       const w = b.name.length * fs * 0.46;
       const sz = size(b.kind) * u;
       const fits = (y: number) => {
         const r = { x1: p.x - w / 2, y1: y - fs, x2: p.x + w / 2, y2: y + 3 * u };
-        const off = r.x1 < 0 || r.x2 > S || r.y1 < 0 || r.y2 > S;
+        const off = r.x1 < C - C * aspect || r.x2 > C + C * aspect || r.y1 < 0 || r.y2 > S;
         return off || placed.some((o) => r.x1 < o.x2 && r.x2 > o.x1 && r.y1 < o.y2 && r.y2 > o.y1) ? null : r;
       };
-      const below = fits(p.y + sz + 15 * u);
+      const below = fits(p.y + sz + (panoramic ? 23 : 15) * u);
       const above = below ? null : fits(p.y - sz - 7 * u);
       const r = below ?? above ?? (b.id === selectedId ? { x1: 0, y1: 0, x2: 0, y2: 0 } : null);
       if (!r) continue;
@@ -247,7 +255,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
     <div className="sm-wrap">
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${S} ${S}`}
+        viewBox={`${C - C * aspect} 0 ${S * aspect} ${S}`}
         className="sm"
         style={{ ['--u' as string]: u }}
         role="img"
@@ -275,7 +283,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
         {/* Órbitas */}
         {ringsFor.map((b) => {
           const r = project.f(Math.hypot(b.x - (center?.x ?? 0), b.y - (center?.y ?? 0))) * view.k;
-          return <circle key={`o-${b.id}`} cx={C + view.tx} cy={C + view.ty} r={r} className="sm-orbit" />;
+          return <ellipse key={`o-${b.id}`} cx={C + view.tx} cy={C + view.ty} rx={r * aspect} ry={r} className="sm-orbit" />;
         })}
 
         {/* Cinturones de asteroides */}
@@ -288,16 +296,17 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
             const label = belt.name ?? t('Cinturón de asteroides', 'Asteroid belt');
             return (
               <g key={`b-${belt.name}`} className={`sm-belt ${on ? 'on' : ''} ${v ? 'visited' : ''}`}>
-                <circle
+                <ellipse
                   cx={C + view.tx}
                   cy={C + view.ty}
-                  r={(r1 + r2) / 2}
+                  rx={(r1 + r2) / 2 * aspect}
+                  ry={(r1 + r2) / 2}
                   strokeWidth={Math.max(6 * u, r2 - r1)}
                   className="sm-belt-band"
                   onClick={() => !moved.current && onSelect({ type: 'belt', name: belt.name })}
                 >
                   <title>{label}</title>
-                </circle>
+                </ellipse>
                 {(on || (hereBelt != null && hereBelt === belt.name) || (belt.name && view.k >= 1) || view.k >= 2) && (
                   <text x={C + view.tx} y={C + view.ty - (r1 + r2) / 2 - Math.max(6 * u, r2 - r1) / 2 - 6 * u} textAnchor="middle" className="sm-label belt">
                     {label}
@@ -314,7 +323,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
         {center && !focus && <circle cx={C + view.tx} cy={C + view.ty} r={24 * u * Math.min(view.k, 2)} fill="url(#sm-star)" />}
         {center && focus && (
           <g className={`sm-body center ${selectedId === center.id ? 'on' : ''}`} onClick={() => tap(center)}>
-            <circle cx={C + view.tx} cy={C + view.ty} r={DISC * view.k} fill="url(#sm-body)" className="sm-disc" />
+            <ellipse cx={C + view.tx} cy={C + view.ty} rx={DISC * view.k * aspect} ry={DISC * view.k} fill="url(#sm-body)" className="sm-disc" />
           </g>
         )}
         {center && (
@@ -351,13 +360,13 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
                 }
               }}
             >
-              <circle cx={p.x} cy={p.y} r={Math.max(sz + 8 * u, (b.kind === 'outpost' || b.kind === 'poi' ? 12 : 20) * u)} className="sm-hit" />
+              <circle cx={p.x} cy={p.y} r={Math.max(sz + 8 * u, (panoramic ? 24 : b.kind === 'outpost' || b.kind === 'poi' ? 12 : 20) * u)} className="sm-hit" />
               <Glyph kind={b.kind} x={p.x} y={p.y} s={sz} />
               {on && <circle cx={p.x} cy={p.y} r={sz + 6 * u} className="sm-sel" />}
               {labels.has(b.id) && (
                 <text
                   x={p.x}
-                  y={labels.get(b.id) === 'above' ? p.y - sz - 7 * u : p.y + sz + 15 * u}
+                  y={labels.get(b.id) === 'above' ? p.y - sz - 7 * u : p.y + sz + (panoramic ? 23 : 15) * u}
                   textAnchor="middle"
                   className={`sm-label ${b.kind === 'planet' || b.kind === 'moon' ? 'big' : ''}`}
                 >
@@ -365,7 +374,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
                 </text>
               )}
               {v > 0 && (b.kind === 'planet' || b.kind === 'moon') && (
-                <text x={p.x} y={p.y + sz + (labels.get(b.id) === 'below' ? 29 : 15) * u} textAnchor="middle" className="sm-count">
+                <text x={p.x} y={p.y + sz + (labels.get(b.id) === 'below' ? panoramic ? 45 : 29 : 15) * u} textAnchor="middle" className="sm-count">
                   {v}×
                 </text>
               )}
@@ -381,7 +390,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
             if (!b) return null;
             const p = b.id === center?.id ? { x: C + view.tx, y: C + view.ty } : scr(posOf(b));
             const r = b.id === center?.id && focus ? DISC * view.k + 8 * u : (size(b.kind) + 9) * u;
-            return <circle cx={p.x} cy={p.y} r={r} className="sm-here" />;
+            return <ellipse cx={p.x} cy={p.y} rx={b.id === center?.id && focus ? r * aspect : r} ry={r} className="sm-here" />;
           })()}
       </svg>
 

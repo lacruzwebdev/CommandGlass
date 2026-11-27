@@ -1,0 +1,215 @@
+import { expect, test, type Page } from '@playwright/test';
+import { isolate, liveFixture } from './edge-fixture';
+
+const ts = '2026-11-27T12:00:00Z';
+const moonName = 'Wala — remote planetary research and emergency exploration station';
+const places = Array.from({ length: 35 }, (_, i) => ({
+  code: `p${i}`, name: `Research outpost ${i + 1} — long range exploration and emergency landing facility`,
+  system: 'Stanton', body: 'ArcCorp', planet: 'ArcCorp', at: 'arc', exact: false, belt: null,
+  visits: 2, first: ts, last: ts,
+}));
+const data = {
+  starmap: { source: 'fixture', build: 'test', fetchedAt: ts, error: null }, gameBuild: 'test',
+  systems: ['Stanton', 'Pyro'].map(name => ({ name, belts: [], bodies: [
+    { id: 'star', name, kind: 'star', parent: null, x: 0, y: 0 },
+    { id: 'arc', name: 'ArcCorp', kind: 'planet', parent: 'star', x: 1000, y: 100 },
+    { id: 'hur', name: 'Hurston', kind: 'planet', parent: 'star', x: -900, y: -100 },
+    { id: 'moon', name: moonName, kind: 'moon', parent: 'arc', x: 1100, y: 130 },
+  ] })),
+  places, route: places.map(p => ({ ...p, ts })), routeSessionId: 1,
+  current: { ...places[0], since: ts }, jumps: [{ a: 'Stanton', b: 'Pyro', visits: 4 }],
+};
+async function fixture(page: Page, mapData = data) {
+  await isolate(page);
+  await liveFixture(page);
+  await page.route('**/api/map', route => route.fulfill({ json: mapData }));
+  await page.goto('/#mapa');
+}
+test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
+
+test('drawn cartography occupies a useful dominant rectangle', async ({ page }, info) => {
+  await fixture(page);
+  const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
+  await expect(map).toBeVisible();
+  await page.screenshot({ path: info.outputPath('map.png') });
+  const main = (await page.getByRole('main').boundingBox())!;
+  const drawn = await map.evaluate(el => {
+    const svg = el as unknown as SVGSVGElement;
+    const v = svg.viewBox.baseVal, m = svg.getScreenCTM()!;
+    return { width: v.width * m.a, height: v.height * m.d };
+  });
+  expect(drawn.width / main.width).toBeGreaterThanOrEqual(.6);
+  console.log('Map geometry', { main: main.width, ...drawn });
+  expect(drawn.width / drawn.height).toBeGreaterThan(2);
+  const left = (await map.getByRole('button', { name: 'Hurston' }).boundingBox())!;
+  const right = (await map.getByRole('button', { name: /ArcCorp/ }).boundingBox())!;
+  expect(right.x - left.x).toBeGreaterThan(drawn.width * .6);
+  for (const label of await map.locator('text').all()) {
+    const size = await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize) * (el as unknown as SVGGraphicsElement).getScreenCTM()!.a);
+    expect(size).toBeGreaterThanOrEqual(17.99);
+  }
+  await expect(page.getByRole('region', { name: 'Route', exact: true })).toBeInViewport();
+  const jumps = page.getByRole('region', { name: 'Jumps between systems', exact: true });
+  await expect(jumps.getByRole('button', { name: 'Pyro', exact: true })).toBeInViewport({ ratio: 1 });
+  await jumps.getByRole('button', { name: 'Pyro', exact: true }).click();
+  await expect(page.getByRole('img', { name: 'Pyro system map', exact: true })).toBeVisible();
+});
+
+test('selection, breadcrumbs, current place, system changes and local scrolling remain usable', async ({ page }) => {
+  await fixture(page);
+  const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
+  await map.getByRole('button', { name: /ArcCorp/ }).click();
+  const detail = page.getByRole('region', { name: 'ArcCorp', exact: true });
+  await expect(detail.getByRole('heading', { name: /ArcCorp/ })).toBeVisible();
+  const bounds = await map.boundingBox();
+  await detail.focus();
+  await page.keyboard.press('End');
+  await expect(detail).toHaveCSS('outline-style', 'solid');
+  await expect(detail.getByText(places[34].name, { exact: false })).toBeInViewport();
+  expect(await map.boundingBox()).toEqual(bounds);
+  const route = page.getByRole('region', { name: 'Route', exact: true });
+  await route.focus();
+  await page.keyboard.press('End');
+  await expect(route.getByText(places[34].name, { exact: true })).toBeInViewport();
+  expect(await map.boundingBox()).toEqual(bounds);
+  await map.getByRole('button', { name: /ArcCorp/ }).click();
+  const close = page.getByRole('img', { name: 'Map of ArcCorp', exact: true });
+  await expect(close).toBeVisible();
+  const moon = close.getByRole('button', { name: moonName });
+  await moon.press('Enter');
+  await expect(page.getByRole('region', { name: moonName, exact: true })).toBeVisible();
+  const label = moon.locator('text');
+  const labelBox = (await label.boundingBox())!, mapBox = (await close.boundingBox())!;
+  expect(labelBox.x).toBeGreaterThanOrEqual(mapBox.x);
+  expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(mapBox.x + mapBox.width);
+  await page.getByRole('navigation', { name: "Where you're looking" }).getByRole('button', { name: 'Stanton', exact: true }).click();
+  await expect(map).toBeVisible();
+  await page.getByRole('button', { name: /^Pyro 0$/ }).click();
+  await expect(page.getByRole('img', { name: 'Pyro system map', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /You're at/ }).click();
+  await expect(map).toBeVisible();
+  await expect(page.getByRole('region', { name: 'ArcCorp', exact: true })).toBeVisible();
+  await expect(page.getByText(/Recorded places, not your exact position/)).toBeVisible();
+});
+
+test('mouse pan, wheel, zoom controls and two-finger browser touch pinch move visible objects', async ({ page, context }) => {
+  await fixture(page);
+  const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
+  const planet = map.getByRole('button', { name: /ArcCorp/ });
+  const original = (await planet.boundingBox())!;
+  const bounds = (await map.boundingBox())!;
+  const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 70, y + 25, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await planet.boundingBox())!.x - original.x).toBeGreaterThan(60);
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await expect.poll(async () => Math.abs((await planet.boundingBox())!.x - original.x)).toBeLessThan(1);
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(async () => (await planet.boundingBox())!.x - original.x).toBeGreaterThan(30);
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+  await expect.poll(async () => Math.abs((await planet.boundingBox())!.x - original.x)).toBeLessThan(1);
+  const cdp = await context.newCDPSession(page);
+  const touches = (distance: number) => [{ x: x - distance, y, id: 1 }, { x: x + distance, y, id: 2 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touches(70) });
+  for (const distance of [75, 80, 85, 90]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touches(distance) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(async () => (await planet.boundingBox())!.x - original.x).toBeGreaterThan(50);
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await expect.poll(async () => Math.abs((await planet.boundingBox())!.x - original.x)).toBeLessThan(1);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  for (const dx of [15, 30, 45, 60]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(async () => (await planet.boundingBox())!.x - original.x).toBeGreaterThan(50);
+});
+
+for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 960 }]) {
+  test(`language/theme, readable content and navigation at ${viewport.width}×${viewport.height}`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await fixture(page);
+    for (const theme of ['RSI', 'Anvil']) for (const lang of ['EN', 'ES']) {
+      await page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ }).selectOption(theme);
+      await page.getByRole('button', { name: lang, exact: true }).click();
+      const map = page.getByRole('img', { name: lang === 'EN' ? 'Stanton system map' : 'Mapa del sistema Stanton', exact: true });
+      await expect(map).toBeVisible();
+      const main = page.getByRole('main');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      if (viewport.width >= 1600) {
+        await expect(map).toBeInViewport({ ratio: 1 });
+        for (const name of lang === 'EN' ? ['Places', 'Route', 'Jumps between systems'] : ['Lugares', 'Ruta', 'Saltos entre sistemas']) {
+          const panel = page.getByRole('region', { name, exact: true });
+          if (viewport.height <= 600) await panel.scrollIntoViewIfNeeded();
+          await expect(panel).toBeInViewport({ ratio: 1 });
+          expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        }
+        const small = await main.evaluate(el => Array.from(el.querySelectorAll('*'))
+          .filter(n => n.children.length === 0 && n.textContent?.trim() && n.getBoundingClientRect().width && !(n instanceof SVGElement))
+          .filter(n => parseFloat(getComputedStyle(n).fontSize) < 18).map(n => n.textContent));
+        expect(small).toEqual([]);
+        for (const name of lang === 'EN' ? ['Zoom in', 'Zoom out', 'Reset view'] : ['Acercar', 'Alejar', 'Vista completa']) {
+          const button = page.getByRole('button', { name, exact: true });
+          await expect(button).toBeInViewport({ ratio: 1 });
+          const b = (await button.boundingBox())!;
+          expect(b.width).toBeGreaterThanOrEqual(48);
+          expect(b.height).toBeGreaterThanOrEqual(48);
+        }
+      }
+      if (viewport.width === 2560) await page.screenshot({ path: info.outputPath(`${theme}-${lang}.png`) });
+      // The app rail is the navigation with ten destinations, separate from map breadcrumbs.
+      const rail = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }) });
+      await expect(rail.getByRole('button')).toHaveCount(10);
+      await rail.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
+      await rail.getByRole('button', { name: lang === 'EN' ? 'Map' : 'Mapa', exact: true }).click();
+      await expect(page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ })).toHaveValue(theme);
+      await expect(map).toBeVisible();
+    }
+  });
+}
+
+test('loading, request failure/retry and missing cartography keep understandable states', async ({ page }) => {
+  await isolate(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/map', async route => {
+    await pending;
+    await route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+  });
+  await page.goto('/#mapa');
+  const loading = page.getByText('Loading map…');
+  await expect(loading).toBeVisible();
+  expect(await loading.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+  release();
+  await expect(page.getByRole('alert')).toHaveText('Could not load map.');
+  await page.route('**/api/map', route => route.fulfill({ json: {
+    ...data, systems: [{ name: 'Stanton', bodies: [], belts: [] }],
+    starmap: { ...data.starmap, error: 'Unavailable' }, route: [], jumps: [],
+  } }));
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByText(/Couldn't download the game's starmap/)).toBeVisible();
+  await expect(page.getByText('No travel in your last session.')).toBeVisible();
+  await expect(page.getByText('No jump data yet.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Places', exact: true }).getByText(places[0].name, { exact: true })).toBeVisible();
+});
+
+test('the drawn route still joins the visited planets when the viewport is panned', async ({ page }) => {
+  await fixture(page, { ...data, route: [
+    { ...places[0], at: 'arc', ts }, { ...places[1], at: 'hur', ts },
+  ] });
+  const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
+  const route = map.locator('polyline');
+  const before = (await route.boundingBox())!;
+  expect(before.width).toBeGreaterThan(800);
+  const bounds = (await map.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 + 40, bounds.y + bounds.height / 2 + 20, { steps: 5 });
+  await page.mouse.up();
+  const after = (await route.boundingBox())!;
+  expect(after.x - before.x).toBeCloseTo(40, 0);
+  expect(after.y - before.y).toBeCloseTo(20, 0);
+  expect(after.width).toBeCloseTo(before.width, 0);
+});

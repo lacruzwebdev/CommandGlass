@@ -4,6 +4,7 @@ import { StarMap, type Belt, type Body, type Kind, type Selection, type Sys } fr
 import { ago, dec, hhmm, n } from '../format.ts';
 import { useLang, type Translate } from '../lang.tsx';
 import { getJson, useLive } from '../live.tsx';
+import './mapa-edge.css';
 
 /**
  * Mapa: el starmap del juego (posiciones reales de cada parche, extraídas por la Star Citizen Wiki) con los
@@ -55,17 +56,21 @@ export function Mapa() {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [sel, setSel] = useState<Selection>(null);
   const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
 
   const liveCode = snapshot?.state?.location?.code ?? null;
   useEffect(() => {
+    let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    setFailed(false);
     getJson<MapResponse>('/api/map').then((d) => {
+      if (!active) return;
       setData(d);
       setSystem((s) => s ?? d.current?.system ?? mostVisitedSystem(d.places) ?? d.systems[0]?.name ?? null);
       // El primer arranque descarga el starmap en segundo plano: se vuelve a pedir en un momento.
       if (!d.starmap.build && !d.starmap.error) timer = setTimeout(() => setRetry((r) => r + 1), 5000);
-    });
-    return () => clearTimeout(timer);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; clearTimeout(timer); };
   }, [liveCode, retry]);
 
   const sys = data?.systems.find((s) => s.name === system) ?? null;
@@ -91,7 +96,16 @@ export function Mapa() {
     return m;
   }, [sysPlaces]);
 
-  if (!data) return <div className="panel"><div className="empty">{t('Cargando mapa…', 'Loading map…')}</div></div>;
+  if (!data) return (
+    <div className="mapa-view">
+      <div className="panel">
+        <div className="empty" role={failed ? 'alert' : 'status'}>
+          {failed ? t('No se pudo cargar el mapa.', 'Could not load map.') : t('Cargando mapa…', 'Loading map…')}
+        </div>
+        {failed && <button className="chip" onClick={() => setRetry(r => r + 1)}>{t('Reintentar', 'Retry')}</button>}
+      </div>
+    </div>
+  );
 
   const cur = data.current;
   const focus = focusId ? (byId.get(focusId) ?? null) : null;
@@ -117,7 +131,7 @@ export function Mapa() {
   for (let b = focus; b && b.kind !== 'star'; b = b.parent ? (byId.get(b.parent) ?? null) : null) crumbs.unshift(b);
 
   return (
-    <div className="stack">
+    <div className="stack mapa-view">
       <div className="toolbar">
         {data.systems.map((s) => {
           const v = data.places.filter((p) => p.system === s.name).reduce((a, p) => a + p.visits, 0);
@@ -174,17 +188,19 @@ export function Mapa() {
                   : t('Descargando el starmap del juego…', "Downloading the game's starmap…")}
             </div>
           )}
+          <div className="map-notes" role="region" tabIndex={0} aria-label={t('Leyenda y ayuda del mapa', 'Map legend and help')}>
           <Legend />
           <p className="faint kind-note">
             {t(
-              'Posiciones reales del juego, vistas desde arriba; las distancias están comprimidas para que quepa todo. Toca algo para ver sus datos; tócalo otra vez para acercarte. Pellizca o usa la rueda para hacer zoom.',
-              'Real in-game positions, seen from above; distances are compressed so everything fits. Tap something to see its details; tap it again to zoom in. Pinch or scroll to zoom.',
+              'Lugares registrados, no tu posición exacta. Vista esquemática desde arriba; distancias comprimidas y ejes adaptados al formato panorámico. Toca para seleccionar, otra vez para acercarte. Arrastra para mover; pellizca o usa la rueda para zoom.',
+              'Recorded places, not your exact position. Schematic top view; distances compressed and axes adapted to the panoramic format. Tap to select, again to approach. Drag to pan; pinch or scroll to zoom.',
             )}
           </p>
           <SourceNote data={data} />
+          </div>
         </section>
 
-        <div className="stack">
+        <div className="stack map-sidebar" role="region" tabIndex={0} aria-label={t('Detalle y ruta', 'Detail and route')}>
           <Details
             data={data}
             sys={sys}
@@ -199,7 +215,7 @@ export function Mapa() {
             onFocus={(id) => (setFocusId(id), setSel(null))}
           />
 
-          <section className="panel" aria-label={t('Ruta', 'Route')}>
+          <section className="panel" tabIndex={0} aria-label={t('Ruta', 'Route')}>
             <div className="label"><Route size={14} aria-hidden /> {t('Tu última ruta', 'Your last route')}</div>
             {data.route.length === 0 ? (
               <div className="empty">{t('Sin viajes en la última sesión.', 'No travel in your last session.')}</div>
@@ -216,7 +232,7 @@ export function Mapa() {
             )}
           </section>
 
-          <section className="panel" aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
+          <section className="panel" tabIndex={0} aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
             <div className="label"><Navigation size={14} aria-hidden /> {t('Saltos entre sistemas', 'Jumps between systems')}</div>
             <JumpGraph data={data} system={system} onPick={chooseSystem} />
           </section>
@@ -307,7 +323,7 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
     if (belt) {
       const list = sysPlaces.filter((p) => p.belt === belt.name || (p.at && isInBelt(byId.get(p.at), belt)));
       return (
-        <section className="panel" aria-label={belt.name ?? kindLabel(t, 'belt')}>
+        <section className="panel" tabIndex={0} aria-label={belt.name ?? kindLabel(t, 'belt')}>
           <div className="label"><MapPin size={14} aria-hidden /> {kindLabel(t, 'belt')}</div>
           <h3 className="sm-title">{belt.name ?? kindLabel(t, 'belt')}</h3>
           <p className="faint sm-meta">{t(`De ${dist(belt.inner)} a ${dist(belt.outer)} de ${star?.name ?? sys.name}`, `${dist(belt.inner)} to ${dist(belt.outer)} from ${star?.name ?? sys.name}`)}</p>
@@ -329,7 +345,7 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
     for (const c of ch) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
     const v = visits.get(b.id) ?? 0;
     return (
-      <section className="panel" aria-label={b.name}>
+      <section className="panel" tabIndex={0} aria-label={b.name}>
         <div className="label"><MapPin size={14} aria-hidden /> {kindLabel(t, b.kind)}{parent && parent.kind !== 'star' ? ` · ${parent.name}` : ''}</div>
         <h3 className="sm-title">
           {b.name} {hereAt && inside(hereAt, b.id) && <span className="badge green">{hereAt === b.id ? t('Estás aquí', "You're here") : t('Estás dentro', "You're in here")}</span>}
@@ -354,7 +370,7 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
   const unplaced = sysPlaces.filter((p) => !p.at && !p.belt);
   const planets = (sys?.bodies ?? []).filter((x) => x.kind === 'planet').length;
   return (
-    <section className="panel" aria-label={t('Lugares', 'Places')}>
+    <section className="panel" tabIndex={0} aria-label={t('Lugares', 'Places')}>
       <div className="label"><MapPin size={14} aria-hidden /> {t(`Sistema ${sys?.name ?? ''}`, `${sys?.name ?? ''} system`)}</div>
       {sys && sys.bodies.length > 0 && (
         <p className="faint sm-meta">
@@ -454,6 +470,22 @@ function JumpGraph({ data, system, onPick }: { data: MapResponse; system: string
     return [330 + 24 * Math.cos(a), 70 + 34 * Math.sin(a)];
   };
   return (
+    <>
+    <div className="map-jumps">
+      {data.jumps.map(j => (
+        <div className="map-jump" key={`${j.a}-${j.b}`}>
+          {[j.a, j.b].map((name, i) => (
+            <span key={name}>
+              {i > 0 && <span aria-hidden> ↔ </span>}
+              <button className={`chip ${system === name ? 'on' : ''}`} disabled={!available.has(name)} onClick={() => onPick(name)}>
+                {name}{!available.has(name) && ` · ${t('sin datos', 'no data')}`}
+              </button>
+            </span>
+          ))}
+          <span>{j.visits}×</span>
+        </div>
+      ))}
+    </div>
     <svg viewBox="0 0 360 170" className="jump-graph" role="img" aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
       {data.jumps.map((j) => {
         const [x1, y1] = pos(j.a);
@@ -489,5 +521,6 @@ function JumpGraph({ data, system, onPick }: { data: MapResponse; system: string
         );
       })}
     </svg>
+    </>
   );
 }
