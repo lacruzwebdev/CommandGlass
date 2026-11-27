@@ -148,6 +148,8 @@ test('loading controls is explicit until the catalogue arrives', async ({ page }
 
 test('send failures remain readable and dismissible without covering actions', async ({ page }, info) => {
   await extraFixture(page);
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
   await page.route('**/api/controls/send', route => route.fulfill({ json: {
     ok: false, reason: 'focus', message: 'Game not focused. Return to Star Citizen before sending another action.',
   } }));
@@ -161,8 +163,10 @@ test('send failures remain readable and dismissible without covering actions', a
   await expect(dismiss).toBeInViewport({ ratio: 1 });
   expect((await dismiss.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   const notice = (await status.boundingBox())!;
+  await page.getByRole('button', { name: 'salvage focus all heads', exact: true }).scrollIntoViewIfNeeded();
   const action = (await page.getByRole('button', { name: 'salvage focus all heads', exact: true }).boundingBox())!;
   expect(action.y + action.height).toBeLessThanOrEqual(notice.y);
+  await expect(page.getByRole('button', { name: 'Emergency: lift the cover' })).toBeInViewport({ ratio: 1 });
   await info.attach('feedback', { body: await page.screenshot({ path: info.outputPath('feedback.png') }), contentType: 'image/png' });
   await dismiss.tap();
   await expect(status).toHaveCount(0);
@@ -246,6 +250,9 @@ test('search and emergency surfaces keep large controls, long results and indepe
   await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Show keys', exact: true }).tap();
   await expect(page.getByText('K', { exact: true }).first()).toHaveCSS('font-size', '18px');
+  const heldResult = page.getByRole('region', { name: 'Search action', exact: true }).getByRole('button', { name: 'weapon countermeasure noise launch, While held', exact: true });
+  await heldResult.scrollIntoViewIfNeeded();
+  expect(await heldResult.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   await info.attach('search', { body: await page.screenshot({ path: info.outputPath('search.png') }), contentType: 'image/png' });
   await page.getByRole('button', { name: 'Close', exact: true }).tap();
   await page.getByRole('button', { name: 'Emergency: lift the cover' }).tap();
