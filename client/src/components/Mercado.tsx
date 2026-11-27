@@ -140,6 +140,7 @@ export function Mercado() {
   const { t } = useLang();
   const { snapshot } = useLive();
   const [data, setData] = useState<TradeResponse | null>(null);
+  const [failed, setFailed] = useState(false);
   const [scu, setScu] = useState('');
   const [useWallet, setUseWallet] = useState(false);
   const [illegal, setIllegal] = useState(false);
@@ -155,11 +156,12 @@ export function Mercado() {
   const locCode = snapshot?.state?.location?.code ?? '';
   const shipName = snapshot?.state?.ship?.name ?? '';
   const load = () => {
+    setFailed(false);
     const qs = new URLSearchParams();
     if (Number(scu) > 0) qs.set('scu', String(Number(scu)));
     if (useWallet) qs.set('budget', 'wallet');
     if (illegal) qs.set('illegal', '1');
-    getJson<TradeResponse>(`/api/trade?${qs}`).then(setData).catch(() => setData(null));
+    getJson<TradeResponse>(`/api/trade?${qs}`).then(setData).catch(() => { setData(null); setFailed(true); });
   };
   useEffect(() => {
     const t = setTimeout(load, 300);
@@ -184,7 +186,12 @@ export function Mercado() {
     return data.commodities.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 12);
   }, [query, data?.commodities]);
 
-  if (!data) return <section className="panel"><div className="empty">{t('Cargando mercado…', 'Loading market…')}</div></section>;
+  if (!data) return <section className="panel">
+    <div className="empty" role={failed ? 'alert' : 'status'}>{failed
+      ? t('No se pudo cargar el mercado.', 'Could not load market.')
+      : t('Cargando mercado…', 'Loading market…')}</div>
+    {failed && <button className="chip" onClick={load}>{t('Reintentar', 'Retry')}</button>}
+  </section>;
 
   if (!data.configured) {
     return (

@@ -2,6 +2,34 @@ import { expect, test, type Locator } from '@playwright/test';
 import { contractsFixture, missions, title } from './contracts-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
+test('mission refresh failure keeps history visible and offers recovery', async ({ page }, info) => {
+  await contractsFixture(page);
+  await page.addInitScript(() => {
+    const Stream = window.EventSource;
+    window.EventSource = class extends Stream {
+      constructor(url: string | URL) {
+        super(url);
+        window.addEventListener('fixture-mission', () => this.dispatchEvent(new MessageEvent('events', {
+          data: JSON.stringify([{ id: 900, category: 'mission', summary: 'Updated contract', data: {} }]),
+        })));
+      }
+    };
+  });
+  await page.goto('/#contratos');
+  const history = page.getByRole('region', { name: 'History', exact: true });
+  await expect(history.getByText(`${title} 1`, { exact: true })).toBeVisible();
+  await page.route('**/api/missions', route => route.fulfill({ status: 503, json: {} }));
+  await page.evaluate(() => window.dispatchEvent(new Event('fixture-mission')));
+  await expect(page.getByRole('alert')).toContainText('Could not');
+  await expect(page.getByRole('alert')).toHaveCSS('font-size', '20px');
+  await expect(history.getByText(`${title} 1`, { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('contracts-refresh-error.png') });
+  await page.route('**/api/missions', route => route.fulfill({ json: { ...missions, missions: [] } }));
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(history.getByText('No contracts match. Try removing a filter.')).toBeVisible();
+});
+
 async function readable(locator: Locator, size: number) {
   await expect(locator).toBeVisible();
   expect(await locator.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(size);

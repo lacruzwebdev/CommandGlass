@@ -4,6 +4,7 @@ import { day, duration, n } from '../format.ts';
 import { SessionSummaryCard } from '../components/SessionSummary.tsx';
 import { useLang } from '../lang.tsx';
 import { getJson } from '../live.tsx';
+import { useReplacementJson } from '../useReplacementJson.ts';
 import type { Overview, SessionSummary } from '../types.ts';
 import './archivo-edge.css';
 
@@ -30,22 +31,11 @@ interface Wrapped {
 function YearInReview() {
   const { t } = useLang();
   const [year, setYear] = useState(() => new Date().getFullYear());
-  const [w, setW] = useState<Wrapped | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setW(null);
-    setFailed(false);
-    getJson<Wrapped>(`/api/wrapped?year=${year}`)
-      .then(value => { if (active) setW(value); })
-      .catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, [year, attempt]);
+  const { data: w, failed, retry } = useReplacementJson<Wrapped>(`/api/wrapped?year=${year}`);
   if (!w) return (
     <section className="panel wrapped">
       <div role={failed ? 'alert' : 'status'}>{failed ? t('No se ha podido cargar el resumen anual.', 'Could not load annual review.') : t('Cargando resumen anual…', 'Loading annual review…')}</div>
-      {failed && <button className="chip" onClick={() => setAttempt(a => a + 1)}>{t('Reintentar', 'Retry')}</button>}
+      {failed && <button className="chip" onClick={retry}>{t('Reintentar', 'Retry')}</button>}
     </section>
   );
   const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`);

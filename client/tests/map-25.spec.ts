@@ -26,6 +26,26 @@ async function fixture(page: Page, mapData = data) {
   await page.goto('/#mapa');
 }
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
+test('background refresh failure retains cartography and retries to fresh data', async ({ page }, info) => {
+  await isolate(page);
+  await liveFixture(page);
+  await page.route('**/api/map', route => route.fulfill({ json: { ...data, starmap: { ...data.starmap, build: null } } }));
+  await page.goto('/#mapa');
+  const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
+  await expect(map).toBeVisible();
+  await page.route('**/api/map', route => route.fulfill({ status: 503, json: {} }));
+  await expect(page.getByRole('alert')).toContainText('Could not', { timeout: 10000 });
+  await expect(page.getByRole('alert')).toHaveCSS('font-size', '20px');
+  await expect(map).toBeVisible();
+  await page.screenshot({ path: info.outputPath('map-refresh-error.png') });
+  await page.setViewportSize({ width: 1707, height: 480 });
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await page.route('**/api/map', route => route.fulfill({ json: { ...data, systems: data.systems.map(s => ({ ...s, bodies: s.bodies.map(b => b.id === 'hur' ? { ...b, name: 'Refreshed Hurston' } : b) })) } }));
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(map.getByRole('button', { name: 'Refreshed Hurston' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
 
 test('drawn cartography occupies a useful dominant rectangle', async ({ page }, info) => {
   await fixture(page);

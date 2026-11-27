@@ -74,6 +74,10 @@ export function Contratos() {
   return (
     <div className="stack contracts-layout">
       <div className="stack contracts-overview" role="region" aria-label={t('Briefings y resumen', 'Briefings and summary')} tabIndex={0}>
+      {error && <div className="panel">
+        <p role="alert">{t('No se pudieron actualizar los contratos. Se muestran los últimos datos recibidos.', 'Could not refresh contracts. Showing the last received data.')}</p>
+        <button className="chip" onClick={load}>{t('Reintentar', 'Retry')}</button>
+      </div>}
       <section aria-label={t('En curso', 'In progress')}>
         {live && activeIds.size > 0 ? (
           <div className="stack">
