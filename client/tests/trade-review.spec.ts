@@ -1,0 +1,93 @@
+import { expect, test } from '@playwright/test';
+import { tradeFixture } from './trade-review-fixture';
+
+test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce' });
+
+test('commodity selection stays visible beside readable market lists', async ({ page }, info) => {
+  await tradeFixture(page);
+  await page.goto('/#comercio');
+  const item = page.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true });
+  await expect(item).toBeVisible();
+  await page.screenshot({ path: info.outputPath('trade-initial.png') });
+  await item.click();
+  await expect(page.getByText('Mining outpost distribution terminal 1', { exact: false }).first()).toBeVisible();
+  await page.screenshot({ path: info.outputPath('trade-selected.png') });
+  await expect(page.getByText('Cheapest to buy', { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await item.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
+  expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  const market = page.getByRole('region', { name: 'Market here', exact: true });
+  const detail = page.getByRole('region', { name: 'Search commodity', exact: true });
+  const before = await detail.boundingBox();
+  await market.focus();
+  await page.keyboard.press('End');
+  await expect(market.getByRole('button', { name: /Show all/ })).toBeInViewport();
+  expect(await detail.boundingBox()).toEqual(before);
+});
+
+test('commodity failures are explicit and a new selection replaces stale details', async ({ page }) => {
+  await tradeFixture(page);
+  await page.goto('/#comercio');
+  await page.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true }).click();
+  await expect(page.getByText('Cheapest to buy', { exact: true })).toBeVisible();
+  await page.route('**/api/trade/commodity/2', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.getByRole('button', { name: 'Quantanium expedition grade 2', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Could not load commodity');
+  await expect(page.getByText('Cheapest to buy', { exact: true })).toHaveCount(0);
+});
+
+for (const lang of ['en', 'es']) {
+  test(`wallet saves localized amounts and distinguishes validation from service errors (${lang})`, async ({ page }, info) => {
+    await tradeFixture(page);
+    await page.goto('/#comercio');
+    await expect(page.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true })).toBeVisible();
+    if (lang === 'es') await page.getByRole('button', { name: 'ES', exact: true }).click();
+    const wallet = page.getByRole('region', { name: lang === 'es' ? 'Cartera' : 'Wallet', exact: true });
+    const input = wallet.getByRole('textbox');
+    await input.fill('invalid');
+    await wallet.getByRole('button').click();
+    await expect(wallet.getByRole('alert')).toContainText(lang === 'es' ? 'sin letras' : 'no letters');
+    await input.fill(lang === 'es' ? '2.500.000' : '2,500,000');
+    const request = page.waitForRequest('**/api/economy/wallet');
+    await wallet.getByRole('button').click();
+    expect((await request).postDataJSON()).toEqual({ amount: 2500000 });
+    await expect(wallet.getByText(/≈/)).toContainText(lang === 'es' ? '2.520.000' : '2,520,000');
+    await expect(wallet.getByText(/Es una estimación|It's an estimate/)).toBeVisible();
+    await wallet.scrollIntoViewIfNeeded();
+    expect(await wallet.getByText(/Es una estimación|It's an estimate/).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
+    await page.screenshot({ path: info.outputPath(`wallet-${lang}.png`) });
+    await page.route('**/api/economy/wallet', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+    await input.fill('3000000');
+    await wallet.getByRole('button').click();
+    await expect(wallet.getByRole('alert')).toContainText(lang === 'es' ? 'No se pudo guardar' : 'Could not save');
+    await expect(input).toHaveValue('3000000');
+  });
+}
+
+for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 1000 }]) {
+  test(`trade remains usable across themes and languages at ${viewport.width}`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await tradeFixture(page);
+    await page.goto('/#comercio');
+    for (const theme of ['RSI', 'Anvil']) {
+      await page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ }).selectOption(theme);
+      for (const lang of ['es', 'en']) {
+        await page.getByRole('button', { name: lang.toUpperCase(), exact: true }).click();
+        const item = page.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true });
+        await item.click();
+        const detail = page.getByRole('region', { name: /Search commodity|Buscar mercancía/ });
+        await detail.getByRole('textbox').focus();
+        await expect(detail.getByRole('textbox')).toBeFocused();
+        if (viewport.width >= 1600) {
+          await expect(detail.getByRole('textbox')).toHaveCSS('outline-style', 'solid');
+          await expect(detail.getByText(/Cheapest to buy|Más barato para comprar/)).toBeInViewport({ ratio: 1 });
+          await detail.focus();
+          await page.keyboard.press('End');
+          await expect(detail.getByRole('button', { name: /Change UEX token|Cambiar token/ })).toBeInViewport();
+          await page.keyboard.press('Home');
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+        await page.screenshot({ path: info.outputPath(`trade-${theme}-${lang}.png`) });
+      }
+    }
+  });
+}
