@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ago, day, hhmm, n } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { getJson, useLive } from '../live.tsx';
+import './combate.css';
 
 /** Combate y ley: quién te derriba, qué derribas tú, de qué mueres y tus delitos. */
 
@@ -48,16 +49,31 @@ export function Combate() {
   const { t } = useLang();
   const { liveEvents } = useLive();
   const [d, setD] = useState<CombatSummary | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const lastCombat = liveEvents.find((e) => e.category === 'combat' || e.type === 'health.death')?.id ?? 0;
   useEffect(() => {
-    getJson<CombatSummary>('/api/combat').then(setD).catch(() => setD(null));
-  }, [lastCombat]);
+    let active = true;
+    setError(false);
+    getJson<CombatSummary>('/api/combat').then(value => {
+      if (active) setD(value);
+    }).catch(() => {
+      if (active) setError(true);
+    });
+    return () => { active = false; };
+  }, [lastCombat, attempt]);
 
-  if (!d) return <div className="panel"><div className="empty">{t('Cargando combate…', 'Loading combat…')}</div></div>;
+  const failure = error && <div className="combat-error">
+    <p role="alert">{t('No se pudo cargar el combate.', 'Could not load combat.')}</p>
+    <button className="chip" onClick={() => setAttempt(value => value + 1)}>{t('Reintentar', 'Retry')}</button>
+  </div>;
+
+  if (!d) return <div className="combat-layout"><div className="panel combat-summary">{failure || <div className="empty" role="status">{t('Cargando combate…', 'Loading combat…')}</div>}</div></div>;
 
   return (
-    <div className="stack">
-      <section className="panel" aria-label={t('Resumen de combate', 'Combat summary')}>
+    <div className="stack combat-layout">
+      <section className="panel combat-summary" aria-label={t('Resumen de combate', 'Combat summary')}>
+        {failure}
         <div className="label"><Swords size={14} aria-hidden /> {t('Desde que hay registro', 'Since logging began')}</div>
         <div className="grid g4">
           <div className="stat good"><div className="v">{n(d.vehiclesDestroyed)}</div><div className="k">{t('naves destruidas', d.vehiclesDestroyed === 1 ? 'ship destroyed' : 'ships destroyed')}</div></div>
@@ -67,21 +83,21 @@ export function Combate() {
         </div>
       </section>
 
-      <div className="grid g2">
-        <section className="panel" aria-label={t('Quién te derriba', 'Who shoots you down')}>
+      <div className="grid g2 combat-pair">
+        <section className="panel" tabIndex={0} aria-label={t('Quién te derriba', 'Who shoots you down')}>
           <div className="label"><Skull size={14} aria-hidden /> {t('Quién te ha destruido la nave', 'Who has destroyed your ship')}</div>
           <Bars items={d.lostBy} tone="bad" empty={t('Nadie te ha destruido una nave todavía.', 'Nobody has destroyed one of your ships yet.')} />
           <h3 className="brief-h">{t('Por qué', 'Why')}</h3>
           <Bars items={d.lostReasons} tone="neutral" empty="—" />
         </section>
-        <section className="panel" aria-label={t('Qué derribas', 'What you shoot down')}>
+        <section className="panel" tabIndex={0} aria-label={t('Qué derribas', 'What you shoot down')}>
           <div className="label"><Crosshair size={14} aria-hidden /> {t('Lo que más has destruido', "What you've destroyed most")}</div>
           <Bars items={d.destroyedShips} tone="good" empty={t('Aún no has destruido ninguna nave.', "You haven't destroyed any ships yet.")} />
         </section>
       </div>
 
-      <div className="grid g2">
-        <section className="panel" aria-label={t('Naves perdidas', 'Ships lost')}>
+      <div className="grid g2 combat-pair">
+        <section className="panel" tabIndex={0} aria-label={t('Naves perdidas', 'Ships lost')}>
           <div className="label"><Rocket size={14} aria-hidden /> {t('Naves que has perdido', "Ships you've lost")}</div>
           <Bars items={d.lostShips} tone="bad" empty={t('No has perdido ninguna nave.', "You haven't lost any ships.")} />
           {d.deathCauses.length > 0 && (
@@ -91,7 +107,7 @@ export function Combate() {
             </>
           )}
         </section>
-        <section className="panel" aria-label={t('Ley', 'Law')}>
+        <section className="panel" tabIndex={0} aria-label={t('Ley', 'Law')}>
           <div className="label"><Gavel size={14} aria-hidden /> {t('Ley y CrimeStat', 'Law & CrimeStat')}</div>
           {d.crimes.length === 0 ? (
             <div className="empty">{t('Expediente limpio: ningún delito registrado.', 'Clean record: no crimes logged.')}</div>
@@ -110,7 +126,7 @@ export function Combate() {
         </section>
       </div>
 
-      <section className="panel" aria-label={t('Historial de combate', 'Combat history')}>
+      <section className="panel combat-history" tabIndex={0} aria-label={t('Historial de combate', 'Combat history')}>
         <div className="label"><Swords size={14} aria-hidden /> {t('Historial de combate', 'Combat history')}</div>
         {d.feed.length === 0 && <div className="empty">{t('Sin combates registrados.', 'No combat recorded.')}</div>}
         {d.feed.slice(0, 40).map((f, i) => {
