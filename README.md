@@ -7,7 +7,7 @@ Game.log ──► lector en vivo ──┐
 logbackups/*.log ► importador ┴► parser (reglas) ► SQLite ► servidor local ► pantallas del PC
 ```
 
-## Instalarlo (para el resto de la organización)
+## Instalarlo
 
 1. Descarga `commandglass_v.X.Y.Z_b.exe` y ábrelo. Si Windows muestra «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas** (pasa mientras el instalador no esté firmado).
 2. Se instala en `C:\Program Files\CommandGlass`. Una página del instalador detecta dónde está Star Citizen: lo busca en el registro del lanzador de RSI y en las rutas habituales, y si no lo encuentra te pide la carpeta.

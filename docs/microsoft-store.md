@@ -39,7 +39,7 @@ El resultado es `release\commandglass_v.<versión>.appx`.
 
 1. **Precios y disponibilidad**
    - Precio: **Gratis**.
-   - Visibilidad: **Audiencia privada**. Crea un grupo de clientes conocidos con los correos de cuenta Microsoft de los compis de la organización. Solo ellos la verán y podrán instalarla, con el enlace que te dará Partner Center. Más adelante puedes hacerla pública.
+   - Visibilidad: **Audiencia privada**. Crea un grupo de clientes conocidos con los correos de cuenta Microsoft de las personas que participarán en las pruebas. Solo ellas la verán y podrán instalarla, con el enlace que te dará Partner Center. Más adelante puedes hacerla pública.
 2. **Propiedades**
    - Categoría: **Utilidades y herramientas**.
    - Indica que usa Internet: descarga datos de UEX, la wiki y StarStrings.
