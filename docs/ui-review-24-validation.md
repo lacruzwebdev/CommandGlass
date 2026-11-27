@@ -35,6 +35,12 @@ Green results before integration merge:
 - Root `npm run typecheck`: passed (server and client).
 - Root `npm run build`: passed.
 
+After merging integration tip `3febbf3` (Contracts and Combat) into this branch:
+
+- Full UI suite: **62 passed**, including all eight Archive tests.
+- Root typecheck and production build: passed.
+- Merge commit: `fb4ed63`; implementation commit: `d979dc0`.
+
 ## Visual evidence
 
 External artifacts: `C:\Users\Usuario\AppData\Local\Temp\opencode\ui-review-24-evidence\`
