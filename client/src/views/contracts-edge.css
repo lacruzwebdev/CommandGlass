@@ -1,0 +1,55 @@
+@media (min-width: 1600px) and (max-height: 900px) {
+  .contracts-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    height: 100%;
+    min-height: 0;
+    font-size: 20px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .contracts-layout .contracts-overview,
+  .contracts-layout .mission-list {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .contracts-layout .contracts-overview { padding: 3px; align-content: start; }
+  .contracts-layout .contracts-history {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+  }
+  .contracts-layout .grid.g2 { grid-template-columns: minmax(0, 1fr); }
+  .contracts-layout :is(.panel, .brief-now > div) { min-width: 0; }
+  .contracts-layout .toolbar { flex-wrap: wrap; }
+  .contracts-layout .search { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .contracts-layout :is(button, input) { min-height: 48px; min-width: 48px; font-size: 20px; }
+  .contracts-layout :is(a) { display: inline-flex; align-items: center; min-height: 48px; }
+  .contracts-layout :is(.mission-title, .kind-name, .kind-num, .faction-name, .intel-grid .v, .brief-list, .brief-steps li, .mission-body) { font-size: 20px; }
+  .contracts-layout :is(.label, .sub, .badge, .empty, .mission-when, .kind-note, .faction-sub, .intel-credit, .stat .k, .intel-grid .k, .brief-now .k) {
+    font-size: 18px;
+    line-height: 1.4;
+  }
+  .contracts-layout .faint { color: var(--muted); }
+  .contracts-layout .mission-body > .faint { font-size: 18px; }
+  .contracts-layout :is(.big, .brief-now .v, .brief-h) { font-size: 22px; line-height: 1.35; }
+  .contracts-layout .stat .v { font-size: 28px; }
+  .contracts-layout .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 0; }
+  .contracts-layout .mission-head { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; padding: 14px 8px; }
+  .contracts-layout .mission-when { grid-column: 2 / -1; }
+  .contracts-layout :is(.mission-title, .mission-when, .faction-name, .kind-num, .badge) {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .contracts-layout .kind-row { grid-template-columns: minmax(0, 1fr) minmax(50px, 1fr) auto; gap: 12px; }
+  .contracts-layout .intel-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .contracts-layout .brief-steps { gap: 12px; }
+  .contracts-layout .brief-steps li { grid-template-columns: 22px minmax(0, 1fr); }
+  .contracts-layout .brief-steps li svg { width: 20px; height: 20px; }
+  .contracts-layout .brief-steps li.withdrawn { opacity: 1; }
+  .contracts-layout :focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+}
