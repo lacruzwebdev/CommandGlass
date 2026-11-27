@@ -1,0 +1,73 @@
+# #19 — shared shell and Bitácora
+
+## Decisions
+
+- Branch `feat/ui-review-19`, created from verified merge-base `e866657` of
+  `integration/ui-review-18`. Owns shared `edge.css` and Bitácora only.
+- Edge context is 220 px, down from 260 px; navigation remains 184 px.
+  The content gains 40 px. Both rails share manufacturer surface, seam and
+  chamfer tokens. Informational context retains unboxed segments, distinct
+  from actionable navigation with active/hover states.
+- All six context fields remain, with wrapping 20 px values and 18 px labels.
+  Integrated context opt-out and the accepted Now composition are preserved.
+- Scoped `bitacora-edge.css`: 20 px event/controls, 18 px time/date/state text,
+  48 px controls, independently keyboard-scrollable events, fixed filters and
+  pagination. Filter results reset list scroll to show the result immediately.
+- Category/detail toggles expose pressed state. Loading, initial failure and
+  pagination failure have explicit readable states; retry preserves history.
+- CSS remains behind the existing Edge media condition. Stress heights retain
+  the existing horizontal context and two-column navigation fallback.
+
+## Browser seam and red/green
+
+The application-in-browser seam was already confirmed by spec #18. Tests use
+the existing isolated API/live-event fixtures, with no production test hooks.
+
+`client/tests/ui-review-19.spec.ts` covers:
+
+- Compact context, complete long names, readable events and touch controls.
+- 125 long records: keyboard End, persistent context/filters, load more,
+  search, categories, details, archived session and full history.
+- Loading, empty/error states and retry; pagination failure retains history and
+  exposes its retry without scrolling back to the beginning.
+- RSI/Anvil × English/Spanish at 2560×720, 2048×576, 1707×480 and representative
+  non-Edge 1280×900; navigation visibility and no page horizontal overflow.
+
+Observed failures before implementation: context width 260 (required <260);
+missing focusable events region; missing loading message; pagination retry
+outside viewport. Each corresponding slice passed after implementation.
+
+Pre-integration checks: full existing + new UI suite **49 passed**, root/client
+typecheck and production build passed. Additional pagination failure test then
+passed after its red/green slice. Final integration checks recorded below.
+
+## Evidence
+
+Artifacts are outside git:
+`C:\Users\Usuario\AppData\Local\Temp\opencode\ui-review-19-evidence`.
+
+Comparable 2560×720 RSI/English, same deterministic context and 14 events:
+
+- Before: `ui-review-19-before/ui-review-19-compact-share-22341-s-beside-a-readable-logbook/logbook.png`
+- After: `ui-review-19-after/ui-review-19-compact-share-22341-s-beside-a-readable-logbook/logbook.png`
+
+Screenshots were read/reviewed: reduced left width, coherent rails, larger
+central text and filters, complete wrapped context. Clock/session duration
+reflect capture time; event/context inputs, theme and viewport are identical.
+The `ui-review-19-after/ui-review-19-logbook-langu-*` directories contain each
+theme/language/viewport capture with populated long history. Stress 1707×480
+was also visually inspected: only about one event fits, but the essential
+controls and all context/navigation stay visible.
+
+Red traces/screenshots: `ui-review-19-before`, `ui-review-19-red-history`,
+`ui-review-19-red-states`, `ui-review-19-red-pagination`.
+
+Environment: Windows Chromium, `CG_UI_PORT=4319`, 1–2 workers. Client dependency
+junction initially caused Vite to reject font URLs; it was replaced with a
+local dependency copy before the authoritative before/after captures.
+
+## Limits
+
+No physical Edge/touch/arm's-length validation performed. Physical comfort and
+integrated validation remain for #26. Stress viewport tests do not certify
+Windows scaling or physical resolutions.

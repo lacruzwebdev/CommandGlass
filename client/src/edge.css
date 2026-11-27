@@ -4,7 +4,9 @@
 @media (min-width: 1600px) and (max-height: 900px) {
   .app {
     --tap: 48px;
-    grid-template: 'top top rail' auto 'status main rail' minmax(0, 1fr) / 260px minmax(0, 1fr) 184px;
+    --edge-side-surface: linear-gradient(180deg, var(--hull-2), var(--hull));
+    --edge-side-cut: polygon(0 0, calc(100% - var(--cut-s)) 0, 100% var(--cut-s), 100% 100%, 0 100%);
+    grid-template: 'top top rail' auto 'status main rail' minmax(0, 1fr) / 220px minmax(0, 1fr) 184px;
     gap: 10px;
   }
   .app .rail, .app.immersive > .rail {
@@ -15,6 +17,25 @@
     padding: 0;
     gap: 6px;
     border: 0;
+    position: relative;
+    isolation: isolate;
+    background: none;
+  }
+  .app .rail::before, .app .rail::after,
+  .app > .statusbar::before, .app > .statusbar::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    clip-path: var(--edge-side-cut);
+  }
+  .app .rail::before, .app > .statusbar::before {
+    inset: 0;
+    background: var(--seam);
+  }
+  .app .rail::after, .app > .statusbar::after {
+    inset: 1px;
+    background: var(--edge-side-surface);
   }
   .app .rail-btn {
     min-height: 48px;
@@ -42,7 +63,6 @@
     margin: 0;
     min-height: 0;
   }
-  .app > .statusbar::before, .app > .statusbar::after { clip-path: none; }
   .app > .statusbar .status-emblem { display: none; }
   .app > .statusbar .seg-hud { padding: 6px 12px; gap: 8px; border-left: 0; }
   .app > .statusbar .k { font-size: 18px; color: var(--muted); }

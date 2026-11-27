@@ -4,6 +4,7 @@ import { day, duration, sameDay } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { getJson, mergeEvents, useLive } from '../live.tsx';
 import type { Category, GameEvent, SessionSummary } from '../types.ts';
+import './bitacora-edge.css';
 
 const PAGE = 120;
 
@@ -18,8 +19,11 @@ export function Bitacora() {
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<'initial' | 'more' | null>(null);
+  const [retry, setRetry] = useState(0);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const baseline = useRef(0);
+  const listRef = useRef<HTMLDivElement>(null);
   const { t } = useLang();
 
   useEffect(() => {
@@ -44,17 +48,23 @@ export function Bitacora() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setError(null);
     getJson<GameEvent[]>(`/api/events?${params}`).then((evs) => {
       if (cancelled) return;
       setEvents(evs);
+      listRef.current?.scrollTo({ top: 0 });
       setDone(evs.length < PAGE);
       baseline.current = evs[0]?.id ?? 0;
+      setLoading(false);
+    }).catch(() => {
+      if (cancelled) return;
+      setError('initial');
       setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [params]);
+  }, [params, retry]);
 
   const loadMore = () => {
     const last = events[events.length - 1];
@@ -62,9 +72,13 @@ export function Bitacora() {
     const p = new URLSearchParams(params);
     p.set('before', String(last.id));
     setLoading(true);
+    setError(null);
     getJson<GameEvent[]>(`/api/events?${p}`).then((evs) => {
       setEvents((prev) => mergeEvents(prev, evs));
       setDone(evs.length < PAGE);
+      setLoading(false);
+    }).catch(() => {
+      setError('more');
       setLoading(false);
     });
   };
@@ -85,7 +99,7 @@ export function Bitacora() {
   const toggleCat = (c: Category) => setCats((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
 
   return (
-    <div>
+    <div className="bitacora">
       <div className="toolbar">
         <select className="select" value={session} onChange={(e) => setSession(e.target.value)} aria-label={t('Sesión', 'Session')}>
           <option value="current">{t('Esta sesión', 'This session')}</option>
@@ -109,18 +123,19 @@ export function Bitacora() {
         {(Object.keys(CATEGORY) as Category[]).map((c) => {
           const Icon = CATEGORY[c].icon;
           return (
-            <button key={c} className={`chip ${cats.includes(c) ? 'on' : ''}`} onClick={() => toggleCat(c)}>
+            <button key={c} className={`chip ${cats.includes(c) ? 'on' : ''}`} aria-pressed={cats.includes(c)} onClick={() => toggleCat(c)}>
               <Icon size={15} className={`c-${c}`} aria-hidden /> {t(CATEGORY[c].label)}
             </button>
           );
         })}
-        <button className={`chip ${details ? 'on' : ''}`} onClick={() => setDetails((d) => !d)}>
+        <button className={`chip ${details ? 'on' : ''}`} aria-pressed={details} onClick={() => setDetails((d) => !d)}>
           {details ? t('Ocultar detalles', 'Hide details') : t('Ver detalles', 'Show details')}
         </button>
       </div>
 
-      <div className="panel">
-        {shown.length === 0 && !loading && (
+      <div className="panel bitacora-events" ref={listRef} role="region" aria-label={t('Eventos de bitácora', 'Logbook events')} tabIndex={0}>
+        {loading && <div className="bitacora-message" role="status">{t('Cargando eventos…', 'Loading events…')}</div>}
+        {shown.length === 0 && !loading && !error && (
           <div className="empty">
             {t(
               'No hay eventos con estos filtros. Prueba a quitar alguno o a buscar en todo el historial.',
@@ -140,7 +155,16 @@ export function Bitacora() {
         })}
       </div>
 
-      {!done && shown.length > 0 && (
+      {error && (
+        <div className="bitacora-message" role="alert">
+          {t('No se pudieron cargar los eventos.', 'Could not load events.')}
+          {' '}
+          <button className="chip" onClick={() => error === 'more' ? loadMore() : setRetry((n) => n + 1)}>
+            {t('Reintentar', 'Retry')}
+          </button>
+        </div>
+      )}
+      {!done && shown.length > 0 && !error && (
         <button className="more" onClick={loadMore} disabled={loading}>
           {loading ? t('Cargando…', 'Loading…') : t('Cargar más', 'Load more')}
         </button>
