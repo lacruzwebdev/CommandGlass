@@ -85,11 +85,20 @@ test('long history scrolls locally while search, categories, sessions, details a
   await expect(list.getByText(/^Record /)).toHaveCount(63);
   await page.getByRole('button', { name: 'Show details' }).click();
   await expect(list.getByText('Diagnostic navigation detail')).toBeInViewport();
+  await expect(list.getByText('Diagnostic navigation detail')).toHaveCSS('font-size', '20px');
   await page.getByRole('combobox', { name: 'Session', exact: true }).selectOption('2');
   await expect(list.getByText('Archived expedition rendezvous')).toBeInViewport();
   await page.getByRole('combobox', { name: 'Session', exact: true }).selectOption('all');
   await expect(list.getByText('Diagnostic navigation detail')).toBeVisible();
   await expect(list.getByText('Archived expedition rendezvous')).toBeVisible();
+});
+
+test('detail event typography outside Edge remains unchanged', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await logbookFixture(page);
+  await page.goto('/#bitacora');
+  await page.getByRole('button', { name: 'Show details' }).click();
+  await expect(page.getByText('Diagnostic navigation detail')).toHaveCSS('font-size', '14px');
 });
 
 test('logbook loading, failed history and retry remain readable without losing context', async ({ page }) => {

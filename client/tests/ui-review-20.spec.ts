@@ -2,6 +2,13 @@ import { expect, test } from '@playwright/test';
 import { telemetry, telemetryFixture } from './telemetry-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce' });
+test('ship summary distinguishes both caution/warning variants, off and unknown', async ({ page }) => {
+  const value = telemetry();
+  value.vehicle.annunciators = [1, 2, 3, 4, 5, 6, 99, 1, 1, 1];
+  await telemetryFixture(page, value);
+  await page.goto('/#telemetria');
+  await expect(page.getByRole('status', { name: 'Ship status' })).toHaveText('Warning · COOL, QDRVCaution · THR, SHLDUnknown · RADR');
+});
 
 test('ship warning priority is explicit before flight instruments without losing normal systems', async ({ page }, info) => {
   await telemetryFixture(page);

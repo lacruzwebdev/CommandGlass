@@ -132,6 +132,10 @@ export function Mapa() {
 
   return (
     <div className="stack mapa-view">
+      {failed && <div className="map-refresh-error">
+        <span role="alert">{t('No se pudo actualizar el mapa. Se muestran los últimos datos recibidos.', 'Could not refresh map. Showing the last received data.')}</span>
+        <button className="chip" onClick={() => setRetry(r => r + 1)}>{t('Reintentar', 'Retry')}</button>
+      </div>}
       <div className="toolbar">
         {data.systems.map((s) => {
           const v = data.places.filter((p) => p.system === s.name).reduce((a, p) => a + p.visits, 0);

@@ -2,6 +2,44 @@ import { expect, test } from '@playwright/test';
 import { tradeFixture } from './trade-review-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce' });
+test('initial market failure has readable loading, error and retry', async ({ page }, info) => {
+  await tradeFixture(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const fail = async (route: import('@playwright/test').Route) => {
+    await pending;
+    await route.fulfill({ status: 503, json: {} });
+  };
+  await page.route('**/api/trade?*', fail);
+  await page.goto('/#comercio');
+  await expect(page.getByText('Loading market…')).toHaveCSS('font-size', '20px');
+  release();
+  await expect(page.getByRole('alert')).toContainText('Could not load market.');
+  await expect(page.getByRole('alert')).toHaveCSS('font-size', '20px');
+  await page.screenshot({ path: info.outputPath('market-error.png') });
+  await page.unroute('**/api/trade?*', fail);
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true })).toBeVisible();
+});
+test('initial economy failure has readable loading, error and retry', async ({ page }, info) => {
+  await tradeFixture(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/economy', async route => {
+    await pending;
+    await route.fulfill({ status: 503, json: {} });
+  });
+  await page.goto('/#comercio');
+  await expect(page.getByText('Loading trade…')).toHaveCSS('font-size', '20px');
+  release();
+  await expect(page.getByRole('alert')).toContainText('Could not load trade.');
+  await expect(page.getByRole('alert')).toHaveCSS('font-size', '20px');
+  await page.screenshot({ path: info.outputPath('economy-error.png') });
+  await page.unroute('**/api/economy');
+  await tradeFixture(page);
+  await page.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Wallet', exact: true })).toBeVisible();
+});
 
 test('commodity selection stays visible beside readable market lists', async ({ page }, info) => {
   await tradeFixture(page);

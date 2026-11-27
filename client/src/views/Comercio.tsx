@@ -23,12 +23,14 @@ export function Comercio() {
   const { t, lang } = useLang();
   const { liveEvents } = useLive();
   const [data, setData] = useState<EconomyResponse | null>(null);
+  const [failed, setFailed] = useState(false);
   const [amount, setAmount] = useState('');
   const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'failed' | 'saved'>('idle');
 
   const [refinery, setRefinery] = useState<{ ts: string; station: string; orders: number }[]>([]);
   const load = () => {
-    getJson<EconomyResponse>('/api/economy').then(setData).catch(() => setData(null));
+    setFailed(false);
+    getJson<EconomyResponse>('/api/economy').then(setData).catch(() => setFailed(true));
     getJson<{ refinery: { ts: string; station: string; orders: number }[] }>('/api/combat').then((c) => setRefinery(c.refinery)).catch(() => {});
   };
   const lastEconomy = liveEvents.find((e) => e.category === 'economy')?.id ?? 0;
@@ -54,12 +56,17 @@ export function Comercio() {
     }
   };
 
-  if (!data) return <div className="panel"><div className="empty">{t('Cargando comercio…', 'Loading trade…')}</div></div>;
+  const failure = <div className="panel">
+    <div className="empty" role="alert">{t('No se pudo cargar el comercio.', 'Could not load trade.')}</div>
+    <button className="chip" onClick={load}>{t('Reintentar', 'Retry')}</button>
+  </div>;
+  if (!data) return <div className="trade-view">{failed ? failure : <div className="panel"><div className="empty" role="status">{t('Cargando comercio…', 'Loading trade…')}</div></div>}</div>;
   const w = data.wallet;
   const maxKind = Math.max(1, ...data.byKind.map((k) => k.spent));
 
   return (
     <div className="stack trade-view">
+      {failed && failure}
       <Mercado />
       <div className="grid g2">
         <section className="panel" aria-label={t('Cartera', 'Wallet')}>

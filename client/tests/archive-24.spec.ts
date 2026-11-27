@@ -83,6 +83,35 @@ test('selected summary and annual review explain unavailable data and can retry'
   await detail.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(detail.getByText('Recovery last — retrieve the stranded research expedition', { exact: true })).toBeInViewport();
   await expect(page.getByRole('region', { name: 'Recent sessions', exact: true })).toBeInViewport({ ratio: 1 });
+  await page.unroute('**/api/wrapped?**');
+  await archiveFixture(page);
+  await annual.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Your 2026 in Star Citizen', exact: true })).toBeVisible();
+});
+
+test('late session responses cannot replace a newer selection', async ({ page }) => {
+  await archiveFixture(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/sessions/1/summary', async route => {
+    await pending;
+    await route.fulfill({ json: summary('1') });
+  });
+  await page.goto('/#archivo');
+  const detail = page.getByRole('region', { name: 'Session summary', exact: true });
+  await expect(detail.getByRole('button', { name: 'Copy summary' })).toBeVisible();
+  await page.getByRole('button', { name: /Expedition 1 —/ }).click();
+  await expect(detail.getByRole('status')).toHaveText('Loading session summary…');
+  await expect(detail.getByText('Recovery last — retrieve the stranded research expedition', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: /Expedition 2 —/ }).click();
+  await expect(detail.getByText('Recovery 2 — retrieve the stranded research expedition', { exact: true })).toBeVisible();
+  const response = page.waitForResponse('**/api/sessions/1/summary');
+  release();
+  await response;
+  // A subsequent user action confirms the committed summary remains the selected one.
+  await detail.getByRole('button', { name: 'Copy summary' }).click();
+  await expect(detail.getByText('Recovery 2 — retrieve the stranded research expedition', { exact: true })).toBeVisible();
+  await expect(detail.getByText('Recovery 1 — retrieve the stranded research expedition', { exact: true })).toHaveCount(0);
 });
 
 for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 960 }]) {

@@ -1,5 +1,7 @@
 .map-jumps { display: none; }
+.map-refresh-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; }
 @media (min-width: 1600px) and (max-height: 900px) {
+  .map-refresh-error { font-size: 20px; }
   .mapa-view { height: 100%; min-height: 0; display: flex; flex-direction: column; }
   .mapa-view > .toolbar { flex: none; flex-wrap: wrap; }
   .mapa-view .map-layout {

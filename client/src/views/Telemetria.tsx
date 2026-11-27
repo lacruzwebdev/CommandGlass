@@ -508,8 +508,8 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
 /** Priorities come from the game's annunciators, never inferred flight limits. */
 function ShipStatus({ t, annunciators }: { t: T; annunciators: number[] }) {
   const groups = [
-    { tone: 'major', label: t('Alerta', 'Warning'), codes: ANN.filter((_, i) => [5, 6].includes(annunciators[i] ?? 0)) },
-    { tone: 'minor', label: t('Aviso', 'Caution'), codes: ANN.filter((_, i) => [3, 4].includes(annunciators[i] ?? 0)) },
+    { tone: 'major', label: t('Alerta', 'Warning'), codes: ANN.filter((_, i) => ANN_STATE[annunciators[i] ?? 0]?.tone === 'major') },
+    { tone: 'minor', label: t('Aviso', 'Caution'), codes: ANN.filter((_, i) => ANN_STATE[annunciators[i] ?? 0]?.tone === 'minor') },
     { tone: 'unknown', label: t('Desconocido', 'Unknown'), codes: ANN.filter((_, i) => !ANN_STATE[annunciators[i] ?? 0]) },
   ].filter(group => group.codes.length);
   return (
