@@ -55,6 +55,7 @@ export function Mapa() {
   const [system, setSystem] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const [sel, setSel] = useState<Selection>(null);
+  const [sidebar, setSidebar] = useState<'details' | 'route' | 'jumps'>('details');
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
 
@@ -117,8 +118,17 @@ export function Mapa() {
     setFocusId(null);
     setSel(null);
   };
+  const selectPlace = (selection: Selection) => {
+    setSel(selection);
+    setSidebar('details');
+  };
+  const focusPlace = (id: string) => {
+    setFocusId(id);
+    selectPlace(null);
+  };
   const goHere = () => {
     if (!cur?.system) return;
+    setSidebar('details');
     setSystem(cur.system);
     const b = cur.at ? data.systems.find((s) => s.name === cur.system)?.bodies.find((x) => x.id === cur.at) : undefined;
     const parent = b?.parent ? data.systems.find((s) => s.name === cur.system)?.bodies.find((x) => x.id === b.parent) : undefined;
@@ -180,8 +190,8 @@ export function Mapa() {
               hereId={here?.at ?? null}
               hereBelt={here?.belt ?? null}
               routeIds={routeIds}
-              onSelect={setSel}
-              onFocus={(id) => (setFocusId(id), setSel(null))}
+              onSelect={selectPlace}
+              onFocus={focusPlace}
             />
           ) : (
             <div className="empty">
@@ -204,8 +214,19 @@ export function Mapa() {
           </div>
         </section>
 
-        <div className="stack map-sidebar" role="region" tabIndex={0} aria-label={t('Detalle y ruta', 'Detail and route')}>
-          <Details
+        <div className="map-sidebar">
+          <div className="map-sidebar-switcher" role="group" aria-label={t('Información del mapa', 'Map information')}>
+            <button className={`chip ${sidebar === 'details' ? 'on' : ''}`} aria-pressed={sidebar === 'details'} onClick={() => setSidebar('details')}>
+              <MapPin size={16} aria-hidden /> {t('Detalle', 'Details')}
+            </button>
+            <button className={`chip ${sidebar === 'route' ? 'on' : ''}`} aria-pressed={sidebar === 'route'} onClick={() => setSidebar('route')}>
+              <Route size={16} aria-hidden /> {t('Ruta', 'Route')}
+            </button>
+            <button className={`chip ${sidebar === 'jumps' ? 'on' : ''}`} aria-pressed={sidebar === 'jumps'} onClick={() => setSidebar('jumps')}>
+              <Navigation size={16} aria-hidden /> {t('Saltos', 'Jumps')}
+            </button>
+          </div>
+          {sidebar === 'details' && <Details
             data={data}
             sys={sys}
             byId={byId}
@@ -215,11 +236,11 @@ export function Mapa() {
             visits={visits}
             sysPlaces={sysPlaces}
             hereAt={here?.at ?? null}
-            onSelect={setSel}
-            onFocus={(id) => (setFocusId(id), setSel(null))}
-          />
+            onSelect={selectPlace}
+            onFocus={focusPlace}
+          />}
 
-          <section className="panel" tabIndex={0} aria-label={t('Ruta', 'Route')}>
+          {sidebar === 'route' && <section className="panel" tabIndex={0} aria-label={t('Ruta', 'Route')}>
             <div className="label"><Route size={14} aria-hidden /> {t('Tu última ruta', 'Your last route')}</div>
             {data.route.length === 0 ? (
               <div className="empty">{t('Sin viajes en la última sesión.', 'No travel in your last session.')}</div>
@@ -234,12 +255,12 @@ export function Mapa() {
                 ))}
               </ol>
             )}
-          </section>
+          </section>}
 
-          <section className="panel" tabIndex={0} aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
+          {sidebar === 'jumps' && <section className="panel" tabIndex={0} aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
             <div className="label"><Navigation size={14} aria-hidden /> {t('Saltos entre sistemas', 'Jumps between systems')}</div>
             <JumpGraph data={data} system={system} onPick={chooseSystem} />
-          </section>
+          </section>}
         </div>
       </div>
     </div>

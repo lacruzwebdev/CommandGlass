@@ -1,5 +1,11 @@
 .map-jumps { display: none; }
 .map-refresh-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; }
+.mapa-view .map-sidebar { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.mapa-view .map-sidebar-switcher { display: flex; flex: none; gap: 8px; }
+.mapa-view .map-sidebar-switcher .chip { flex: 1; justify-content: center; }
+.mapa-view .map-sidebar > .panel { overflow-wrap: anywhere; }
+.mapa-view .map-sidebar > .panel:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.mapa-view .route { max-height: none; overflow: visible; }
 @media (min-width: 1600px) and (max-height: 900px) {
   .map-refresh-error { font-size: 20px; }
   .mapa-view { height: 100%; min-height: 0; display: flex; flex-direction: column; }
@@ -14,10 +20,8 @@
   .mapa-view .sm-head { flex: none; margin: 0; }
   .mapa-view .sm-wrap { flex: 1; min-height: 120px; }
   .mapa-view .sm { --panoramic: 1; position: absolute; height: 100%; max-height: none; aspect-ratio: auto; }
-  .mapa-view .map-sidebar { min-height: 0; display: grid; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr) minmax(132px, .6fr); }
-  .mapa-view .map-sidebar > .panel { min-height: 0; overflow: auto; overflow-wrap: anywhere; }
-  .mapa-view .map-sidebar > .panel:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-  .mapa-view .route { max-height: none; overflow: visible; }
+  .mapa-view .map-sidebar { min-height: 0; }
+  .mapa-view .map-sidebar > .panel { flex: 1; min-height: 0; overflow: auto; }
   .mapa-view .route li { grid-template-columns: 54px minmax(0, 1fr); font-size: 20px; }
   .mapa-view .route li > :last-child { grid-column: 2; }
   .mapa-view .kv { font-size: 20px; align-items: start; flex-wrap: wrap; }
@@ -47,6 +51,4 @@
   .mapa-view .sm-wrap { min-height: 80px; }
   .mapa-view .sm-zoom { display: flex; }
   .mapa-view .map-notes { max-height: 40px; overflow: auto; flex: none; }
-  .mapa-view .map-sidebar { display: flex; flex-direction: column; overflow: auto; }
-  .mapa-view .map-sidebar > .panel { min-height: min(160px, 100%); flex: none; max-height: 100%; }
 }
