@@ -1,0 +1,113 @@
+## Problem Statement
+
+CommandGlass no aprovecha adecuadamente el formato panorámico táctil de la Corsair Xeneon Edge. Aunque el panel ocupa el ancho disponible, muchas pantallas apilan bloques verticalmente, estiran tarjetas sin aumentar la legibilidad y mantienen etiquetas pequeñas. El usuario necesita leer y operar el panel sentado, a distancia de brazo, sin acercarse ni inclinarse.
+
+La auditoría estática identifica rejillas genéricas, controles centrales de tamaño fijo en Mandos, laterales estrechos en Telemetría, un mapa cuadrado y numerosos documentos verticales. La navegación lateral requiere desplazamiento y algunos controles incumplen incluso el mínimo táctil documentado de 44 px.
+
+El objetivo es redistribuir la información existente para hacerla más legible, no reducirla ni esconder detalles tras pulsaciones adicionales como solución a la falta de espacio.
+
+## Solution
+
+Rediseñar las diez secciones actuales específicamente para el formato de la Edge, con composiciones adaptadas al contenido, mejor aprovechamiento horizontal y prioridad táctil.
+
+Usar inicialmente texto operativo de 20–24 px, texto secundario de 18 px y controles de al menos 48 px. Validar estas medidas con el viewport efectivo y la escala de Windows, y comprobar legibilidad en el dispositivo real antes de extender el diseño.
+
+Mantener visibles los diez accesos de navegación sin desplazamiento. Integrar los datos comunes del HUD en cada composición, mostrando cada dato una sola vez. Distribuir los bloques informativos horizontalmente y permitir desplazamiento dentro de listas de longitud variable sin que estas empujen otros bloques fuera de la pantalla.
+
+Validar primero Ahora, Telemetría y Mandos como muestra de resumen, información densa y control táctil. Aplicar después los criterios validados al resto de secciones, avisos y estados auxiliares.
+
+## User Stories
+
+1. Como usuario de la Edge, quiero leer la información sentado a distancia de brazo para no tener que acercarme a la pantalla.
+2. Como usuario, quiero conservar la información actual con letras mayores para mejorar la lectura sin perder contenido.
+3. Como usuario, quiero que cada sección aproveche el ancho según su contenido para evitar grandes huecos y apilamientos innecesarios.
+4. Como usuario táctil, quiero controles amplios y separados para pulsarlos con precisión.
+5. Como usuario táctil, quiero realizar las acciones habituales sin pasar el cursor para operar directamente con el dedo.
+6. Como usuario, quiero ver los diez accesos de navegación sin desplazar un menú para cambiar de sección rápidamente.
+7. Como usuario, quiero consultar ubicación, nave y sesión sin duplicaciones para aprovechar mejor la altura disponible.
+8. Como usuario, quiero desplazar listas largas sin mover los demás bloques para conservar el contexto.
+9. Como usuario de Ahora, quiero consultar ubicación, jurisdicción, nave, contratos, salud, sesión y eventos en una composición panorámica para obtener una visión general.
+10. Como usuario de Ahora, quiero que muchos contratos o heridas no creen grandes huecos en otros bloques para mantener una distribución útil.
+11. Como usuario de Telemetría, quiero que personaje, nave, energía y armas dispongan de ancho acorde con su información para leer nombres, etiquetas y valores.
+12. Como usuario de Telemetría, quiero ver claramente los datos tanto en nave como a pie para mantener la legibilidad en ambos contextos.
+13. Como usuario de Telemetría, quiero distinguir datos antiguos, espera y errores sin volver ilegible la información para interpretar su vigencia.
+14. Como usuario de Mandos, quiero controles centrales y laterales proporcionados al espacio para reconocer sus acciones con facilidad.
+15. Como usuario de Mandos, quiero etiquetas legibles en Nave, Combate, A pie, Minería, Chatarreo y Social para operar cualquiera de sus modos.
+16. Como usuario de Mandos, quiero usar el buscador, las emergencias y los avisos táctilmente para mantener la misma comodidad en las superficies auxiliares.
+17. Como usuario de Mandos, quiero que las acciones de mantener pulsado sigan funcionando correctamente para conservar su comportamiento actual.
+18. Como usuario de Bitácora, quiero filtros legibles y eventos bien distribuidos para consultar el registro sin recorrer filas desproporcionadamente anchas.
+19. Como usuario de Contactos, quiero una lista y una ficha con anchos útiles para leer filtros, nombres, notas y estadísticas.
+20. Como usuario de Contactos, quiero consultar las distintas partes de la ficha aprovechando el ancho para evitar una columna de detalle innecesariamente larga.
+21. Como usuario de Contratos, quiero ver contratos y sus objetivos con una distribución horizontal para identificar la siguiente acción sin que la información auxiliar la desplace.
+22. Como usuario de Contratos, quiero consultar estadísticas, facciones e historial sin que todos los briefings apilados empujen esos bloques fuera de la composición.
+23. Como usuario de Combate, quiero leer causas, nombres, estadísticas e incidentes con claridad para entender los resultados de la sesión.
+24. Como usuario de Comercio, quiero consultar mercado, rutas, mercancías y economía personal en bloques contiguos para aprovechar el formato panorámico.
+25. Como usuario de Comercio, quiero que seleccionar una mercancía muestre su detalle en una zona visible para reconocer inmediatamente el resultado de la pulsación.
+26. Como usuario del Mapa, quiero un mapa rectangular adaptado al espacio para aprovechar la anchura de la Edge.
+27. Como usuario del Mapa, quiero ver detalle y ruta en paneles contiguos para consultarlos sin desplazar todo el documento.
+28. Como usuario del Mapa, quiero conservar desplazamiento y pellizco táctiles para explorar con los gestos existentes.
+29. Como usuario de Archivo, quiero acceder a sesiones y resúmenes en una composición horizontal para evitar bajar al final y regresar al principio.
+30. Como usuario de Archivo, quiero conservar resumen visual, texto copiable, cifras y rankings para consultar la información existente con mayor comodidad.
+31. Como usuario, quiero estados de carga, vacío, espera y error legibles para saber qué ocurre en cualquier sección.
+32. Como usuario, quiero avisos legibles con cierres táctiles accesibles para atenderlos sin que bloqueen acciones esenciales.
+33. Como usuario, quiero conservar el idioma elegido y el tema de fabricante para mantener mis preferencias visuales.
+34. Como usuario, quiero que se compruebe el viewport efectivo de mi pantalla para que las medidas no se basen únicamente en su resolución física.
+35. Como usuario, quiero validar primero tres pantallas representativas en la Edge para confirmar la comodidad antes de extender el rediseño.
+
+## Implementation Decisions
+
+- Alcance funcional: Ahora, Mandos, Bitácora, Contactos, Telemetría, Contratos, Combate, Comercio, Mapa y Archivo. Incluir los seis modos de Mandos, avisos globales, overlays y estados auxiliares.
+- Modificar la composición general del panel, su navegación, la presentación de datos comunes, las vistas y los componentes visuales compartidos. Preferir los límites existentes de componentes y evitar cambios de dominio o transporte que no sean necesarios.
+- Definir reglas visuales comunes de tipografía y superficie táctil; permitir composiciones específicas por sección en lugar de imponer una rejilla universal.
+- Medidas iniciales acordadas: texto operativo de 20–24 px, secundario de 18 px y controles de al menos 48 px, con separación suficiente. Ajustar tras validación física, sin tratar los tamaños CSS como garantía de legibilidad.
+- No usar reducción global mediante zoom para hacer caber una composición que vuelve pequeñas sus etiquetas. Resolver el espacio mediante distribución y dimensionado.
+- Mantener toda la información actual. La redistribución no debe convertir contenido visible en detalles ocultos por defecto para ganar espacio.
+- Los diez accesos de navegación deben estar visibles sin desplazamiento. Resolver también su integración en Mandos, que actualmente utiliza un marco inmersivo distinto.
+- Integrar ubicación, nave, sesión y otros datos comunes en cada composición sin repetición dentro de la misma pantalla. La forma exacta del antiguo HUD puede cambiar.
+- Separar bloques de información de listas de registros: los bloques deben aprovechar el espacio simultáneamente; los registros que crecen pueden desplazarse dentro de su área.
+- En Telemetría, repartir el ancho según la densidad de información, ampliando los laterales actualmente estrechos y manteniendo legibles nombres de armas, etiquetas y estados.
+- En Mandos, redimensionar los controles centrales y laterales y sus etiquetas. Preservar modos, envío de acciones, confirmaciones y semántica de mantener pulsado, incluida la liberación al cancelar o cambiar de contexto.
+- En las pantallas de consulta, aprovechar paneles contiguos y listas con detalle donde corresponda. Seleccionar un elemento debe producir un resultado visible, especialmente en Comercio y Archivo.
+- Adaptar el área de dibujo del Mapa a un rectángulo útil, con detalle y ruta contiguos y conservación de los gestos existentes.
+- Revisar cierres, selectores, migas y enlaces accionables además de los botones principales.
+- Conservar idioma, tema de fabricante y colores semánticos. El tema de fabricante sigue siendo una elección independiente de la nave consultada.
+- Resolución física objetivo: 2560×720. Medir primero el viewport efectivo de Electron y la escala de Windows; no asumir equivalencia entre píxeles físicos y CSS.
+- Secuencia acordada: comprobar entorno y escala; implementar y validar Ahora, Telemetría y Mandos; extender los criterios al resto. La primera muestra es una etapa del mismo alcance, no la entrega final.
+- Actualizar la documentación visual para reflejar las decisiones implementadas.
+- No se prevén cambios de esquema, contratos API ni nuevas fuentes de datos.
+
+## Testing Decisions
+
+- Enfoque confirmado por el usuario: una única superficie principal de pruebas de comportamiento, la interfaz completa mediante Playwright.
+- Aprovechar las pruebas de navegador existentes para temas, navegación, persistencia, foco y sustitución de respuestas de API. Incorporar datos deterministas y representativos mediante esos mecanismos antes de crear nuevas interfaces de prueba.
+- Una buena prueba verifica lo que el usuario ve y puede hacer: acceder a secciones, leer contenido sin recortes, pulsar controles, ver resultados de selecciones y desplazar una lista sin perder los otros bloques. Evitar pruebas de nombres de clases, estructura interna o fórmulas de rejilla.
+- Cubrir las diez secciones y los seis modos de Mandos. Incluir carga, vacío, error, espera, datos antiguos y superposiciones relevantes.
+- Validar navegación completa sin desplazamiento, tamaños táctiles, texto operativo y secundario, ausencia de solapamientos y recortes, y desplazamiento independiente de listas largas.
+- Usar casos con nombres largos, múltiples contratos, armas, contactos, eventos y sesiones para detectar problemas que no aparecen con pantallas vacías.
+- Verificar que seleccionar una mercancía o una sesión deja su resultado visible y que los controles del Mapa siguen respondiendo a las interacciones previstas.
+- Probar el viewport 2560×720 y los tamaños CSS derivados de las escalas Windows que se validen. Como casos de estrés, considerar aproximadamente 2048×576 a 125% y 1707×480 a 150%; no presentarlos como una matriz de soporte ya acordada.
+- Ejecutar las pruebas con interacción táctil emulada donde sea aplicable. Las capturas y comprobaciones geométricas complementan las aserciones funcionales, pero no sustituyen la lectura real.
+- Mantener comprobaciones de idioma y tema de fabricante durante la navegación y en Mandos.
+- Complementar Playwright con validación manual en la Edge: legibilidad a distancia de brazo, precisión táctil, escala real, foco temporal al escribir y mantenimiento/liberación de acciones. Esta validación de hardware no requiere una nueva interfaz de prueba en producción.
+- Validar primero Ahora, Telemetría y Mandos. Registrar viewport, escala y resultados de la muestra antes de extender los criterios.
+- No probar envíos de acciones peligrosas contra una partida real; usar las fronteras existentes de datos y acciones para las comprobaciones automatizadas.
+
+## Out of Scope
+
+- Rediseñar la ventana de administración de escritorio, la configuración inicial o la bandeja para el formato Edge.
+- Reactivar Hangar como sección navegable.
+- Añadir funciones de juego, fuentes de datos o más información para rellenar espacio.
+- Ocultar información existente o añadir pulsaciones para consultar detalles como estrategia de compactación.
+- Cambiar la semántica de las acciones de Mandos o sus confirmaciones.
+- Corregir problemas funcionales ajenos al rediseño, como ampliar el número de sesiones históricas disponibles.
+- Fijar una nueva matriz universal de soporte de monitores o escalas Windows sin validación.
+- Implementar un teclado virtual propio.
+
+## Further Notes
+
+- El usuario confirmó todas las decisiones de diseño y el enfoque de pruebas. Esta especificación sintetiza ese acuerdo; no representa una implementación terminada.
+- La auditoría fue estática. Las medidas y problemas geométricos inferidos del código necesitan verificación en un render actual.
+- Las capturas existentes pueden corresponder a versiones anteriores y no deben utilizarse como referencia fiable del estado presente.
+- No se encontraron ADRs aplicables durante la exploración. El glosario existente define fabricante y tema de fabricante; este trabajo no cambia esos conceptos.
+- La escala Windows real y la comprobación física de legibilidad siguen pendientes de medición. Son pasos de validación de la implementación, no razones para sustituir el objetivo de conservar la información.
+- Criterio de cierre: las diez secciones y sus superficies auxiliares cumplen el diseño acordado, se han completado las pruebas pertinentes y se ha registrado la validación física disponible, identificando explícitamente cualquier comprobación de hardware aún pendiente.
