@@ -52,27 +52,25 @@ body {
 .desk-update .spin { animation: desk-spin 1s linear infinite; }
 @keyframes desk-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .desk-update .spin { animation: none; } }
-.desk-mbtc { flex: none; width: clamp(48px, 5.6vh, 64px); height: auto; opacity: 0.85; }
 
 .desk-alert { display: flex; align-items: center; gap: 10px; }
 
-/* ---------- rejilla: pantallas a la izquierda, juego y telemetría en el centro, ajustes a la derecha */
+/* ---------- rejilla: pantallas y ajustes a la izquierda, juego y telemetría a la derecha */
 .desk-main {
   flex: 1;
   min-height: 0;
   display: grid;
   gap: var(--gapd);
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
-    'displays game side'
-    'displays tele side';
+    'displays game'
+    'settings tele';
 }
 .desk-displays { grid-area: displays; }
 .desk-game { grid-area: game; }
 .desk-tele { grid-area: tele; }
-.desk-side { grid-area: side; min-height: 0; display: flex; flex-direction: column; gap: var(--gapd); }
-.desk-side > .desk-coffee { margin-top: auto; }
+.desk-settings { grid-area: settings; align-self: start; }
 
 .desk .panel { margin: 0; min-width: 0; padding: clamp(14px, 2vh, 24px) var(--px); }
 .desk .panel > .label {
@@ -170,11 +168,8 @@ body {
 .desk-big { min-height: clamp(46px, 5.4vh, 56px); padding: 0 22px; font-size: clamp(14px, 1.55vh, 16px); }
 .desk-warn { color: var(--amber); }
 
-/* ---------- ajustes, informe y café */
-.desk-side .kv:first-of-type { border-top: 0; padding-top: 0; }
-.desk-report { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 12px; }
-.desk-report .desk-check { margin: 0; }
-.desk-coffee-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+/* ---------- ajustes */
+.desk-settings .kv:first-of-type { border-top: 0; padding-top: 0; }
 a.chip { text-decoration: none; }
 
 .desk-ok { display: inline-flex; align-items: center; gap: 8px; color: var(--green); font-weight: 600; }
@@ -229,10 +224,6 @@ a.chip { text-decoration: none; }
 .setup-form { margin-top: 12px; display: grid; gap: 6px; }
 code { color: var(--accent); }
 
-/* ---------- informe de diagnóstico */
-.desk-check { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; font-size: var(--fs, 14px); line-height: 1.4; color: var(--muted); cursor: pointer; }
-.desk-check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
-
 /* ---------- si se encoge la ventana (la resolución mínima es 1080p): se esconde lo accesorio de la telemetría */
 /* Con un resultado del botón (que puede ser largo: bandeja, administrador…) se quitan los ejemplos de qué se ve. */
 .desk-tele.has-result .desk-tele-what { display: none; }
@@ -240,6 +231,5 @@ code { color: var(--accent); }
 @media (max-height: 960px) {
   .desk-tele-what, .desk-tele .desk-howto, .desk-tele .desk-small { display: none; }
   .desk-tele.has-result > p.sub { display: none; }
-  .desk-coffee > .sub { display: none; }
   .desk-screens > .sub { display: none; }
 }

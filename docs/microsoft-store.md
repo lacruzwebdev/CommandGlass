@@ -52,7 +52,6 @@ El resultado es `release\commandglass_v.<versión>.appx`.
    - **Avisos de CIG**: usa los textos de su [Fankit and Fandom FAQ](https://support.robertsspaceindustries.com/hc/en-us/articles/360006895793-Star-Citizen-Fankit-and-Fandom-FAQ), tal cual y en inglés. Son los mismos que salen en la app y en la web:
      > This is an unofficial Star Citizen fan project, not affiliated with the Cloud Imperium group of companies. Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.
 
-     El logo «Made by the Community» va en la ventana de Windows (arriba a la derecha) y en la web; el original está en esa misma FAQ.
    - En **Notas para la certificación**, indica que tienes un acuerdo con CIG para usar sus marcas y su estética. Ten a mano una copia o una carta de CIG: la Store puede pedir pruebas de que tienes derecho a usar propiedad intelectual de terceros.
    - **Directiva de privacidad**: la Store pide una URL si la app maneja datos personales; CommandGlass guarda nombres de jugadores del registro, solo en local. Puedes publicar el texto de abajo en una página pública, por ejemplo un gist o GitHub Pages; el repositorio es privado.
 7. **Enviar a certificación**. Suele tardar entre unas horas y tres días laborables.

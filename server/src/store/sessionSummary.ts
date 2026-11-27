@@ -100,7 +100,7 @@ export function buildSessionSummary(store: Store, sessionId: number, community: 
   };
 }
 
-/** Texto para pegar en Discord, en el idioma de la interfaz. */
+/** Texto del resumen para copiar, en el idioma de la interfaz. */
 export function summaryText(s: SessionSummary): string {
   const h = Math.floor(s.minutes / 60);
   const dur = h ? `${h} h ${s.minutes % 60} min` : `${s.minutes} min`;

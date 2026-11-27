@@ -11,12 +11,14 @@ Lo que se vaya haciendo se apunta en la versión «en desarrollo» de arriba.
 
 ## En desarrollo
 
+- Interfaz simplificada: retirados los paneles de comunidad y soporte por correo, la insignia comunitaria y los avisos externos de versiones. Se conservan los avisos legales, el ZIP de diagnóstico y «Copiar resumen».
 - Uso exclusivo desde el mismo PC: paneles en monitores secundarios y Corsair Xeneon Edge con controles táctiles.
 - Selector de pantallas como entrada principal; eliminados el emparejamiento, los códigos QR y la instalación móvil.
 - Servidor limitado a loopback, con validación de Host y Origin. Sin apertura de puertos en el firewall; se retira la regla de instalaciones anteriores.
 
 ### English
 
+- Simplified interface: removed community and email support panels, the community badge and external release announcements. Legal notices, diagnostic ZIP generation and “Copy summary” remain available.
 - Local-PC use only: dashboards on secondary monitors and Corsair Xeneon Edge touchscreens.
 - Display selection is the main entry point; pairing, QR codes and mobile installation have been removed.
 - Loopback-only server with Host and Origin validation. No inbound firewall rules; the previous installation's rule is removed.
@@ -40,26 +42,22 @@ Las entradas siguientes describen versiones históricas del proyecto original.
 ## 0.1.7-beta — 2026-11-23
 
 - Con el juego en español (u otro idioma), CommandGlass no veía cuándo subías a una nave y te marcaba siempre **a pie**: el aviso «Te has unido al canal 'Nave : Dueño'» lleva un texto dentro de otro y solo se traducía el de fuera. Ahora se entiende (con los packs de zalaca y de 0zzyt0), igual que quién sube y baja de tu nave, y al abrir la app se repasa el historial para que también cuenten las naves de antes.
-- **Abrir el Discord** abre la invitación en la app de Discord si la tienes instalada, en vez de en el navegador.
 - Arriba en la ventana del PC se ve si estás **al día**, con un botón **Buscar ahora** para comprobar si hay versión nueva sin esperar.
 
 **English**
 
 - With the game in Spanish (or another language), CommandGlass didn't notice when you boarded a ship and always showed you **on foot**: the "You have joined channel 'Ship : Owner'" notification has one text inside another, and only the outer one was translated. It's understood now (with both the zalaca and 0zzyt0 packs), as is who boards and leaves your ship, and when you open the app your history is reprocessed so earlier ships count too.
-- **Open Discord** opens the invite in the Discord app if you have it installed, instead of in the browser.
 - The top of the PC window shows whether you're **up to date**, with a **Check now** button to look for a new version without waiting.
 
 ## 0.1.6-beta — 2026-11-23
 
 - **El token de UEX se pide una sola vez**: ahora es uno para toda la app. Antes se guardaba con el historial de cada versión del juego, y al cambiar a PTU (o volver a LIVE) había que ponerlo otra vez.
 - Instrucciones de UEX más claras, con enlace directo: el token es el **Bearer Token** de uexcorp.space/api/apps. No hace falta crear ninguna aplicación y no cambia.
-- **Discord de la comunidad**: en la ventana del PC, **Abrir el Discord** te lleva al chat y al foro de CommandGlass para contarnos ideas, fallos y dudas. Cada versión nueva se anuncia allí.
 
 **English**
 
 - **The UEX token is asked only once**: it's now one for the whole app. It used to be stored with each game version's history, so switching to PTU (or back to LIVE) meant entering it again.
 - Clearer UEX instructions with a direct link: the token is the **Bearer Token** at uexcorp.space/api/apps. You don't need to create an app, and it never changes.
-- **Community Discord**: in the PC window, **Open Discord** takes you to the CommandGlass chat and forum to share ideas, bugs and questions. Every new version is announced there.
 
 ## 0.1.5-beta — 2026-11-23
 
@@ -70,7 +68,7 @@ Las entradas siguientes describen versiones históricas del proyecto original.
 - Cambia solo entre Nave y A pie según lo que haces en el juego (botón **Auto**), y cada tablet recuerda su modo: puedes tener uno con Combate y otro con Nave.
 - Avisa de las funciones que no tienen tecla de teclado en tu perfil del juego (por ejemplo, el láser de minería va con el ratón) y las lista en **Buscar › Sin tecla en Mandos** para que las asignes.
 - Nueva pestaña **Telemetría** (experimental), en el sitio de Hangar: si abres el RSI Launcher con la telemetría del juego activada, ves en directo tu salud, oxígeno, hambre, sed, pulso, entorno y saldo, y en la nave las luces de aviso, velocidad, rumbo, hidrógeno, boost, energía de cada sistema, armas y contramedidas. Solo lee datos: no actúa en el juego. Para activarla, la ventana del PC tiene el botón **Abrir Star Citizen con telemetría**, que abre el RSI Launcher con ella encendida (en la versión de la Microsoft Store se hace a mano; la pestaña explica cómo).
-- Ventana del PC rediseñada para 1080p o más: se abre a 1920×1080 (maximizada en una pantalla de 1080p) y se ve entera sin scroll. A la izquierda el tablet (QR grande, pasos y tablets conectados); en el centro el juego y la telemetría; a la derecha ajustes, informe de diagnóstico y café.
+- Ventana del PC rediseñada para 1080p o más: se abre a 1920×1080 (maximizada en una pantalla de 1080p) y se ve entera sin scroll. A la izquierda el tablet (QR grande, pasos y tablets conectados); en el centro el juego y la telemetría; a la derecha ajustes e informe de diagnóstico.
 - Con la app en inglés ya no queda nada en español: las naves de la IA salían como «(IA criminal)» en Combate y en la bitácora, y el instalador solo estaba en español. Ahora el instalador sale en el idioma de Windows (inglés o español).
 
 **English**
@@ -81,7 +79,7 @@ Las entradas siguientes describen versiones históricas del proyecto original.
 - It switches between Ship and On foot by itself depending on what you're doing in the game (**Auto** button), and each tablet remembers its mode: you can have one on Combat and another on Ship.
 - It flags the functions that have no keyboard key in your game profile (for example, the mining laser is on the mouse) and lists them under **Search › Unbound in Controls** so you can bind them.
 - New **Telemetry** tab (experimental), where Hangar used to be: if you open the RSI Launcher with the game's telemetry turned on, you see your health, oxygen, hunger, thirst, heart rate, environment and balance live, and in a ship the warning lights, speed, heading, hydrogen, boost, power to each system, weapons and countermeasures. It only reads data: it never acts in the game. To turn it on, the PC window has an **Open Star Citizen with telemetry** button that opens the RSI Launcher with it on (in the Microsoft Store version it's done by hand; the tab explains how).
-- PC window redesigned for 1080p and up: it opens at 1920×1080 (maximized on a 1080p screen) and shows everything without scrolling. The tablet on the left (big QR code, steps and connected tablets); the game and telemetry in the middle; settings, diagnostic report and coffee on the right.
+- PC window redesigned for 1080p and up: it opens at 1920×1080 (maximized on a 1080p screen) and shows everything without scrolling. The tablet on the left (big QR code, steps and connected tablets); the game and telemetry in the middle; settings and diagnostic report on the right.
 - With the app in English, nothing is left in Spanish: AI ships showed up as "(IA criminal)" in Combat and the logbook, and the installer was only in Spanish. The installer now follows your Windows language (English or Spanish).
 
 ## 0.1.4-beta — 2026-11-22
@@ -118,13 +116,11 @@ Las entradas siguientes describen versiones históricas del proyecto original.
 
 ## 0.1.1-beta — 2026-11-19
 
-- Ventana de Windows: logo «Made by the Community» y avisos de CIG.
-- Botón para invitarnos a un café por PayPal (solo en la ventana del PC).
+- Ventana de Windows: avisos de CIG.
 
 **English**
 
-- Windows window: "Made by the Community" logo and CIG notices.
-- A button to buy us a coffee through PayPal (PC window only).
+- Windows window: CIG notices.
 
 ## 0.1.0-beta — 2026-11-19
 

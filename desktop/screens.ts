@@ -34,7 +34,7 @@ interface Options {
   preload: string;
   icon: string;
   log: (line: string) => void;
-  /** Enlaces externos: el de Discord se abre en su app (ver main.ts). */
+  /** Abre los enlaces externos en el navegador. */
   openExternal: (url: string) => void;
   /** La lista ha cambiado (para la ventana del PC y la bandeja). */
   changed: () => void;

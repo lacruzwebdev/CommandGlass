@@ -32,8 +32,8 @@ const unsignedEn = `**Unsigned installer.** The first time, Windows shows "Windo
 let footer;
 if (test) {
   // El aviso va al principio de cada idioma: la página de descargas separa las notas por «**English**».
-  const es = `**Versión de pruebas (${test}).** Es la ${version} antes de salir, para probar lo nuevo: puede tener fallos. Si algo va mal, crea el informe de diagnóstico en la ventana del PC y mándanoslo. Se instala encima de la versión normal, sin perder tu historial.`;
-  const en = `**Test build (${test}).** It's ${version} before release, to try out what's new: it may have bugs. If something goes wrong, create the diagnostic report in the PC window and send it to us. It installs over the regular version, keeping your history.`;
+  const es = `**Versión de pruebas (${test}).** Es la ${version} antes de salir, para probar lo nuevo: puede tener fallos. Se instala encima de la versión normal, sin perder tu historial.`;
+  const en = `**Test build (${test}).** It's ${version} before release, to try out what's new: it may have bugs. It installs over the regular version, keeping your history.`;
   const [bodyEs, bodyEn] = body.split(/^\*\*English\*\*\s*$/m);
   body = `${es}\n\n${bodyEs.trim()}${bodyEn !== undefined ? `\n\n**English**\n\n${en}\n\n${bodyEn.trim()}` : ''}`;
   footer = `${unsigned} Esta versión no está en la Microsoft Store.\n\n${unsignedEn} This build is not on the Microsoft Store.`;
@@ -42,11 +42,6 @@ if (test) {
 
 ${unsignedEn} It is also on the [Microsoft Store](https://apps.microsoft.com/detail/9MX5DG0F5P0T), signed by Microsoft, once it passes certification.`;
 }
-
-// Comentarios: el Discord de la comunidad (la web redirige a la invitación que da el rol de CommandGlass).
-footer += `
-
-¿Ideas, fallos o dudas? Cuéntanoslo en el [Discord de la comunidad](https://robertogeek.com/CommandGlass/discord). · Ideas, bugs or questions? Tell us on the [community Discord](https://robertogeek.com/CommandGlass/discord).`;
 
 console.log(`<!-- fecha: ${date} -->
 ${body}

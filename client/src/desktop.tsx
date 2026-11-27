@@ -5,10 +5,9 @@ import '@fontsource/saira-semi-condensed/400.css';
 import '@fontsource/saira-semi-condensed/500.css';
 import './styles.css';
 import './desktop.css';
-import { Activity, CheckCircle2, Coffee, Download, ExternalLink, FileDown, FolderOpen, FolderSearch, KeyRound, LifeBuoy, MessagesSquare, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Activity, CheckCircle2, Download, ExternalLink, FolderOpen, FolderSearch, KeyRound, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import madeByCommunity from './assets/made-by-the-community.png';
 import { THEMES, persistTheme, readTheme, type ManufacturerTheme } from './theme.ts';
 import { hhmm } from './format.ts';
 import { LangProvider, LangSwitch, useLang } from './lang.tsx';
@@ -73,15 +72,8 @@ declare global {
 }
 
 const bridge = window.commandglass;
-/** Enlace de PayPal de robertogeek para que quien quiera le invite a un café. Vacío = no se muestra. */
-const DONATE_URL = 'https://paypal.me/robertogeek';
 /** Donde UEX enseña el token de cada usuario («Bearer Token»): no hay que crear ninguna aplicación. */
 const UEX_TOKEN_URL = 'https://uexcorp.space/api/apps';
-/**
- * Comentarios en el Discord de la comunidad. Pasa por la web para poder cambiar la invitación sin sacar versión:
- * robertogeek.com/CommandGlass/discord redirige a la invitación que da el rol de CommandGlass.
- */
-const DISCORD_URL = 'https://robertogeek.com/CommandGlass/discord';
 
 interface ScreenInfo {
   id: number;
@@ -290,7 +282,6 @@ function Desktop() {
           <UpdateNotice />
           <LangSwitch />
           <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => chooseTheme(event.target.value)}><option value="RSI">RSI</option><option value="Anvil">Anvil</option></select></label>
-          <MadeByCommunity />
         </div>
       </header>
 
@@ -366,67 +357,43 @@ function Desktop() {
 
         {info?.gameDirFound && <TelemetryLaunch />}
 
-        <div className="desk-side">
-          {bridge && (
-            <section className="panel" aria-label={t('Ajustes', 'Settings')}>
-              <div className="label"><Power size={16} aria-hidden /> {t('Ajustes', 'Settings')}</div>
-              <div className="kv">
-                <span>{t('Abrir al iniciar Windows', 'Open when Windows starts')}</span>
-                {storeLogin ? (
-                  <button className="chip" onClick={() => void bridge.setOpenAtLogin(true)}>
-                    <Power size={15} aria-hidden /> {t('Configurar', 'Set up')}
-                  </button>
-                ) : (
-                  <button
-                    className={`seg ${atLogin ? 'on' : ''}`}
-                    role="switch"
-                    aria-checked={atLogin ?? false}
-                    onClick={toggleLogin}
-                    disabled={atLogin === null}
-                  >
-                    {atLogin ? t('Activado', 'On') : t('Desactivado', 'Off')}
-                  </button>
-                )}
-              </div>
-              <div className="kv">
-                <span>{t('Tu historial y ajustes', 'Your history and settings')}</span>
-                <button className="chip" onClick={() => bridge.openDataDir()}>
-                  <FolderOpen size={15} aria-hidden /> {t('Abrir carpeta', 'Open folder')}
+        {bridge && (
+          <section className="panel desk-settings" aria-label={t('Ajustes', 'Settings')}>
+            <div className="label"><Power size={16} aria-hidden /> {t('Ajustes', 'Settings')}</div>
+            <div className="kv">
+              <span>{t('Abrir al iniciar Windows', 'Open when Windows starts')}</span>
+              {storeLogin ? (
+                <button className="chip" onClick={() => void bridge.setOpenAtLogin(true)}>
+                  <Power size={15} aria-hidden /> {t('Configurar', 'Set up')}
                 </button>
-              </div>
-            </section>
-          )}
-
-          <Diagnostics />
-
-          <section className="panel desk-coffee" aria-label={t('Comunidad', 'Community')}>
-            <div className="label"><MessagesSquare size={16} aria-hidden /> {t('Cuéntanos qué te parece', 'Tell us what you think')}</div>
-            <div className="sub">
-              {t(
-                'Ideas, fallos y dudas, en el Discord de la comunidad: con este enlace ves el chat y el foro de CommandGlass. Y si te ayuda en tus partidas, puedes invitar a robertogeek a un café.',
-                'Ideas, bugs and questions go on the community Discord: this link gives you the CommandGlass chat and forum. And if it helps your sessions, you can buy robertogeek a coffee.',
+              ) : (
+                <button
+                  className={`seg ${atLogin ? 'on' : ''}`}
+                  role="switch"
+                  aria-checked={atLogin ?? false}
+                  onClick={toggleLogin}
+                  disabled={atLogin === null}
+                >
+                  {atLogin ? t('Activado', 'On') : t('Desactivado', 'Off')}
+                </button>
               )}
             </div>
-            <div className="desk-coffee-actions">
-              <a className="chip" href={DISCORD_URL} target="_blank" rel="noreferrer">
-                <MessagesSquare size={15} aria-hidden /> {t('Abrir el Discord', 'Open Discord')} <ExternalLink size={13} aria-hidden />
-              </a>
-              {DONATE_URL && (
-                <a className="chip" href={DONATE_URL} target="_blank" rel="noreferrer">
-                  <Coffee size={15} aria-hidden /> {t('Invitar con PayPal', 'Tip with PayPal')} <ExternalLink size={13} aria-hidden />
-                </a>
-              )}
+            <div className="kv">
+              <span>{t('Tu historial y ajustes', 'Your history and settings')}</span>
+              <button className="chip" onClick={() => bridge.openDataDir()}>
+                <FolderOpen size={15} aria-hidden /> {t('Abrir carpeta', 'Open folder')}
+              </button>
             </div>
           </section>
-        </div>
+        )}
       </main>
 
-      <CommunityFooter>
+      <DesktopFooter>
         {t(
           'Cerrar esta ventana no apaga CommandGlass: sigue en la bandeja del sistema, junto al reloj. Para tenerlo a mano, clic derecho en su icono de la barra de tareas → Anclar a la barra de tareas.',
           "Closing this window doesn't shut down CommandGlass: it keeps running in the system tray, next to the clock. To keep it handy, right-click its taskbar icon → Pin to taskbar.",
         )}
-      </CommunityFooter>
+      </DesktopFooter>
     </div>
   );
 }
@@ -479,8 +446,8 @@ function TelemetryLaunch() {
         return t('No encuentro el RSI Launcher. Ábrelo a mano con el comando de la pestaña Telemetría.', "Can't find the RSI Launcher. Open it by hand with the command in the Telemetry tab.");
       default:
         return t(
-          `No se ha podido abrir el RSI Launcher${r.detail ? ` (${r.detail})` : ''}. Si sigue fallando, crea el informe de diagnóstico: guarda lo que ha pasado.`,
-          `Couldn't open the RSI Launcher${r.detail ? ` (${r.detail})` : ''}. If it keeps failing, create the diagnostic report: it records what happened.`,
+          `No se ha podido abrir el RSI Launcher${r.detail ? ` (${r.detail})` : ''}. Consulta el registro en la carpeta de datos.`,
+          `Couldn't open the RSI Launcher${r.detail ? ` (${r.detail})` : ''}. Check the log in the data folder.`,
         );
     }
   };
@@ -565,50 +532,6 @@ function TelemetryLaunch() {
 }
 
 /** Qué carpeta indicar cuando no se encuentra el juego. */
-const SUPPORT_MAIL = 'mail+commandglass@robertoromero.es';
-
-/** Informe de diagnóstico: se guarda como .zip y el usuario lo manda por correo. No se envía solo. */
-function Diagnostics() {
-  const { t } = useLang();
-  const [withGameLog, setWithGameLog] = useState(true);
-  const [created, setCreated] = useState(false);
-  const mail =
-    `mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent(t('CommandGlass: algo no funciona', "CommandGlass: something isn't working"))}` +
-    `&body=${encodeURIComponent(t('Qué falla y cuándo:\n\n\nAdjunto el informe de diagnóstico.', "What's wrong and when:\n\n\nThe diagnostic report is attached."))}`;
-  return (
-    <section className="panel" aria-label={t('Informe de diagnóstico', 'Diagnostic report')}>
-      <div className="label"><LifeBuoy size={16} aria-hidden /> {t('¿Algo no funciona?', "Something isn't working?")}</div>
-      <div className="sub">
-        {t(
-          'Crea un informe y mándalo por correo contando qué falla. No se envía solo y nunca lleva tu token de UEX. Si falla un panel, tenlo abierto al crearlo.',
-          "Create a report and email it, telling us what's wrong. Nothing is sent automatically and it never includes your UEX token. If a dashboard is failing, keep it open while you create it.",
-        )}
-      </div>
-      <div className="desk-report">
-        <label className="desk-check">
-          <input type="checkbox" checked={withGameLog} onChange={(e) => setWithGameLog(e.target.checked)} />
-          <span>
-            {t(
-              'Incluir el Game.log de la última partida (lleva tu nombre de jugador y el de otros con los que te has cruzado)',
-              "Include the Game.log from your last session (it has your player name and those of others you've come across)",
-            )}
-          </span>
-        </label>
-        <a className="chip" href={`/api/diagnostics?gamelog=${withGameLog ? 1 : 0}`} download onClick={() => setCreated(true)}>
-          <FileDown size={15} aria-hidden /> {t('Crear informe…', 'Create report…')}
-        </a>
-      </div>
-      {created && (
-        <div className="sub" role="status">
-          {t('Guarda el .zip y envíalo a ', 'Save the .zip and send it to ')}
-          <a href={mail}>{SUPPORT_MAIL}</a>
-          {t(' con el archivo adjunto.', ' with the file attached.')}
-        </div>
-      )}
-    </section>
-  );
-}
-
 function GameDirHint() {
   const { lang } = useLang();
   return lang === 'es' ? (
@@ -618,16 +541,11 @@ function GameDirHint() {
   );
 }
 
-/** Logo «Made by the Community» de CIG, en la esquina superior derecha para que siempre se vea. */
-function MadeByCommunity() {
-  return <img className="desk-mbtc" src={madeByCommunity} alt="Made by the Community" width={56} height={56} />;
-}
-
 /**
  * Pie con los avisos que pide CIG en su Fankit and Fandom FAQ
  * (support.robertsspaceindustries.com/hc/en-us/articles/360006895793). Los textos van tal cual los da CIG.
  */
-function CommunityFooter({ children }: { children?: ReactNode }) {
+function DesktopFooter({ children }: { children?: ReactNode }) {
   return (
     <footer className="desk-foot">
       <div className="desk-foot-text">
@@ -679,7 +597,6 @@ function Setup({ info, chooseDir, choosing, dirMsg, theme, onThemeChange }: { in
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
           <LangSwitch />
           <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}><option value="RSI">RSI</option><option value="Anvil">Anvil</option></select></label>
-          <MadeByCommunity />
         </div>
       </header>
 
@@ -779,7 +696,7 @@ function Setup({ info, chooseDir, choosing, dirMsg, theme, onThemeChange }: { in
         </section>
       </main>
 
-      <CommunityFooter />
+      <DesktopFooter />
     </div>
   );
 }

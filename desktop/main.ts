@@ -106,7 +106,7 @@ function boot() {
     preload: join(here, 'screen-preload.cjs'),
     icon: paths.icon,
     log: appendLog,
-    openExternal: (url) => void (url.startsWith(DISCORD_LINK) ? openDiscord(url) : shell.openExternal(url)),
+    openExternal: (url) => void shell.openExternal(url),
     changed: () => {
       win?.webContents.send('cg:screens', screens?.list() ?? []);
       refreshTray();
@@ -341,8 +341,7 @@ function showWindow() {
     win.on('closed', () => (win = null));
     // Solo la propia página local; cualquier enlace externo se abre en el navegador.
     win.webContents.setWindowOpenHandler(({ url }) => {
-      if (url.startsWith(DISCORD_LINK)) void openDiscord(url);
-      else if (/^(https?|mailto):/.test(url)) void shell.openExternal(url);
+      if (/^(https?|mailto):/.test(url)) void shell.openExternal(url);
       return { action: 'deny' };
     });
     win.webContents.on('will-navigate', (e, url) => {
@@ -557,34 +556,6 @@ function registerIpc() {
     if (!fromPcWindow(e) || typeof id !== 'number') return { ok: false };
     return screens?.toggle(id) ?? { ok: false };
   });
-}
-
-// ---------------------------------------------------------------- Discord de la comunidad
-
-/** Enlace de la ventana del PC: la web lleva a la invitación vigente (así se puede cambiar sin sacar versión). */
-const DISCORD_LINK = 'https://robertogeek.com/CommandGlass/discord';
-
-/**
- * Abre la invitación en la app de Discord si está instalada (discord://-/invite/<código>, que la app convierte en
- * su ruta /invite/<código>); si no, o si algo falla, en el navegador, como cualquier enlace.
- */
-async function openDiscord(url: string) {
-  try {
-    if (app.getApplicationNameForProtocol('discord://')) {
-      // El código de la invitación vigente lo da la web: en su página (<meta name="cg-discord-invite">) o, si
-      // algún día vuelve a ser una redirección, en la dirección a la que redirige (sin seguirla).
-      const res = await fetch(DISCORD_LINK, { redirect: 'manual', signal: AbortSignal.timeout(5000) });
-      const target = res.headers.get('location') ?? '';
-      const page = res.ok ? await res.text() : '';
-      const code =
-        /^https:\/\/(?:discord\.gg|(?:www\.)?discord(?:app)?\.com\/invite)\/([A-Za-z0-9-]+)\/?$/.exec(target)?.[1] ??
-        /<meta name="cg-discord-invite" content="([A-Za-z0-9-]+)">/.exec(page)?.[1];
-      if (code) return void (await shell.openExternal(`discord://-/invite/${code}`));
-    }
-  } catch {
-    /* sin red o sin respuesta de la web: al navegador */
-  }
-  await shell.openExternal(url);
 }
 
 // ---------------------------------------------------------------- actualizaciones

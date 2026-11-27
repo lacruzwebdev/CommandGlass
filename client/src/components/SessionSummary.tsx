@@ -4,7 +4,7 @@ import { day, n } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { getJson } from '../live.tsx';
 
-/** Resumen de una sesión (la última si no se indica), con texto listo para pegar en Discord. */
+/** Resumen de una sesión (la última si no se indica), con texto listo para copiar. */
 
 interface Summary {
   id: number;
@@ -76,7 +76,7 @@ export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
           {s.startedAt ? ` · ${day(s.startedAt)}` : ''}
         </div>
         <button className="chip" onClick={() => setCopied(copyText(d.text) ? 'ok' : 'error')}>
-          <Copy size={15} aria-hidden /> {copied === 'ok' ? t('Copiado', 'Copied') : t('Copiar para Discord', 'Copy for Discord')}
+          <Copy size={15} aria-hidden /> {copied === 'ok' ? t('Copiado', 'Copied') : t('Copiar resumen', 'Copy summary')}
         </button>
       </div>
       {copied === 'error' && (
