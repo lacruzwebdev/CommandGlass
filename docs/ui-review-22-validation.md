@@ -37,6 +37,9 @@
    corregidos mediante una fila de listas y márgenes correspondientes.
 5. `npm --prefix client run test:ui -- --workers=2`: **48/48 pasan**.
 6. `npm run typecheck` y `npm run build`: **pasan**.
+7. Tras integrar `integration/ui-review-18` (`b593da7`, incluye #21) en esta rama:
+   suite UI completa **54/54 pasan**, tipos y build pasan de nuevo. Evidencia
+   adicional en `post-merge/` y `post-merge-build.log` del directorio externo.
 
 Las dependencias del cliente se copiaron localmente: los junctions provocaban
 rechazo de fuentes por el allow-list de Vite. Se repitió la captura anterior con
