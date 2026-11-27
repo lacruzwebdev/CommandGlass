@@ -442,6 +442,7 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
           ))}
         </div>
       </div>
+      <ShipStatus t={t} annunciators={v.annunciators} />
       <div className="tl-ann-head">
         <h3 className="tl-sub flat">{t('Luces de aviso', 'Warning lights')}</h3>
         <div className="tl-legend" aria-hidden>
@@ -501,6 +502,25 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
         />
       </div>
     </section>
+  );
+}
+
+/** Priorities come from the game's annunciators, never inferred flight limits. */
+function ShipStatus({ t, annunciators }: { t: T; annunciators: number[] }) {
+  const groups = [
+    { tone: 'major', label: t('Alerta', 'Warning'), codes: ANN.filter((_, i) => [5, 6].includes(annunciators[i] ?? 0)) },
+    { tone: 'minor', label: t('Aviso', 'Caution'), codes: ANN.filter((_, i) => [3, 4].includes(annunciators[i] ?? 0)) },
+    { tone: 'unknown', label: t('Desconocido', 'Unknown'), codes: ANN.filter((_, i) => !ANN_STATE[annunciators[i] ?? 0]) },
+  ].filter(group => group.codes.length);
+  return (
+    <div className="tl-priority" role="status" aria-label={t('Estado de nave', 'Ship status')}>
+      {groups.length ? groups.map(group => (
+        <span key={group.tone} className={group.tone}>
+          <TriangleAlert size={20} aria-hidden />
+          {group.label} · {group.codes.map(a => a.code).join(', ')}
+        </span>
+      )) : <span>{t('Sin avisos reportados', 'No reported warnings')}</span>}
+    </div>
   );
 }
 
@@ -625,8 +645,11 @@ function FootBody({ t, actor: a }: { t: T; actor: Actor }) {
         <PanelHead icon={HeartPulse} title={t('Estado físico', 'Physical status')} extra={<span className="badge">{bi(t, LOCOMOTION[a.locomotion], String(a.locomotion))}</span>} />
         <div className="tl-tiles">
           {tiles.map((r) => (
-            <div key={r.k} className="tl-tile">
-              <span className="k">{r.k}</span>
+            <div key={r.k} className={`tl-tile ${r.warn ? 'tl-attention' : ''}`}>
+              <span className="k">
+                <span>{r.k}</span>
+                {r.warn && <span className="tl-caution"><TriangleAlert size={18} aria-hidden />{t('Aviso', 'Caution')}</span>}
+              </span>
               <span className={`v ${r.warn ? 'warn' : ''}`}>
                 {r.v}
                 <Unit>{r.u}</Unit>
