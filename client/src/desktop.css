@@ -5,8 +5,8 @@
 html, body { overflow: auto; }
 body {
   background:
-    radial-gradient(1400px 700px at 78% -12%, rgba(77, 176, 255, 0.1), transparent 62%),
-    radial-gradient(900px 600px at -8% 110%, rgba(77, 176, 255, 0.05), transparent 60%),
+    radial-gradient(1400px 700px at 78% -12%, rgba(var(--accent-rgb), 0.1), transparent 62%),
+    radial-gradient(900px 600px at -8% 110%, rgba(var(--accent-rgb), 0.05), transparent 60%),
     var(--bg);
 }
 #root { min-height: 100%; }
@@ -25,7 +25,7 @@ body {
 
 /* ---------- cabecera */
 .desk-head { display: flex; align-items: center; gap: clamp(12px, 1vw, 18px); }
-.desk-head .org-logo { width: clamp(48px, 5.6vh, 66px); }
+.desk-head .manufacturer-logo { width: clamp(48px, 5.6vh, 66px); filter: brightness(0) invert(1); }
 .desk-head h1 {
   margin: 0;
   font: 700 clamp(24px, 3.1vh, 36px)/1 var(--display);

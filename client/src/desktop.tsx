@@ -8,8 +8,8 @@ import './desktop.css';
 import { Activity, CheckCircle2, Coffee, Download, ExternalLink, FileDown, FolderOpen, FolderSearch, KeyRound, LifeBuoy, MessagesSquare, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import logo from './assets/space-cowboys.png';
 import madeByCommunity from './assets/made-by-the-community.png';
+import { THEMES, readTheme, type ManufacturerTheme } from './theme.ts';
 import { hhmm } from './format.ts';
 import { LangProvider, LangSwitch, useLang } from './lang.tsx';
 import { startClientLog } from './clientLog.ts';
@@ -230,6 +230,12 @@ function useDesktopInfo() {
 
 function Desktop() {
   const { t } = useLang();
+  const [theme, setTheme] = useState<ManufacturerTheme>(readTheme);
+  const chooseTheme = (value: string) => {
+    const next: ManufacturerTheme = value === 'Anvil' ? 'Anvil' : 'RSI';
+    setTheme(next);
+    try { localStorage.setItem('cg-theme', next); } catch { /* session preference still applies */ }
+  };
   const { info, error } = useDesktopInfo();
   const [atLogin, setAtLogin] = useState<boolean | null>(null);
   const [storeLogin, setStoreLogin] = useState(false);
@@ -271,13 +277,13 @@ function Desktop() {
   };
 
   if (info && !info.uexConfigured) {
-    return <Setup info={info} chooseDir={chooseDir} choosing={choosing} dirMsg={dirMsg} />;
+    return <Setup info={info} chooseDir={chooseDir} choosing={choosing} dirMsg={dirMsg} theme={theme} onThemeChange={chooseTheme} />;
   }
 
   return (
-    <div className="desk">
+    <div className="desk" data-theme={theme}>
       <header className="desk-head">
-        <img className="org-logo" src={logo} alt="Space Cowboys" width={64} height={54} />
+        <img className="manufacturer-logo" src={THEMES[theme].logo} alt={`${THEMES[theme].label} logo`} width={64} height={54} />
         <div>
           <h1>CommandGlass</h1>
           <p className="faint">{t('Tu mobiGlas para Star Citizen', 'Your mobiGlas for Star Citizen')}{info ? ` · ${info.version}` : ''}</p>
@@ -285,6 +291,7 @@ function Desktop() {
         <div className="desk-head-tools">
           <UpdateNotice />
           <LangSwitch />
+          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => chooseTheme(event.target.value)}><option value="RSI">RSI</option><option value="Anvil">Anvil</option></select></label>
           <MadeByCommunity />
         </div>
       </header>
@@ -640,7 +647,7 @@ function CommunityFooter({ children }: { children?: ReactNode }) {
  * Configuración inicial (obligatoria): carpeta de Star Citizen y token de UEX.
  * Una vez guardado el token se muestran los ajustes y el selector de pantallas.
  */
-function Setup({ info, chooseDir, choosing, dirMsg }: { info: DesktopInfo; chooseDir: () => void; choosing: boolean; dirMsg: string | null }) {
+function Setup({ info, chooseDir, choosing, dirMsg, theme, onThemeChange }: { info: DesktopInfo; chooseDir: () => void; choosing: boolean; dirMsg: string | null; theme: ManufacturerTheme; onThemeChange: (theme: string) => void }) {
   const { t } = useLang();
   const [token, setToken] = useState('');
   const [state, setState] = useState<{ k: 'idle' | 'saving' | 'saved' | 'error'; msg?: string }>({ k: 'idle' });
@@ -664,15 +671,16 @@ function Setup({ info, chooseDir, choosing, dirMsg }: { info: DesktopInfo; choos
   };
 
   return (
-    <div className="desk">
+    <div className="desk" data-theme={theme}>
       <header className="desk-head setup">
-        <img className="org-logo" src={logo} alt="Space Cowboys" width={56} height={48} />
+        <img className="manufacturer-logo" src={THEMES[theme].logo} alt={`${THEMES[theme].label} logo`} width={56} height={48} />
         <div>
           <h1>CommandGlass</h1>
           <p className="faint">{t('Configuración inicial', 'Initial setup')} · {info.version}</p>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
           <LangSwitch />
+          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}><option value="RSI">RSI</option><option value="Anvil">Anvil</option></select></label>
           <MadeByCommunity />
         </div>
       </header>
