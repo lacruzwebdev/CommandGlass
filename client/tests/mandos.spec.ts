@@ -115,6 +115,8 @@ test('language, manufacturer theme, keyboard focus and the other four modes surv
 test('held actions release on pointer cancellation, mode and section changes', async ({ page }) => {
   const sent = await controlsFixture(page);
   await page.goto('/#mandos');
+  // Initial focus resolution is itself a context change that releases held actions.
+  await expect(page.getByText('Game ready', { exact: true })).toBeVisible();
   const ping = page.getByRole('button', { name: 'invoke ping, While held', exact: true });
   await ping.dispatchEvent('pointerdown');
   await expect.poll(() => sent.map(x => x.phase)).toEqual(['down']);

@@ -53,6 +53,8 @@ Los toques en las ventanas nativas mantienen el juego en primer plano para que f
 
 En desarrollo, abre `http://localhost:8777/` para los paneles o `http://localhost:8777/escritorio` para el estado. La selección nativa de monitores requiere Electron (`npm run desktop`).
 
+Para reiniciar la versión del worktree y comprobar el build servido, usa `npm run desktop:restart`. Consulta [reinicio y comprobaciones de desarrollo](docs/development-restart.md).
+
 ## Secciones
 
 | Sección | Qué muestra | De dónde sale |
