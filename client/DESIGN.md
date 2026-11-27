@@ -60,9 +60,11 @@ Temas disponibles:
   otros) conservan su significado y sus colores actuales en ambos temas.
 - Los recursos y menciones de la identidad anterior deben retirarse también de las superficies
   de arranque y de los iconos de aplicación.
-- Los iconos estáticos de la aplicación usarán el mismo logo que Hangar Forge, cuyo recurso
-  de origen es `/home/pr0x/ccu/apps/hangar/public/hangarlogo.png`. En la implementación se
-  incorporará una copia local; el logo de fabricante dentro de la UI depende del tema elegido.
+- Los iconos estáticos usan el isotipo dorado de Hangar Forge sin su nombre completo, para
+  conservar legibilidad en pequeño. Se recorta de la copia local del recurso original
+  `/home/pr0x/ccu/apps/hangar/public/hangarlogo.png`, sin redibujarlo.
+  `bash scripts/make-static-icons.sh` regenera los tamaños con ImageMagick; la fuente completa
+  permanece en `client/public/branding/`. El isotipo de fabricante dentro de la UI depende del tema.
 
 El **emblema propio** (`components/Emblem.tsx`, hexágono de líneas dibujado a mano) queda para
 los estados decorativos de una sola tinta: «Próximamente» y los vacíos.
