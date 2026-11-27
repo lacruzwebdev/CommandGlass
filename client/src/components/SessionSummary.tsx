@@ -60,16 +60,30 @@ export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
   const { t } = useLang();
   const [d, setD] = useState<{ summary: Summary; text: string } | null>(null);
   const [copied, setCopied] = useState<'idle' | 'ok' | 'error'>('idle');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    getJson<{ summary: Summary; text: string }>(`/api/sessions/${id}/summary`).then(setD).catch(() => setD(null));
-  }, [id]);
-  if (!d) return null;
+    let active = true;
+    setD(null);
+    setFailed(false);
+    setCopied('idle');
+    getJson<{ summary: Summary; text: string }>(`/api/sessions/${id}/summary`)
+      .then(value => { if (active) setD(value); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [id, attempt]);
+  if (!d) return (
+    <section className="panel session-summary" aria-label={t('Resumen de la sesión', 'Session summary')} tabIndex={0}>
+      <div role={failed ? 'alert' : 'status'}>{failed ? t('No se ha podido cargar el resumen de la sesión.', 'Could not load session summary.') : t('Cargando resumen de la sesión…', 'Loading session summary…')}</div>
+      {failed && <button className="chip" onClick={() => setAttempt(a => a + 1)}>{t('Reintentar', 'Retry')}</button>}
+    </section>
+  );
   const s = d.summary;
   const h = Math.floor(s.minutes / 60);
   const dur = h ? `${h} h ${s.minutes % 60} min` : `${s.minutes} min`;
 
   return (
-    <section className="panel session-summary" aria-label={t('Resumen de la sesión', 'Session summary')}>
+    <section className="panel session-summary" aria-label={t('Resumen de la sesión', 'Session summary')} tabIndex={0}>
       <div className="toolbar">
         <div className="label wrap-title">
           <Flag size={14} aria-hidden /> {id === 'last' ? t('Tu última sesión', 'Your last session') : t('Resumen de la sesión', 'Session summary')}
