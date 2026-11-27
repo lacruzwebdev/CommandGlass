@@ -1,8 +1,7 @@
 import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPin, Radar, Rocket, ScrollText, Server, ShieldAlert, ShieldCheck, Swords, Timer, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
-import rsiLogo from './assets/rsi-logo.svg';
-import anvilLogo from './assets/anvil-logo.svg';
+import { THEMES, readTheme, type ManufacturerTheme } from './theme.ts';
 import { duration, hhmm } from './format.ts';
 import { LangSwitch, useLang } from './lang.tsx';
 import { useLive } from './live.tsx';
@@ -45,18 +44,6 @@ const SECTIONS: Section[] = [
 
 /** Secciones retiradas de la barra: sus enlaces llevan a la que ocupa su sitio. */
 const RETIRED: Record<string, string> = { hangar: 'telemetria' };
-const THEMES = {
-  RSI: { label: 'RSI', logo: rsiLogo },
-  Anvil: { label: 'Anvil', logo: anvilLogo },
-} as const;
-type ManufacturerTheme = keyof typeof THEMES;
-function readTheme(): ManufacturerTheme {
-  try {
-    const saved = localStorage.getItem('cg-theme');
-    return saved === 'Anvil' ? 'Anvil' : 'RSI';
-  } catch { return 'RSI'; }
-}
-
 function useHashSection(): [string, (id: string) => void] {
   // "#contactos/Nombre": la sección es el primer tramo; el resto lo lee la propia vista.
   const read = () => {
@@ -89,7 +76,7 @@ export function App() {
     return (
         <div className="app immersive" data-theme={theme}>
         <span className="hud-notch" aria-hidden />
-        <Mandos onExit={() => go('ahora')} />
+        <Mandos onExit={() => go('ahora')} theme={theme} />
       </div>
     );
   }

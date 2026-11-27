@@ -33,3 +33,19 @@ test('unknown saved theme falls back to RSI', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('RSI');
 });
+
+test('desktop setup restores manufacturer theme and keeps warning colors semantic', async ({ page }) => {
+  await page.route('**/api/desktop', (route) => route.fulfill({
+    json: { version: 'test', gameDir: '', gameDirFound: false, dataDir: '', status: { found: false, active: false, lastWriteAt: null }, uexConfigured: false },
+  }));
+  await page.goto('/desktop.html');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await expect(selector).toHaveValue('RSI');
+  await selector.selectOption('Anvil');
+  await expect(page.locator('.desk')).toHaveAttribute('data-theme', 'Anvil');
+  await expect(page.locator('.desk')).toHaveCSS('--accent', '#7FA650');
+  await expect(page.locator('.desk .setup-step.warn')).toHaveCSS('border-color', /rgba?\(/);
+  await expect(page.locator('.desk .manufacturer-logo')).toHaveAttribute('alt', 'Anvil logo');
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
+});

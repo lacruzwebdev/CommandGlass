@@ -48,10 +48,12 @@ Temas disponibles:
 - Cada tema muestra el logo oficial de su fabricante en versión monocroma clara,
   incluida la cabecera y el emblema central del HUD.
 - El alcance visual del tema es colores y logos; se mantienen tipografía, formas y distribución.
-- El selector accesible de la cabecera persiste la elección localmente en `cg-theme`. RSI es el
+- El selector accesible de las cabeceras del panel y de escritorio persiste la elección localmente
+  en `cg-theme` en cada almacenamiento de navegador/Electron. RSI es el
   fallback para valores ausentes/no reconocidos o almacenamiento no disponible.
-- La selección se aplica desde `.app[data-theme]`, incluidas las vistas inmersivas; los tokens
-  semánticos permanecen intactos.
+- La selección se aplica desde `.app[data-theme]` y `.desk[data-theme]`, incluidas Mandos y
+  la configuración inicial de escritorio. Mandos conserva su cabecera compacta inmersiva,
+  sin añadir la cabecera de navegación. Los tokens semánticos permanecen intactos.
 - Los colores semánticos de estados y categorías (errores, avisos, aliados y hostiles, entre
   otros) conservan su significado y sus colores actuales en ambos temas.
 - Los recursos y menciones de la identidad anterior deben retirarse también de las superficies

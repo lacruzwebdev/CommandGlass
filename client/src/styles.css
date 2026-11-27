@@ -66,7 +66,7 @@
   color-scheme: dark;
 }
 
-.app[data-theme="Anvil"] {
+.app[data-theme="Anvil"], .desk[data-theme="Anvil"] {
   --void: #101510;
   --hull: #192219;
   --hull-2: #202b20;
@@ -219,9 +219,6 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;
   text-transform: uppercase;
 }
-/* logo de la organización (Space Cowboys): imagen propia del usuario */
-.manufacturer-logo { display: block; height: auto; -webkit-user-drag: none; }
-.brand .manufacturer-logo { width: 60px; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.6)); }
 
 .topbar .title {
   position: relative;
