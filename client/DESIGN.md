@@ -30,10 +30,11 @@ Elementos que se toman de los conceptos:
 
 ## Identidad: temas de fabricante
 
-La identidad visual se basa en los fabricantes de naves de Star Citizen. Se permite usar
+La identidad del tema visual se basa en los fabricantes de naves de Star Citizen. Se permite usar
 los logos oficiales de RSI y Anvil para sus temas; esta decisión sustituye la restricción
-anterior sobre logos de fabricantes. No debe aparecer ninguna identidad ni mención de
-una organización.
+anterior sobre logos de fabricantes. La identidad estática de la aplicación usa el logo
+compartido con Hangar Forge; no depende del tema seleccionado. No debe aparecer ninguna
+identidad ni mención de una organización.
 
 Decisiones acordadas para la feature (pendiente de implementación):
 

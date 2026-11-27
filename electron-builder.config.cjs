@@ -32,16 +32,16 @@ const azure = process.env.CG_AZURE_ENDPOINT
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
-  appId: 'com.spacecowboys.commandglass',
+  appId: 'com.commandglass.app',
   productName: 'CommandGlass',
   ...(appVersion ? { extraMetadata: { version: appVersion } } : {}),
-  copyright: 'Space Cowboys · Proyecto de fans de Star Citizen, sin relación con Cloud Imperium Games',
+  copyright: 'CommandGlass · Proyecto de fans de Star Citizen, sin relación con Cloud Imperium Games',
   directories: { output: 'release', buildResources: 'desktop/build' },
   files: ['desktop/dist/main.mjs', 'desktop/dist/preload.cjs', 'desktop/dist/screen-preload.cjs', 'package.json', '!node_modules/**/*'],
   extraResources: [
     { from: 'desktop/dist/server.mjs', to: 'server/server.mjs' },
     { from: 'client/dist', to: 'client' },
-    { from: 'client/public/icon-192.png', to: 'assets/icon.png' },
+    { from: 'desktop/build/icon.png', to: 'assets/icon.png' },
   ],
   asar: true,
   // De dónde saca las actualizaciones la versión de GitHub (desktop/updater.ts). No publica nada al construir
@@ -49,7 +49,7 @@ module.exports = {
   publish: [{ provider: 'github', owner: 'robertogeek', repo: 'CommandGlass', releaseType: 'release' }],
   win: {
     target: [{ target: 'nsis', arch: ['x64'] }],
-    icon: 'client/public/icon-512.png',
+    icon: 'desktop/build/icon.png',
     executableName: 'CommandGlass',
     ...azure,
   },

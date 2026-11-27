@@ -4,7 +4,7 @@
   "version": "0.1.8-beta",
   "private": true,
   "description": "CommandGlass: paneles y controles táctiles para Star Citizen en las pantallas de tu PC.",
-  "author": "Space Cowboys",
+  "author": "CommandGlass",
   "type": "module",
   "main": "desktop/dist/main.mjs",
   "engines": {

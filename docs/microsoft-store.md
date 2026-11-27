@@ -48,7 +48,7 @@ El resultado es `release\commandglass_v.<versión>.appx`.
 5. **Opciones de envío → Funcionalidades restringidas**: el paquete declara `runFullTrust`, como cualquier app de escritorio empaquetada. Justificación sugerida:
    > CommandGlass es una aplicación de escritorio (Electron) empaquetada. Necesita ejecutarse con plena confianza para leer el registro del juego (Game.log) en la carpeta de instalación de Star Citizen, mostrar paneles en los monitores del mismo PC y enviar pulsaciones de teclado al juego cuando el usuario lo pide desde los controles táctiles. Su servidor HTTP solo escucha en loopback.
 6. **Ficha de Store** (español y, si quieres, inglés):
-   - Descripción, al menos una captura de 1366×768 o mayor, y el logo.
+   - Descripción, al menos una captura de 1366×768 o mayor, y el logo estático compartido.
    - **Avisos de CIG**: usa los textos de su [Fankit and Fandom FAQ](https://support.robertsspaceindustries.com/hc/en-us/articles/360006895793-Star-Citizen-Fankit-and-Fandom-FAQ), tal cual y en inglés. Son los mismos que salen en la app y en la web:
      > This is an unofficial Star Citizen fan project, not affiliated with the Cloud Imperium group of companies. Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.
 

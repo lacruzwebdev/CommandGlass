@@ -19,7 +19,7 @@ const APP_NAME = 'CommandGlass';
 const WIN_W = 1920;
 const WIN_H = 1080;
 app.setName(APP_NAME);
-app.setAppUserModelId('com.spacecowboys.commandglass');
+app.setAppUserModelId('com.commandglass.app');
 
 const here = import.meta.dirname;
 const isDev = !app.isPackaged;
