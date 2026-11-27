@@ -440,7 +440,7 @@ button { font: inherit; color: inherit; }
   inset: 1px;
   background: radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), 0.16), transparent 60%), #070c12;
 }
-.status-emblem .manufacturer-logo { width: 64px; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.7)); }
+.status-emblem .manufacturer-logo { width: 64px; filter: brightness(0) invert(1) drop-shadow(0 3px 10px rgba(0, 0, 0, 0.7)); }
 
 /* ------------------------------------------------------------ rejillas */
 

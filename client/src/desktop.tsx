@@ -9,7 +9,7 @@ import { Activity, CheckCircle2, Coffee, Download, ExternalLink, FileDown, Folde
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import madeByCommunity from './assets/made-by-the-community.png';
-import { THEMES, readTheme, type ManufacturerTheme } from './theme.ts';
+import { THEMES, persistTheme, readTheme, type ManufacturerTheme } from './theme.ts';
 import { hhmm } from './format.ts';
 import { LangProvider, LangSwitch, useLang } from './lang.tsx';
 import { startClientLog } from './clientLog.ts';
@@ -232,9 +232,7 @@ function Desktop() {
   const { t } = useLang();
   const [theme, setTheme] = useState<ManufacturerTheme>(readTheme);
   const chooseTheme = (value: string) => {
-    const next: ManufacturerTheme = value === 'Anvil' ? 'Anvil' : 'RSI';
-    setTheme(next);
-    try { localStorage.setItem('cg-theme', next); } catch { /* session preference still applies */ }
+    setTheme(persistTheme(value));
   };
   const { info, error } = useDesktopInfo();
   const [atLogin, setAtLogin] = useState<boolean | null>(null);

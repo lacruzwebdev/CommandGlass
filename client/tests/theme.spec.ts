@@ -11,9 +11,40 @@ test('selects a manufacturer theme accessibly and restores it after reload', asy
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
   await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
   await expect(page.locator('.status-emblem img')).toHaveAttribute('src', /data:image\/svg\+xml/);
+  await expect(page.locator('.status-emblem img')).toHaveCSS('filter', /brightness\(0\).*invert\(1\)/);
   await expect(page.locator('.app')).toHaveCSS('--accent', '#7FA650');
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
+  await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'RSI logo');
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('RSI');
+});
+
+test('theme selection remains usable when local storage writes are denied', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'cg-theme') throw new DOMException('Denied', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
+  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
+});
+
+test('theme defaults to RSI when local storage reads are denied', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'cg-theme') throw new DOMException('Denied', 'SecurityError');
+      return original.call(this, key);
+    };
+  });
+  await page.goto('/');
+  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('RSI');
 });
 
 
@@ -44,7 +75,10 @@ test('desktop setup restores manufacturer theme and keeps warning colors semanti
   await selector.selectOption('Anvil');
   await expect(page.locator('.desk')).toHaveAttribute('data-theme', 'Anvil');
   await expect(page.locator('.desk')).toHaveCSS('--accent', '#7FA650');
-  await expect(page.locator('.desk .setup-step.warn')).toHaveCSS('border-color', /rgba?\(/);
+  await expect(page.locator('.desk')).toHaveCSS('--void', '#101510');
+  await expect(page.locator('.desk')).toHaveCSS('--hull', '#192219');
+  await expect(page.locator('.desk .setup-step.warn')).toHaveCSS('border-color', 'rgba(245, 194, 107, 0.4)');
+  await expect(page.locator('.desk .setup-step.warn')).toHaveCSS('background-image', /42, 31, 12/);
   await expect(page.locator('.desk .manufacturer-logo')).toHaveAttribute('alt', 'Anvil logo');
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');

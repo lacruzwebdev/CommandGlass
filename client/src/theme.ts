@@ -6,7 +6,15 @@ export const THEMES = {
   Anvil: { label: 'Anvil', logo: anvilLogo },
 } as const;
 export type ManufacturerTheme = keyof typeof THEMES;
+export function normalizeTheme(value: string | null): ManufacturerTheme {
+  return value === 'Anvil' ? 'Anvil' : 'RSI';
+}
 export function readTheme(): ManufacturerTheme {
-  try { return window.localStorage.getItem('cg-theme') === 'Anvil' ? 'Anvil' : 'RSI'; }
+  try { return normalizeTheme(window.localStorage.getItem('cg-theme')); }
   catch { return 'RSI'; }
+}
+export function persistTheme(value: string): ManufacturerTheme {
+  const next = normalizeTheme(value);
+  try { window.localStorage.setItem('cg-theme', next); } catch { /* session preference still applies */ }
+  return next;
 }
