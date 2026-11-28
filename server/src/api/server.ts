@@ -16,9 +16,10 @@ import { itemName } from '../parser/names.ts';
 import { loadShips, nameIndex } from '../store/hangar.ts';
 import { jumpVisits, loadPlaces, placeInfo, placeLocator } from '../store/places.ts';
 import type { GameStarmap } from '../game/starmap.ts';
-import type { GameTelemetry } from '../game/telemetry.ts';
+import type { GameTelemetry, TelemetryFrame } from '../game/telemetry.ts';
 import { addClientReport, buildDiagnostics } from '../diagnostics.ts';
-import { getSetting, loadEconomy, setSetting, walletEstimate, type Purchase } from '../store/economy.ts';
+import { getSetting, loadEconomy, setSetting, type Purchase } from '../store/economy.ts';
+import { GameBalance } from '../store/balance.ts';
 import { saveUexToken } from '../store/uexToken.ts';
 import { buildWrapped } from '../store/wrapped.ts';
 import { alertsFor } from '../alerts.ts';
@@ -28,6 +29,7 @@ import { hostileNames } from '../store/contacts.ts';
 import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import { shardInfo } from '../parser/names.ts';
 import type { LiveState } from '../state/reducer.ts';
+import type { BalanceUnavailable } from '../../../shared/balance.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -53,6 +55,7 @@ export interface ServerDeps {
   uex: UexMarket;
   starmap: GameStarmap;
   telemetry: GameTelemetry;
+  now?: () => number;
 }
 
 /** Acciones que no se envían sin una confirmación explícita desde la interfaz. */
@@ -78,7 +81,13 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry }: ServerDeps) {
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, now = Date.now }: ServerDeps) {
+  const balance = new GameBalance(store, now, config.gameDir);
+  balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
+  const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
+  const onDisconnect = () => balance.disconnect();
+  telemetry.on('frame', onFrame);
+  telemetry.on('disconnected', onDisconnect);
   // Conexiones en directo de las ventanas locales.
   const clients = new Map<ServerResponse, { since: string; agent: string }>();
   const settings = () => ({ lang: gameLang(), theme: getSetting<string>(store, 'theme') });
@@ -96,6 +105,11 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
   setLang(saved === 'es' || saved === 'en' ? saved : defaultLang());
 
   tailer.on('events', (raw: StoredEvent[], state: LiveState) => {
+    balance.observe({ build: state.build ?? undefined });
+    for (const event of raw) {
+      if (event.type === 'session.login') balance.login(event.data);
+      if (event.type === 'session.quit') balance.disconnect();
+    }
     const events = raw.map(localizeEvent);
     broadcast('events', events);
     broadcast('state', snapshot(state));
@@ -104,7 +118,11 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
     const alerts = fresh.length ? alertsFor(fresh, { hostiles: hostileNames(store) }) : [];
     if (alerts.length) broadcast('alerts', alerts);
   });
-  tailer.on('session', (state: LiveState) => broadcast('state', snapshot(state)));
+  tailer.on('session', (state: LiveState) => {
+    balance.session(tailer.status().sessionId, state.build);
+    balance.disconnect();
+    broadcast('state', snapshot(state));
+  });
 
   // Mantiene viva la conexión y refresca el indicador "en directo".
   const heartbeat = setInterval(() => broadcast('status', tailer.status()), 15_000);
@@ -318,19 +336,14 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
         return json(res, 200, buildWrapped(store, year, nameIndex(await catalog.vehicleNames())));
       }
 
-      if (path === '/api/economy/wallet') {
-        if (req.method !== 'POST') return json(res, 405, { error: 'Usa POST' });
-        if (!req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Se esperaba JSON' });
-        const body = (await readJson(req)) as { amount?: unknown } | null;
-        const amount = typeof body?.amount === 'number' && Number.isFinite(body.amount) && body.amount >= 0 ? Math.round(body.amount) : null;
-        if (amount === null) return json(res, 400, { error: tx('Indica un saldo válido en aUEC', 'Enter a valid aUEC balance') });
-        setSetting(store, 'wallet', { amount, at: new Date().toISOString() });
-        return json(res, 200, { ok: true });
+      if (path === '/api/balance') {
+        telemetry.touch();
+        return json(res, 200, balance.snapshot());
       }
 
       if (path === '/api/economy') {
         const { purchases, rewards } = loadEconomy(store);
-        const wallet = walletEstimate(getSetting(store, 'wallet'), purchases, rewards);
+        telemetry.touch();
         const group = <K extends string>(key: (p: Purchase) => K) => {
           const m = new Map<K, { spent: number; count: number }>();
           for (const p of purchases) {
@@ -347,7 +360,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
           [...new Set(recent.map((p) => p.item))].map(async (cls) => names.set(cls, itemName(cls) ?? (await catalog.itemName(cls)) ?? cls)),
         );
         return json(res, 200, {
-          wallet,
+          balance: balance.snapshot(),
           totals: { spent: purchases.reduce((a, p) => a + p.price, 0), rewards: rewards.reduce((a, r) => a + r.amount, 0), purchases: purchases.length },
           byKind: group((p) => p.kind),
           byShop: group((p) => p.shopName).slice(0, 10),
@@ -403,18 +416,27 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/trade') {
+        telemetry.touch();
+        const useBalance = url.searchParams.get('budget') === 'wallet';
+        const unavailable = () => json(res, 409, {
+          code: 'balance_unavailable',
+          error: tx('Se necesita un Balance actualizado para calcular con mi cartera.', 'A fresh Balance is required for wallet-funded routes.'),
+          balance: balance.snapshot(), budget: null, routesHere: [], routesSystem: [],
+        } satisfies BalanceUnavailable);
+        if (useBalance && balance.snapshot().status !== 'fresh') return unavailable();
         const base = { configured: uex.configured, channel, source: 'UEX', sourceUrl: 'https://uexcorp.space' };
-        if (!uex.configured) return json(res, 200, base);
+        if (!uex.configured) return json(res, 200, { ...base, balance: balance.snapshot() });
         const [terminals, commodities, vehicles, prices] = await Promise.all([uex.terminals(), uex.commodities(), uex.vehicles(), uex.prices()]);
+        // Acquisition can change or expire while market requests are in flight.
+        const currentBalance = balance.snapshot();
+        if (useBalance && currentBalance.status !== 'fresh') return unavailable();
         const states = [tailer.state, ...store.recentStates(30)].filter(Boolean) as LiveState[];
         const loc = states.find((s) => s.location)?.location ?? null;
         const shipState = states.find((s) => s.ship)?.ship ?? null;
         const vehicle = shipState ? vehicleByName(vehicles, shipState.name) : null;
         const scuParam = Number(url.searchParams.get('scu'));
         const scu = Number.isFinite(scuParam) && scuParam > 0 ? Math.min(Math.round(scuParam), 100_000) : (vehicle?.scu ?? 0);
-        const { purchases, rewards } = loadEconomy(store);
-        const wallet = walletEstimate(getSetting(store, 'wallet'), purchases, rewards).estimate;
-        const budget = url.searchParams.get('budget') === 'wallet' ? wallet : null;
+        const budget = useBalance ? currentBalance.amount : null;
         const illegal = url.searchParams.get('illegal') === '1';
         const system = loc ? (placeInfo(loc.code, loc.system, loc.body).system ?? null) : null;
         const here = loc ? terminalsAt(terminals, loc.name, system) : [];
@@ -443,7 +465,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
           here: herePrices,
           ship: shipState ? { name: shipState.name, uex: vehicle?.name_full ?? null, scu: vehicle?.scu ?? null } : null,
           scu,
-          wallet,
+          balance: currentBalance,
           budget,
           routesHere: here.length && scu ? bestRoutes(prices, terminals, commodities, { ...opts, from: [...hereIds], limit: 8 }) : [],
           routesSystem: system && scu ? bestRoutes(prices, terminals, commodities, { ...opts, system, limit: 10 }) : [],
@@ -606,7 +628,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       // Telemetría del juego: cada petición la mantiene conectada; ?debug=1 añade el fotograma en crudo.
       if (path === '/api/telemetry') {
         telemetry.touch();
-        const snap = telemetry.snapshot();
+        const snap = { ...telemetry.snapshot(), balance: balance.snapshot() };
         return json(res, 200, url.searchParams.get('debug') === '1' ? { ...snap, debug: telemetry.debug() } : snap);
       }
 
@@ -632,7 +654,11 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
     }
   });
 
-  server.on('close', () => clearInterval(heartbeat));
+  server.on('close', () => {
+    clearInterval(heartbeat);
+    telemetry.off('frame', onFrame);
+    telemetry.off('disconnected', onDisconnect);
+  });
   server.listen(config.port, '127.0.0.1');
   return { server };
 }

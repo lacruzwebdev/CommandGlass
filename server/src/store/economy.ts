@@ -2,9 +2,8 @@ import { tx } from '../i18n.ts';
 import type { Store } from './db.ts';
 
 /**
- * Comercio y cartera. El registro del juego ya no incluye el saldo de aUEC, pero sí las recompensas
- * ("Awarded N aUEC") y cada compra con su precio. Con un saldo que indicas tú una vez, se estima el actual.
- * Las ventas, los alquileres y las transferencias no aparecen en el registro: la estimación lo dice.
+ * Historial económico del registro del juego: recompensas ("Awarded N aUEC") y compras.
+ * Independiente del Balance comunicado por la telemetría.
  */
 
 export interface Purchase {
@@ -64,21 +63,6 @@ export function loadEconomy(store: Store): { purchases: Purchase[]; rewards: Rew
     }
   }
   return { purchases, rewards };
-}
-
-export interface Wallet {
-  /** Saldo que indicaste y cuándo. */
-  base: { amount: number; at: string } | null;
-  rewardsSince: number;
-  spentSince: number;
-  estimate: number | null;
-}
-
-export function walletEstimate(base: Wallet['base'], purchases: Purchase[], rewards: Reward[]): Wallet {
-  if (!base) return { base: null, rewardsSince: 0, spentSince: 0, estimate: null };
-  const rewardsSince = rewards.filter((r) => r.ts > base.at).reduce((a, r) => a + r.amount, 0);
-  const spentSince = purchases.filter((p) => p.ts > base.at).reduce((a, p) => a + p.price, 0);
-  return { base, rewardsSince, spentSince, estimate: base.amount + rewardsSince - spentSince };
 }
 
 export function getSetting<T>(store: Store, key: string): T | null {
