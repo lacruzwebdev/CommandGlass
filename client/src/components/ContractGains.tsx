@@ -39,6 +39,7 @@ export function ContractToast() {
   const missions = snapshot?.state?.missions ?? [];
   const known = useRef<Set<string> | null>(null);
   const [toast, setToast] = useState<ActiveMission | null>(null);
+  const [engaged, setEngaged] = useState(false);
 
   useEffect(() => {
     const ids = new Set(missions.map((m) => m.id));
@@ -56,14 +57,19 @@ export function ContractToast() {
   const current = toast ? (missions.find((m) => m.id === toast.id) ?? toast) : null;
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast) setEngaged(false);
+    if (!toast || engaged) return;
     const timer = window.setTimeout(() => setToast(null), 14_000);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [toast, engaged]);
 
   if (!current) return null;
   return (
-    <div className="toast" role="status" aria-live="polite">
+    <div className="toast" role="status" aria-live="polite"
+      onFocusCapture={() => setEngaged(true)}
+      onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setEngaged(false); }}
+      onPointerEnter={() => setEngaged(true)}
+      onPointerLeave={(e) => { if (!e.currentTarget.contains(document.activeElement)) setEngaged(false); }}>
       <div className="toast-head">
         <FileCheck size={16} aria-hidden /> {t('Contrato aceptado', 'Contract accepted')}
         <button className="toast-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss alert')}><X size={16} aria-hidden /></button>

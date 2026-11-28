@@ -1430,7 +1430,7 @@ button { font: inherit; color: inherit; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .toast-head { display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
-.toast-close { margin-left: auto; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.toast-close { margin-left: auto; flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .toast-title { font: 700 19px/1.2 var(--display); color: var(--frost); margin-top: 2px; }
 .toast-sub { font-size: 13px; margin-top: 4px; }
 .toast-link { margin-top: 10px; text-decoration: none; }
@@ -1462,7 +1462,7 @@ button { font: inherit; color: inherit; }
 .alert {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 32px;
+  grid-template-columns: 22px minmax(0, 1fr) 48px;
   align-items: center;
   gap: 10px;
   padding: 10px 8px 10px 14px;
@@ -1480,7 +1480,7 @@ button { font: inherit; color: inherit; }
 .alert-text { display: grid; gap: 2px; color: var(--text); text-decoration: none; min-width: 0; }
 .alert-text strong { font: 700 15px/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--frost); }
 .alert-text span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.alert-close { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.alert-close { width: 48px; height: 48px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }
 @keyframes alert-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes alert-pulse { 50% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(240, 138, 138, 0.25); } }
 @media (prefers-reduced-motion: reduce) { .alert, .alert.danger { animation: none; } }
@@ -1489,8 +1489,8 @@ button { font: inherit; color: inherit; }
   left: calc(env(safe-area-inset-left) + var(--rail-w) + 22px);
   bottom: calc(env(safe-area-inset-bottom) + 96px);
   z-index: 30;
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
   border: 1px solid var(--seam-hi);
