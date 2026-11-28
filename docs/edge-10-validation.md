@@ -1,5 +1,44 @@
 # Edge #10 — muestra preparada; validación física pendiente
 
+## Feedback físico y ajuste aprobado — 2026-11-28
+
+Observación humana recibida mediante la sesión coordinadora: **Salud resulta bajo,
+exige scroll con más de dos heridas, duplica información útil del HUD del juego
+y no le resulta útil al usuario**. No se han recibido otras aprobaciones físicas.
+
+El usuario confirmó el resumen completo y su implementación/documentación/pruebas:
+eliminar Salud de Ahora **en todos los tamaños**, incluidas heridas, orientación
+de camas, aviso de incapacitación/enlace a Mandos y mensaje de última muerte,
+**sin reubicar contenidos**. Sesión ocupa toda la columna antes compartida;
+contexto, contratos, bitácora, constantes de Telemetría, historial de eventos y
+estadísticas de muertes permanecen. Sin opción alternativa ni diseño separado.
+
+Implementación sobre integración `15b789b6bc76689bcc2c60bf0b8bc054787a3889`.
+TDD en la UI completa acordada:
+
+- Rojo: Salud seguía presente a 2560×720 y 1280×1000.
+- Verde: panel eliminado, nueve estadísticas conservadas, incluidas dos muertes.
+- Rojo geométrico: Sesión comenzaba a y=310,4375 frente a y=93 de Contratos.
+- Verde: Sesión ocupa la altura completa entre Contratos y Bitácora; contexto,
+  listas independientes y diez accesos siguen disponibles.
+- **43/43 UI aprobadas**, incluyendo Telemetría en nave/a pie y Mandos;
+  el patrón también selecciona las pruebas existentes de Contratos.
+- `npm.cmd run typecheck`, `npm.cmd run build` y `git diff --check`: correctos.
+
+La preview 4190 y Electron diagnóstico siguen ejecutándose en los mismos procesos.
+Vite sirve los cambios de este worktree mediante HMR. Se recargó solo Ahora mediante
+el controlador 4199 después de comprobar que la ventana seguía en `#ahora`,
+sin input/textarea/select activo y no enfocable (respuesta HTTP 200).
+El identificador `commit`
+del controlador/mediciones permanece como **base de arranque 2922f57**: no es la
+versión del código servido tras HMR. Consultar el commit de esta entrega.
+No se reinició Electron ni se enviaron acciones al juego.
+
+Pendientes: revisión física del nuevo Ahora, lectura/tacto del resto de superficies,
+distancia/postura, foco, overlays, emergencias y mantener/liberar/cancelar.
+El feedback de Salud **no certifica el conjunto de #10**; la incidencia sigue abierta.
+Las listas de comprobación históricas sobre Salud quedan sustituidas por esta decisión.
+
 ## Sesión preparada de nuevo — 2026-11-28
 
 Esta sección sustituye las instrucciones de versión/arranque históricas de abajo.
