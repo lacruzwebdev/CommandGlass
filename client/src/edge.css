@@ -56,17 +56,17 @@
   .app .topbar-status { align-self: start; }
   .app :is(.pill.clock, .mx-clock) {
     display: flex;
-    flex: 0 0 200px;
-    width: 200px;
+    flex: 0 0 auto;
+    width: max-content;
     height: 48px;
     min-height: 48px;
     align-self: start;
-    align-items: flex-start;
+    align-items: flex-end;
     justify-content: start;
     gap: 4px;
     padding: 0 0 0 12px;
     border-left: 1px solid var(--line);
-    text-align: left;
+    text-align: right;
     text-transform: uppercase;
     white-space: nowrap;
   }
@@ -82,10 +82,10 @@
   }
   .app :is(.pill.clock, .mx-clock) small {
     display: block;
-    width: 100%;
+    width: max-content;
     font: 500 18px/20px var(--display);
     letter-spacing: .03em;
-    text-align: left;
+    text-align: right;
     text-transform: uppercase;
   }
   .app .mx-clock .mx-focus-dot { position: absolute; left: 0; top: 8px; }

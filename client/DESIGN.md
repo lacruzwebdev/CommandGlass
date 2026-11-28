@@ -277,13 +277,19 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   Puntero y foco se registran por separado. Al retirar una acción enfocada se
   reconcilia el foco real del DOM; los avisos restantes no quedan fijados si ya
   no hay interacción. Ambos tipos comparten el mismo ciclo de caducidad.
-- **Reloj y cabecera de Mandos:** caja estable de 200×48 px, etiquetas de 18 px
-  alineadas al inicio con 13 px de separación interior (borde incluido).
-  El valor conserva dígitos tabulares de 22 px y espacio para el indicador de foco.
-  Tres pistas simétricas centran los cinco modos respecto a cabecera/cuerpo,
-  independientemente del ancho de volver y del grupo buscar/reloj. El reloj
-  conserva posición y tipografía al entrar/salir, cambiar disponibilidad y avanzar
-  el minuto. Este último ajuste requiere nueva observación humana.
+- **Reloj y cabecera de Mandos:** el usuario confirmó **«Pantalla completa»** como
+  referencia del centro de los cinco modos: incluye la barra derecha; a 2560 px
+  el centro es x=1280, no el centro de la cabecera/cuerpo disponible (x=1183).
+  El reloj tiene ancho intrínseco y altura de 48 px, sin reserva vacía a la derecha.
+  Valor de 22 px y etiqueta de 18 px terminan junto a la barra con el mismo gap
+  de 10 px del marco. Cambiar la longitud de la etiqueta puede expandir su caja
+  hacia la izquierda, pero no mueve su anclaje derecho, dígitos, tabs ni controles.
+  Buscar se sitúa junto a la marca, independiente de la anchura del estado.
+  La caja del valor y su borde de texto derecho permanecen estables al entrar/salir
+  y avanzar el minuto; los glifos distintos pueden tener anchuras de tinta distintas.
+  En estrés estrecho con navegación de dos columnas, los modos tienen una segunda
+  fila de cabecera para evitar solapamientos. El ajuste anterior centraba respecto
+  al contenido y fue rechazado físicamente. Esta revisión requiere nueva aprobación.
 
 Los estados de carga, vacío y fallo aplicables tienen mensajes explícitos; los
 fallos recuperables ofrecen reintento. Temas RSI/Anvil y EN/ES permanecen elegibles

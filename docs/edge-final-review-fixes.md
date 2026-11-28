@@ -1,5 +1,120 @@
 # Edge — correcciones de revisión final y reloj
 
+## Revisión vigente: centro de pantalla completa y reloj compacto
+
+**2026-11-28, tras rechazo físico de `88d4780`.** El usuario indicó que el vacío
+izquierdo del reloj había pasado a la derecha y que los modos seguían descentrados.
+A la pregunta explícita por la referencia respondió **«Pantalla completa»**.
+Base de esta revisión: integración `4485752`, incorporada antes de modificar.
+Las correcciones previas de Contactos, Avisos y Comercio permanecen.
+
+### Especificación local confirmada
+
+- Centro del conjunto de cinco tabs = **ancho total del viewport / 2**, incluida
+  navegación derecha: **x=1280 a 2560px**. Se sustituye el oráculo anterior basado
+  en la cabecera/cuerpo (x=1183), no se amplía la tolerancia de 1px.
+- El borde visible del texto de hora **y** estado termina junto a la barra derecha
+  con el gap normal del marco. No basta con comprobar el borde de una caja vacía.
+- Reloj compacto de ancho intrínseco. Los textos de distinta longitud se expanden
+  hacia la izquierda desde un anclaje derecho estable; no desplazan dígitos,
+  buscador, tabs ni navegación. Se retienen altura de 48px y lectura de 22/18px.
+- Buscar queda junto a la marca para no depender del ancho variable del estado.
+  Todos los tabs y controles de cabecera deben verse y no solaparse en EN/ES,
+  listo/sin foco/comprobando/envío no disponible.
+- 2048×576 y 1707×480 continúan siendo estrés. En el caso estrecho con navegación
+  de dos columnas, los tabs ocupan otra fila de cabecera, manteniendo su centro
+  de viewport y accesibilidad.
+
+### Inspección de la muestra Electron en ejecución
+
+Se leyeron `edge-10-physical-tools/main.cjs` y `/measurements` del controlador
+4199, sin POST ni navegación. Procesos comunicados y comprobados:
+preview **26676**, Electron **36464**. La muestra estaba en `/#ahora`,
+XENEON EDGE en (494,1440), ventana/viewport **2560×720**, escala **1**,
+zoom **1**, DPR **1**, no enfocada ni enfocable. El campo `commit=2922f57`
+del controlador es una constante antigua; la revisión servida comunicada por
+la coordinación era `88d4780`.
+
+Se capturó únicamente ese rectángulo del escritorio mediante CopyFromScreen:
+[Electron real antes](evidence/edge-final-review/physical-before-full-screen-center.png).
+Confirma visualmente el vacío derecho en Ahora. Ese controlador no expone
+geometría DOM ni captura y Electron no tiene puerto de depuración en su línea
+de arranque. No se modificó para inspeccionarlo, ni se cambió a Mandos.
+Por ello las medidas detalladas de tabs/glifos siguientes proceden de Playwright
+con componentes y fixtures existentes, separadas de la observación del dispositivo.
+
+### Rojo → verde y medidas
+
+Comando inicial rojo, puerto propio 4518:
+
+```powershell
+$env:CG_UI_PORT='4518'
+npx.cmd playwright test header-clock.spec.ts -g 'full screen' --workers=2
+```
+
+**2 pruebas fallidas**, EN/ES, en todos los estados: desviación de centro
+**97,0078125px**; fin del texto de hora a **117px** de la barra, frente al gap
+normal de **10px**. Etiqueta lista a **99,203125px EN / 99px ES**. Estos fallos
+prueban que los 143 tests anteriores podían pasar con el síntoma presente:
+el oráculo elegía un centro incorrecto y no comprobaba el extremo derecho del texto.
+
+Corrección: centro CSS referido a `50vw` y al inset real del marco; ancho
+intrínseco del reloj, textos alineados a la derecha, buscador independiente.
+No usa un desplazamiento fijo de 97px ni presupone el ancho de la barra.
+
+Medidas finales ES 2560×720 (JSON conservados para los cuatro estados EN/ES):
+
+| Medida | Antes (`88d4780`) | Después |
+|---|---:|---:|
+| Centro de tabs | 1182,9921875 | **1280** |
+| Borde izquierdo de barra | 2352 | 2352 |
+| Extremo derecho de texto de hora | 2235 | **2342** |
+| Extremo derecho de etiqueta lista | 2253 | **2342** |
+| Gap visible hora / etiqueta → barra | 117 / 99 | **10 / 10** |
+| Ancho caja reloj listo ES | 200 | **111** |
+| Ancho caja envío no disponible ES | 200 | **180,515625** |
+| Caja del valor (todos los estados): x / ancho | 2155 / 80 | **2262 / 80** |
+| Buscador (todos los estados): x / ancho | 2084 / 48 | **288,90625 / 48** |
+
+La caja compacta cambia de ancho con la longitud real de la etiqueta, no es un
+salto de los elementos anclados. La prueba de transición conserva igualdad exacta
+de la caja de dígitos y su rango de texto con hora fija durante 40 frames; al
+cambiar el minuto exige misma caja, borde derecho y posición vertical. La fuente
+existente da distinta anchura de tinta a `11:11` (39,21875) y `11:12` (42,734375):
+no se confunde un cambio de glifos con movimiento del reloj. Una primera pasada
+integrada detectó esa expectativa demasiado fuerte (146/147); se corrigió el
+oráculo de ticks manteniendo los de centro, gap y no solapamiento.
+
+Capturas y datos nuevos:
+
+- [Antes EN](evidence/edge-final-review/full-screen-before-en.png) /
+  [Después EN](evidence/edge-final-review/full-screen-after-en.png).
+- [Antes ES](evidence/edge-final-review/full-screen-before-es.png) /
+  [Después ES](evidence/edge-final-review/full-screen-after-es.png).
+- [Estrés 1707 ES](evidence/edge-final-review/full-screen-stress-1707-es.png).
+- [Geometría lista ES](evidence/edge-final-review/geometry-es-true.json) /
+  [Geometría indisponible ES](evidence/edge-final-review/geometry-es-unavailable.json);
+  archivos `geometry-{en,es}-{true,false,null,unavailable}.json` junto a ellos.
+
+Verificación final: **147/147 UI, 2 workers, puerto 4518**, tipos raíz/cliente y
+build correctos. Los seis casos de centro/gap (dos idiomas × tres tamaños) y el
+caso de estabilidad forman **7/7** en `header-clock.spec.ts`.
+No se repitió servidor: esta revisión solo modifica CSS, pruebas y documentación;
+se conserva la evidencia anterior **58/58**, sin atribuirle una ejecución nueva.
+
+**Pendiente:** integrar y refrescar la muestra por la sesión coordinadora y recibir
+aprobación física del nuevo centro/reloj. Esta entrega no navegó, recargó, detuvo
+ni modificó la muestra servida o su controlador, ni la instalación. Siguen abiertas
+#5/#17. Las instrucciones de preview aislada al final siguen siendo aplicables.
+
+---
+
+## Registro histórico de la primera corrección
+
+El centro respecto a cabecera/cuerpo y la caja fija de 200px documentados a
+continuación fueron rechazados y quedan sustituidos por la especificación anterior.
+Las restantes correcciones y sus evidencias siguen vigentes.
+
 2026-11-28. Rama `fix/edge-final-review`, worktree independiente
 `commandglass-spec-5-final-fixes`, base `c4e21ff`.
 Alcance vigente leído en #5/#17 y coordinación: cinco modos, selector del Mapa,

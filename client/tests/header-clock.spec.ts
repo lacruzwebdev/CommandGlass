@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 import { controlsFixture } from './mandos-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true });
 
+for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }]) {
 for (const lang of ['en', 'es']) {
-  test(`five mode tabs are geometrically centered and clock has no excessive leading space (${lang})`, async ({ page }, info) => {
+  test(`five mode tabs center on the full screen and compact clock ink stays beside the sidebar (${lang}, ${viewport.width})`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
     await controlsFixture(page);
     await page.route('**/api/settings', route => route.fulfill({ json: { lang } }));
     await page.goto('/#mandos');
@@ -23,10 +26,12 @@ for (const lang of ['en', 'es']) {
         const { x, y, width, height } = range.getBoundingClientRect();
         return { x, y, width, height };
       };
-      return { header: box(header), body: box(header.parentElement!.querySelector('.mx-body')!),
+      return { viewportWidth: innerWidth, sidebar: box(document.querySelector('nav')!),
+        header: box(header), body: box(header.parentElement!.querySelector('.mx-body')!),
         tabs: [...tabs.querySelectorAll('[role="tab"]')].map(box), clock: box(clock),
         digitBox: box(clock.querySelector('strong')!), digits: ink(clock.querySelector('strong')!.lastChild!),
-        label: ink(clock.querySelector('small')!), controls: [...header.children].map(box) };
+        label: ink(clock.querySelector('small')!), search: box(header.querySelector('[aria-label*="action"], [aria-label*="acción"]')!),
+        controls: [header.querySelector('.mx-back')!, tabs, header.querySelector('.mx-icon-btn')!, clock].map(box) };
     });
     let baseline: Awaited<ReturnType<typeof measure>> | undefined;
     for (const focused of [true, false, null, 'unavailable']) {
@@ -40,23 +45,28 @@ for (const lang of ['en', 'es']) {
       const geometry = await measure();
       await info.attach(`geometry-${focused}`, { body: JSON.stringify(geometry, null, 2), contentType: 'application/json' });
       await page.screenshot({ path: info.outputPath(`header-${lang}-${focused}.png`) });
+      await writeFile(info.outputPath(`geometry-${lang}-${focused}.json`), JSON.stringify(geometry, null, 2));
       const first = geometry.tabs[0]!;
       const last = geometry.tabs.at(-1)!;
-      expect.soft(Math.abs((first.x + last.x + last.width) / 2 - (geometry.header.x + geometry.header.width / 2))).toBeLessThanOrEqual(1);
-      expect(Math.abs((first.x + last.x + last.width) / 2 - (geometry.body.x + geometry.body.width / 2))).toBeLessThanOrEqual(1);
+      expect.soft(Math.abs((first.x + last.x + last.width) / 2 - geometry.viewportWidth / 2)).toBeLessThanOrEqual(1);
       expect.soft(Math.min(geometry.digits.x, geometry.label.x) - geometry.clock.x).toBeLessThanOrEqual(16);
+      const sharedGap = geometry.sidebar.x - (geometry.header.x + geometry.header.width);
+      expect.soft(geometry.sidebar.x - (geometry.digits.x + geometry.digits.width)).toBeLessThanOrEqual(sharedGap + 2);
+      expect.soft(geometry.sidebar.x - (geometry.label.x + geometry.label.width)).toBeLessThanOrEqual(sharedGap + 2);
       expect(geometry.label.x + geometry.label.width).toBeLessThanOrEqual(geometry.clock.x + geometry.clock.width);
       baseline ??= geometry;
-      expect(geometry.clock).toEqual(baseline.clock);
+      expect(geometry.clock.x + geometry.clock.width).toEqual(baseline.clock.x + baseline.clock.width);
       expect(geometry.digitBox).toEqual(baseline.digitBox);
+      expect(geometry.search).toEqual(baseline.search);
       expect(geometry.tabs).toEqual(baseline.tabs);
       for (const tab of await page.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 });
-      for (let i = 1; i < geometry.controls.length; i++) {
-        const previous = geometry.controls[i - 1]!;
-        expect(previous.x + previous.width).toBeLessThanOrEqual(geometry.controls[i]!.x + 1);
+      for (let i = 0; i < geometry.controls.length; i++) for (let j = i + 1; j < geometry.controls.length; j++) {
+        const a = geometry.controls[i]!, b = geometry.controls[j]!;
+        expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);
       }
     }
   });
+}
 }
 
 test('clock and status typography stay stable across Controls and minute ticks', async ({ page }, info) => {
@@ -77,20 +87,41 @@ test('clock and status typography stay stable across Controls and minute ticks',
       const s = getComputedStyle(el);
       return { fontFamily: s.fontFamily, fontSize: s.fontSize, fontWeight: s.fontWeight, letterSpacing: s.letterSpacing, textTransform: s.textTransform, textAlign: s.textAlign, lineHeight: s.lineHeight };
     };
-    return { clock: box(clock), value: box(value), label: box(label), valueStyle: style(value), labelStyle: style(label) };
+    const anchor = (el: Element) => {
+      const { right, y, height } = el.getBoundingClientRect();
+      return { right, y, height };
+    };
+    const range = document.createRange();
+    range.selectNodeContents(value.lastChild!);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { clock: anchor(clock), value: box(value), digits: { x, y, width, height },
+      label: anchor(label), valueStyle: style(value), labelStyle: style(label) };
   });
   const baseline = await capture();
+  const expectStableAfterTick = (current: Awaited<ReturnType<typeof capture>>) => {
+    // Different glyphs can have different ink widths in the display font.
+    // The right ink anchor, vertical position and allocated digit box must not move.
+    expect({ ...current, digits: baseline.digits }).toEqual(baseline);
+    expect(current.digits.x + current.digits.width).toEqual(baseline.digits.x + baseline.digits.width);
+    expect(current.digits.y).toEqual(baseline.digits.y);
+    expect(current.digits.height).toEqual(baseline.digits.height);
+  };
   await info.attach('Ahora Spanish', { body: await page.screenshot(), contentType: 'image/png' });
   for (const name of ['Mandos', 'Ahora']) {
-    const frames = page.evaluate(() => new Promise<{ x: number; y: number; width: number; height: number }[][]>(resolve => {
-      const frames: { x: number; y: number; width: number; height: number }[][] = [];
+    const frames = page.evaluate(() => new Promise<object[][]>(resolve => {
+      const frames: object[][] = [];
       const sample = () => {
         const label = [...document.querySelectorAll('small')].find(el => /^(Hora local|Juego listo|Comprobando…)$/.test(el.textContent ?? ''))!;
         const clock = label.parentElement!;
-        frames.push([clock, clock.querySelector('strong')!, label].map(el => {
-          const { x, y, width, height } = el.getBoundingClientRect();
-          return { x, y, width, height };
-        }));
+        const value = clock.querySelector('strong')!;
+        const frame = [clock, value, label].map((el, i) => {
+          const { x, y, width, height, right } = el.getBoundingClientRect();
+          return i === 1 ? { x, y, width, height } : { right, y, height };
+        });
+        const range = document.createRange();
+        range.selectNodeContents(value.lastChild!);
+        const { x, y, width, height } = range.getBoundingClientRect();
+        frames.push([...frame, { x, y, width, height }]);
         if (frames.length < 40) requestAnimationFrame(sample);
         else resolve(frames);
       };
@@ -104,7 +135,7 @@ test('clock and status typography stay stable across Controls and minute ticks',
     expect(after).toEqual(baseline);
     const captured = await frames;
     await info.attach(`${name} clock frames`, { body: JSON.stringify(captured), contentType: 'application/json' });
-    for (const frame of captured) expect(frame).toEqual([baseline.clock, baseline.value, baseline.label]);
+    for (const frame of captured) expect(frame).toEqual([baseline.clock, baseline.value, baseline.label, baseline.digits]);
   }
   await page.clock.install({ time: new Date(2026, 10, 28, 11, 11, 59) });
   for (const name of ['Mandos', 'Ahora']) {
@@ -115,18 +146,18 @@ test('clock and status typography stay stable across Controls and minute ticks',
     const previous = await value.innerText();
     await page.clock.fastForward(60_000);
     await expect(value).not.toHaveText(previous);
-    expect(await capture()).toEqual(baseline);
+    expectStableAfterTick(await capture());
   }
   await page.route('**/api/controls/focus', route => route.fulfill({ json: { focused: false, foreground: 'Fixture' } }));
   await page.getByRole('navigation').getByRole('button', { name: 'Mandos', exact: true }).tap();
   await expect(page.getByText('Juego sin foco', { exact: true })).toBeVisible();
-  expect(await capture()).toEqual(baseline);
+  expectStableAfterTick(await capture());
   await expect(page.getByText('Juego sin foco', { exact: true })).toHaveCSS('color', 'rgb(245, 194, 107)');
   await page.route('**/api/controls', route => route.fulfill({ json: { available: false, catalog: null } }));
   await page.getByRole('navigation').getByRole('button', { name: 'Ahora', exact: true }).tap();
   await page.getByRole('navigation').getByRole('button', { name: 'Mandos', exact: true }).tap();
   const unavailable = page.getByText('Envío no disponible', { exact: true });
   await expect(unavailable).toBeVisible();
-  expect(await capture()).toEqual(baseline);
+  expectStableAfterTick(await capture());
   expect(await unavailable.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
