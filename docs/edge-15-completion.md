@@ -28,6 +28,9 @@ preserves the existing reading scale, touch targets and non-Edge layout.
   traditional-layout checks also pass; these do not extend certified support.
 - `npm.cmd run typecheck`: passed (root and client).
 - `npm.cmd run build`: passed.
+- Integration tip `09d63ed` merged without conflicts. Post-merge run with
+  `CG_UI_PORT=4515 npm.cmd run test:ui -- tests/trade-review.spec.ts tests/contracts-edge.spec.ts --workers=1`
+  passed **19/19**; root typecheck and build passed again.
 
 This is deterministic fixture/browser evidence, not physical approval of Comercio.
 The existing #10 human approval applies to its recorded sample; Commerce still
