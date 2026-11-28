@@ -15,6 +15,59 @@ async function target(control: Locator) {
   expect(box!.height).toBeGreaterThanOrEqual(48);
 }
 
+for (const kind of ['alert', 'contract'] as const) {
+  test(`${kind} expiry stays paused while pointer remains after focus leaves`, async ({ page }) => {
+    await isolate(page);
+    await liveFixture(page);
+    await page.goto('/');
+    await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date());
+    if (kind === 'alert') {
+      await emit(page, 'alerts', [{ id: 'overlap', ts: new Date().toISOString(), kind: 'crime', level: 'danger', title: 'Overlap report', body: 'Read me', href: '#combate' }]);
+    } else {
+      const next = structuredClone(snapshot);
+      next.state!.missions.push({ ...next.state!.missions[0]!, id: 'overlap', title: 'Overlap briefing' });
+      await emit(page, 'state', next);
+    }
+    const notice = kind === 'alert' ? page.getByRole('region', { name: 'Alerts', exact: true }) : page.getByRole('status').filter({ hasText: 'Contract accepted' });
+    await notice.hover();
+    await notice.getByRole('link').focus();
+    await page.getByRole('combobox', { name: /theme/i }).focus();
+    await page.clock.fastForward(15_000);
+    await expect(notice).toBeVisible();
+    await notice.getByRole('link').focus();
+    await page.mouse.move(0, 0);
+    await page.clock.fastForward(15_000);
+    await expect(notice).toBeVisible();
+    await page.getByRole('combobox', { name: /theme/i }).focus();
+    await page.clock.fastForward(15_000);
+    await expect(notice.getByRole('link')).toHaveCount(0);
+  });
+}
+
+test('dismissing a focused alert with others remaining lets unattended and future alerts expire', async ({ page }) => {
+  await isolate(page);
+  await liveFixture(page);
+  await page.goto('/');
+  await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  const report = (id: string) => ({ id, ts: new Date().toISOString(), kind: 'crime', level: 'danger', title: `Report ${id}`, body: 'Read me', href: '#combate' });
+  await emit(page, 'alerts', [report('first'), report('second')]);
+  const alerts = page.getByRole('region', { name: 'Alerts', exact: true });
+  await alerts.getByRole('button', { name: 'Dismiss alert' }).first().focus();
+  await page.keyboard.press('Enter');
+  await expect(alerts.getByRole('link')).toHaveCount(1);
+  expect(await alerts.evaluate(el => el.contains(document.activeElement))).toBe(false);
+  await page.clock.fastForward(11_000);
+  await expect(alerts.getByRole('link')).toHaveCount(0);
+  await emit(page, 'alerts', [report('future')]);
+  await expect(alerts.getByRole('link')).toHaveCount(1);
+  await page.clock.fastForward(11_000);
+  await expect(alerts.getByRole('link')).toHaveCount(0);
+});
+
 test('live contract and multiple long alerts remain readable, dismissible and leave navigation usable', async ({ page }, info) => {
   await isolate(page);
   await liveFixture(page);

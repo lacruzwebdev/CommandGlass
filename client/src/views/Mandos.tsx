@@ -296,10 +296,12 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
               </button>
             ))}
           </div>
-          <button type="button" className="mx-icon-btn" onClick={() => { setSearchMissing(false); setOverlay('search'); }} aria-label={t('Buscar cualquier acción', 'Search any action')}>
-            <Search size={20} strokeWidth={1.7} aria-hidden />
-          </button>
-          <Clock focus={focus} available={data?.available ?? true} />
+          <div className="mx-head-tools">
+            <button type="button" className="mx-icon-btn" onClick={() => { setSearchMissing(false); setOverlay('search'); }} aria-label={t('Buscar cualquier acción', 'Search any action')}>
+              <Search size={20} strokeWidth={1.7} aria-hidden />
+            </button>
+            <Clock focus={focus} available={data?.available ?? true} />
+          </div>
         </header>
 
         {!data && <div className="mx-error" role="status">{t('Cargando controles…', 'Loading controls…')}</div>}

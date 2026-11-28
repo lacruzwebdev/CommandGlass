@@ -3,6 +3,62 @@ import { controlsFixture } from './mandos-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true });
 
+for (const lang of ['en', 'es']) {
+  test(`five mode tabs are geometrically centered and clock has no excessive leading space (${lang})`, async ({ page }, info) => {
+    await controlsFixture(page);
+    await page.route('**/api/settings', route => route.fulfill({ json: { lang } }));
+    await page.goto('/#mandos');
+    await expect(page.getByRole('tab')).toHaveCount(5);
+    await page.evaluate(() => document.fonts.ready);
+    const measure = () => page.getByRole('tablist').evaluate(tabs => {
+      const header = tabs.parentElement!;
+      const clock = header.querySelector('strong')!.parentElement!;
+      const box = (el: Element) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const ink = (el: Node) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const { x, y, width, height } = range.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      return { header: box(header), body: box(header.parentElement!.querySelector('.mx-body')!),
+        tabs: [...tabs.querySelectorAll('[role="tab"]')].map(box), clock: box(clock),
+        digitBox: box(clock.querySelector('strong')!), digits: ink(clock.querySelector('strong')!.lastChild!),
+        label: ink(clock.querySelector('small')!), controls: [...header.children].map(box) };
+    });
+    let baseline: Awaited<ReturnType<typeof measure>> | undefined;
+    for (const focused of [true, false, null, 'unavailable']) {
+      await page.route('**/api/controls/focus', route => route.fulfill({ json: { focused: focused === 'unavailable' ? true : focused, foreground: 'Fixture' } }));
+      if (focused === 'unavailable') await page.route('**/api/controls', route => route.fulfill({ json: { available: false, catalog: null } }));
+      if (focused !== true) {
+        await page.getByRole('navigation').getByRole('button', { name: lang === 'es' ? 'Ahora' : 'Now', exact: true }).tap();
+        await page.getByRole('navigation').getByRole('button', { name: lang === 'es' ? 'Mandos' : 'Controls', exact: true }).tap();
+      }
+      await expect(page.getByText(focused === 'unavailable' ? (lang === 'es' ? 'Envío no disponible' : 'Sending unavailable') : focused === null ? (lang === 'es' ? 'Comprobando…' : 'Checking…') : focused ? (lang === 'es' ? 'Juego listo' : 'Game ready') : (lang === 'es' ? 'Juego sin foco' : 'Game not focused'), { exact: true })).toBeVisible();
+      const geometry = await measure();
+      await info.attach(`geometry-${focused}`, { body: JSON.stringify(geometry, null, 2), contentType: 'application/json' });
+      await page.screenshot({ path: info.outputPath(`header-${lang}-${focused}.png`) });
+      const first = geometry.tabs[0]!;
+      const last = geometry.tabs.at(-1)!;
+      expect.soft(Math.abs((first.x + last.x + last.width) / 2 - (geometry.header.x + geometry.header.width / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs((first.x + last.x + last.width) / 2 - (geometry.body.x + geometry.body.width / 2))).toBeLessThanOrEqual(1);
+      expect.soft(Math.min(geometry.digits.x, geometry.label.x) - geometry.clock.x).toBeLessThanOrEqual(16);
+      expect(geometry.label.x + geometry.label.width).toBeLessThanOrEqual(geometry.clock.x + geometry.clock.width);
+      baseline ??= geometry;
+      expect(geometry.clock).toEqual(baseline.clock);
+      expect(geometry.digitBox).toEqual(baseline.digitBox);
+      expect(geometry.tabs).toEqual(baseline.tabs);
+      for (const tab of await page.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 });
+      for (let i = 1; i < geometry.controls.length; i++) {
+        const previous = geometry.controls[i - 1]!;
+        expect(previous.x + previous.width).toBeLessThanOrEqual(geometry.controls[i]!.x + 1);
+      }
+    }
+  });
+}
+
 test('clock and status typography stay stable across Controls and minute ticks', async ({ page }, info) => {
   await controlsFixture(page);
   await page.route('**/api/settings', route => route.fulfill({ json: { lang: 'es' } }));
