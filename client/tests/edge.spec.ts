@@ -3,6 +3,47 @@ import { events, isolate, liveFixture, snapshot } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 
+for (const populated of [false, true]) {
+  test(`right navigation stays fixed through entering and leaving Controls (${populated ? 'live sample' : 'minimal'})`, async ({ page }, info) => {
+    await isolate(page);
+    if (populated) await liveFixture(page);
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const nav = page.getByRole('navigation', { name: 'Sections' });
+    const geometry = () => nav.evaluate(el => [el, ...el.querySelectorAll('button')].map(node => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+    const baseline = await geometry();
+    for (const name of ['Controls', 'Now']) {
+      const frames = nav.evaluate(el => new Promise<{ x: number; y: number; width: number; height: number; pressed: boolean }[][]>(resolve => {
+        const frames: { x: number; y: number; width: number; height: number; pressed: boolean }[][] = [];
+        const capture = () => {
+          frames.push([el, ...el.querySelectorAll('button')].map(node => {
+            const { x, y, width, height } = node.getBoundingClientRect();
+            return { x, y, width, height, pressed: node.matches('button:active') };
+          }));
+          if (frames.length < 40) requestAnimationFrame(capture);
+          else resolve(frames);
+        };
+        requestAnimationFrame(capture);
+      }));
+      await nav.getByRole('button', { name, exact: true }).tap();
+      await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page');
+      const captured = await frames;
+      const settled = await geometry();
+      await info.attach(`${name} navigation geometry`, { body: JSON.stringify({ baseline, settled, frames: captured }), contentType: 'application/json' });
+      expect(settled).toEqual(baseline);
+      for (const frame of captured) {
+        for (const [index, { x, y, width, height, pressed }] of frame.entries()) {
+          // The pressed target intentionally scales for touch feedback; its neighbours must not move.
+          if (!pressed) expect({ x, y, width, height }).toEqual(baseline[index]);
+        }
+      }
+    }
+  });
+}
+
 for (const viewport of [{ width: 2560, height: 720 }, { width: 1280, height: 1000 }]) {
   test(`Now removes Health without removing session statistics at ${viewport.width}×${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
