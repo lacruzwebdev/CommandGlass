@@ -3,7 +3,7 @@ import { useLang } from '../lang.tsx';
 import { blockFresh, POWER_INDEX, useTelemetry, type Vehicle } from '../telemetry.ts';
 import './mfd.css';
 
-export interface MfdActionProps { btn: { id: string }; label?: string; fallbackLabel?: string }
+export interface MfdActionProps { btn: { id: string }; label?: string; fallbackLabel?: string; children?: ReactNode }
 export type MfdAction = ComponentType<MfdActionProps>;
 export interface ObservedShip { vehicle: Vehicle | null; freshness: 'missing' | 'stale' | 'live' }
 const ShipContext = createContext<ObservedShip>({ vehicle: null, freshness: 'missing' });
