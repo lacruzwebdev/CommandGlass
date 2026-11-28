@@ -63,12 +63,51 @@ de teclado activado a 06:54:15.005 UTC (`focusable=true`, `focused=true`) y desa
 a 06:54:48.084 UTC (`focusable=false`, `focused=false`). No se generaron acciones ni
 se cambió la muestra para obtener estos datos.
 
-Pendientes de confirmación final mediante la sesión coordinadora: tacto/listas
-independientes de Ahora, los diez accesos de navegación, preferencias y distancia
-aproximada. No se infieren postura ni comprobaciones adicionales de cancelación
+Nueva observación humana: distancia aproximada de un brazo, **60–70 cm**;
+**las listas de Ahora funcionan bien**; ligero desplazamiento de la barra derecha
+al entrar en Mandos. No constituye aprobación de idioma/tema ni de todos los accesos.
+
+Pendientes de confirmación final mediante la sesión coordinadora: revisión física
+de la corrección de ese desplazamiento, los diez accesos de navegación y preferencias.
+No se infieren postura ni comprobaciones adicionales de cancelación
 por cambio de contexto a partir de la aprobación de mantener/soltar.
 El feedback de Salud **no certifica el conjunto de #10**; la incidencia sigue abierta.
 Las listas de comprobación históricas sobre Salud quedan sustituidas por esta decisión.
+
+### Corrección del salto de navegación — 2026-11-28
+
+Base integrada: `b3867e56302e22b9ce1de289627acea695cda113`.
+Reproducción UI aislada a 2560×720, primero con datos y después minimizada sin
+snapshot de juego; ambos recorridos fallan con la misma geometría:
+
+```powershell
+$env:CG_UI_PORT='4198'
+npm.cmd --prefix client run test:ui -- edge.spec.ts --grep 'right navigation stays fixed' --reporter=line
+```
+
+Rojo: `1 failed`, `expect(settled).toEqual(baseline)`.
+Barra Ahora `(x=2352, y=14, ancho=184, alto=692)` frente a Mandos
+`(2352, 20, 184, 682)`. Los botones pasan de ~63,8 a ~62,8 px de alto.
+El cambio es persistente, no solo transitorio, y concuerda con el síntoma descrito;
+su correspondencia física final queda pendiente de revisión del usuario.
+
+Causa verificada por una única sonda CSS temporal: el padding vertical del marco
+inmersivo (inset+14 arriba / inset+12 abajo) sobrescribe el del marco de poca altura
+(inset+8 en ambos extremos). Al igualarlos desaparece el desplazamiento completo.
+La solución comparte esos insets en la regla Edge para `.app` y `.app.immersive`;
+la sonda se retiró. No se modificaron contenido, acciones ni datos.
+
+Verde: barra `(2352,14,184,692)` idéntica al entrar y salir; diez objetivos con
+posición/tamaño estable. Regresión captura 40 frames por transición y compara
+también la geometría final, tanto en caso mínimo como con snapshot representativo.
+Se conserva el feedback intencional `:active` (escala 0,97 solo del botón pulsado):
+durante esa pulsación se comprueban barra y vecinos; al terminar, todos los botones.
+Los JSON de geometría quedan adjuntos al resultado Playwright.
+
+**45/45 UI aprobadas**, tipos raíz/cliente y build correctos. Mapa #16 sin cambios.
+La preview sigue en el mismo worktree y sirve el CSS actualizado mediante HMR;
+no se cambió la pantalla del usuario, no se reinició Electron y no se enviaron
+acciones al juego. #10 permanece abierto.
 
 ## Sesión preparada de nuevo — 2026-11-28
 
