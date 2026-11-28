@@ -10,6 +10,7 @@ import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import { AlertSoundButton } from '../components/AlertCenter.tsx';
 import { Mfd } from '../components/Mfd.tsx';
+import { MfdLeft } from '../components/MfdLeft.tsx';
 import { MfdRight } from '../components/MfdRight.tsx';
 
 /**
@@ -326,7 +327,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
         </div>}
 
         <div className="mx-body">
-          {integrated ? <Mfd key={modeId} action={Pad} right={<MfdRight action={Pad} />} /> : <>
+          {integrated ? <Mfd key={modeId} action={Pad} left={<MfdLeft action={Pad} />} right={<MfdRight action={Pad} />} /> : <>
           <div className="mx-side left">{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero">
             <Hero mode={mode} />
