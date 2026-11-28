@@ -81,6 +81,21 @@ simuladas a 8777; no se arranca un servidor de juego para silenciarlas.
   entrada. Las ejecuciones posteriores usan el ejecutor simulado; no se arrancó el
   servidor del juego. Esta incidencia no constituye validación física.
 
+## Seguimiento P2 sobre `751bce5` (2026-11-28)
+
+- Cada envío tiene un límite de 8 s que abarca fetch y consumo del cuerpo JSON.
+  El aborto devuelve el error de conexión habitual y el temporizador se limpia
+  en `finally` tanto en éxito como en error.
+- Un down sin respuesta no se considera no ejecutado ni se reintenta: la cola
+  conserva el up solicitado al navegar y lo envía tras el timeout. El registro
+  de holds del servidor sigue esperando la ejecución de down antes de liberar.
+- Regresión roja antes del cambio: el down aceptado por la API simulada bloqueaba
+  el up. Dos casos Playwright verifican respuesta ausente y cuerpo JSON parcial
+  que nunca termina, aborto, liberación al navegar y otro ciclo down/up posterior.
+- Tipos raíz/cliente y build correctos; suite cliente completa **47/47** con
+  `PLAYWRIGHT_PORT=4191`, dos workers. Solo APIs simuladas para las entradas;
+  no se arrancó servidor de entrada ni ayudante real. Sin cambios de servidor.
+
 ## Bloqueo: aceptación física pendiente
 
 El segundo y tercer criterio de aceptación de #36 **no están completados

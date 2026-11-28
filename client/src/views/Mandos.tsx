@@ -201,6 +201,7 @@ function availability(a: BoundAction | undefined): Avail {
 
 // Keep ordering across unmount/remount and duplicate controls for the same action.
 const sends = new Map<string, Promise<SendResult>>();
+const SEND_TIMEOUT_MS = 8_000;
 function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): Promise<SendResult> {
   const previous = sends.get(id);
   const next = previous ? previous.then(() => deliver(id, phase, confirm)) : deliver(id, phase, confirm);
@@ -210,8 +211,13 @@ function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): Promis
 }
 
 async function deliver(id: string, phase: 'tap' | 'down' | 'up', confirm: boolean): Promise<SendResult> {
+  const controller = new AbortController();
+  // Covers headers AND body. An ambiguous down must still let the queued up
+  // reach the server, whose hold registry serializes release after execution.
+  const timer = window.setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
   try {
     const res = await fetch('/api/controls/send', {
+      signal: controller.signal,
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -220,6 +226,8 @@ async function deliver(id: string, phase: 'tap' | 'down' | 'up', confirm: boolea
     return (await res.json()) as SendResult;
   } catch {
     return { ok: false, reason: 'error', message: tr('Sin conexión con el PC. Comprueba que CommandGlass sigue abierto.', 'No connection to the PC. Make sure CommandGlass is still running.') };
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
