@@ -9,6 +9,7 @@ import { tr, useLang } from '../lang.tsx';
 import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import { AlertSoundButton } from '../components/AlertCenter.tsx';
+import { Mfd } from '../components/Mfd.tsx';
 
 /**
  * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, a pie, minería,
@@ -224,7 +225,7 @@ function loadSaved(): Saved {
   return { mode: 'nave', auto: true };
 }
 
-export function Mandos({ onExit, theme }: { onExit: () => void; theme: ManufacturerTheme }) {
+export function Mandos({ onExit, theme, navigation }: { onExit: () => void; theme: ManufacturerTheme; navigation?: ReactNode }) {
   const { snapshot, liveEvents } = useLive();
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
@@ -251,6 +252,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
   const suggested: ModeId = snapshot?.state?.ship ? 'nave' : 'pie';
   const modeId = saved.auto ? suggested : saved.mode;
   const mode = MODES.find((m) => m.id === modeId) ?? MODES[0]!;
+  const integrated = modeId === 'nave' || modeId === 'combate';
   useEffect(() => {
     try {
       localStorage.setItem(STORE, JSON.stringify(saved));
@@ -285,7 +287,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
 
   return (
     <MandosCtx.Provider value={ctx}>
-      <div className="mx" data-mode={mode.id}>
+      <div className={`mx ${integrated ? 'mfd-active' : ''}`} data-mode={mode.id}>
         <header className="mx-head">
           <button type="button" className="mx-back" onClick={onExit} aria-label={t('Volver a las secciones de CommandGlass', 'Back to the CommandGlass sections')}>
             <ChevronLeft size={18} aria-hidden />
@@ -318,11 +320,12 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
 
         {data?.error && <div className="mx-error" role="alert">{data.error}</div>}
 
-        <div className="mx-top">
+        {!integrated && <div className="mx-top">
           {mode.top.map((btn, i) => <Pad key={`${mode.id}-top-${i}`} btn={btn} />)}
-        </div>
+        </div>}
 
         <div className="mx-body">
+          {integrated ? <Mfd key={modeId} action={Pad} /> : <>
           <div className="mx-side left">{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero">
             <Hero mode={mode} />
@@ -331,13 +334,14 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
             )}
           </div>
           <div className="mx-side right">{mode.right.map((s, i) => <SideBlock key={`${mode.id}-r${i}`} side={s} />)}</div>
+          </>}
 
           {overlay === 'emergency' && <EmergencySheet onClose={() => setOverlay('none')} />}
           {overlay === 'search' && <SearchSheet missingOnly={searchMissing} setMissingOnly={setSearchMissing} onClose={() => setOverlay('none')} />}
           {toast && <div className={`mx-toast ${toast.kind}`} role="status"><span className="mx-toast-dot" />{toast.text}</div>}
         </div>
 
-        <footer className="mx-dock" aria-label={t('Siempre a mano', 'Always at hand')}>
+        {integrated ? navigation : <footer className="mx-dock" aria-label={t('Siempre a mano', 'Always at hand')}>
           {DOCK_LEFT.map((btn, i) => <Pad key={`dl${i}`} btn={btn} className="dock" />)}
           <div className="mx-dock-emblem" aria-hidden><img src={THEMES[theme].logo} alt="" width={62} height={53} /></div>
           {DOCK_RIGHT.map((btn, i) => <Pad key={`dr${i}`} btn={btn} className="dock" />)}
@@ -345,7 +349,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
             <Lock size={18} strokeWidth={1.7} aria-hidden />
             <span>{t('Emergencia', 'Emergency')}</span>
           </button>
-        </footer>
+        </footer>}
       </div>
     </MandosCtx.Provider>
   );
@@ -358,12 +362,19 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
  * Acciones de modo «mantener» del juego: se envían mientras el dedo está encima.
  * Acciones delicadas: mantener 1,5 s para confirmar; si se suelta antes, no se envía nada.
  */
-function Pad({ btn, className = '', children, style, label: labelOverride }: { btn: Btn; className?: string; children?: ReactNode; style?: CSSProperties; label?: string }) {
+export function Pad({ btn, className = '', children, style, label: labelOverride }: { btn: Btn; className?: string; children?: ReactNode; style?: CSSProperties; label?: string }) {
   const { byId, notify } = useMandos();
   const { t } = useLang();
   const [phase, setPhase] = useState<'idle' | 'busy' | 'ok' | 'err' | 'holding' | 'arming'>('idle');
   const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const held = useRef(false);
+  useEffect(() => () => {
+    window.clearTimeout(timer.current);
+    if (held.current) {
+      held.current = false;
+      void send(btn.id, 'up');
+    }
+  }, [btn.id]);
 
   if (!btn.id) return <span className="mx-gap" aria-hidden />;
 
@@ -375,6 +386,7 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
   const settle = (r: SendResult) => {
     if (r.ok) {
       setPhase('ok');
+      if (labelOverride) notify('ok', t('Entrada enviada · pendiente de observar el resultado', 'Input sent · result not yet observed'));
       timer.current = window.setTimeout(() => setPhase('idle'), 500);
     } else {
       setPhase('err');
@@ -407,6 +419,8 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
         settle(await send(btn.id, 'tap', true));
       }, ARM_MS);
     } else if (continuous) {
+      if (held.current) return;
+      held.current = true;
       setPhase('holding');
       void send(btn.id, 'down').then((r) => !r.ok && settle(r));
     }
@@ -417,7 +431,8 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
       window.clearTimeout(timer.current);
       setPhase('idle');
       notify('warn', t('Has soltado antes de tiempo: no se ha enviado nada.', 'Released too early: nothing was sent.'));
-    } else if (phase === 'holding') {
+    } else if (held.current) {
+      held.current = false;
       setPhase('idle');
       void send(btn.id, 'up');
     }
@@ -436,6 +451,7 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
   return (
     <button
       type="button"
+      aria-disabled={avail !== 'ok' || undefined}
       className={classes}
       style={{ ...style, ...(action ? { ['--hold' as string]: `${Math.max(action.plan.holdMs, 300)}ms` } : {}) }}
       onClick={onClick}

@@ -62,6 +62,9 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - Medidas iniciales acordadas: texto operativo de 20–24 px, secundario de 18 px y controles de al menos 48 px, con separación suficiente. Ajustar tras validación física, sin tratar los tamaños CSS como garantía de legibilidad.
 - No usar reducción global mediante zoom para hacer caber una composición que vuelve pequeñas sus etiquetas. Resolver el espacio mediante distribución y dimensionado.
 - Mantener toda la información actual. La redistribución no debe convertir contenido visible en detalles ocultos por defecto para ganar espacio.
+  Excepción acordada en #31 para Controles/Nave y Combate: los detalles de sistemas pueden estar en
+  la Página del MFD seleccionada (Energía o Configuración). Permanecen visibles identidad de nave,
+  velocidad, hidrógeno, vigencia y los diez accesos globales. Telemetría conserva su experiencia independiente.
 - Los diez accesos de navegación deben estar visibles sin desplazamiento. Resolver también su integración en Mandos, que actualmente utiliza un marco inmersivo distinto.
 - Integrar ubicación, nave, sesión y otros datos comunes en cada composición sin repetición dentro de la misma pantalla. La forma exacta del antiguo HUD puede cambiar.
 - Separar bloques de información de listas de registros: los bloques deben aprovechar el espacio simultáneamente; los registros que crecen pueden desplazarse dentro de su área.

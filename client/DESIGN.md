@@ -187,7 +187,12 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
 
 - **Sin marco de secciones.** En `#mandos`, `App` pinta `.app.immersive` con `<Mandos onExit>`: sin barra
   lateral, cabecera ni franja de estado. «‹ CommandGlass» vuelve a Ahora.
-- **Misma estructura en los seis modos** (Nave, Combate, A pie, Minería, Chatarreo, Social):
+- **Nave y Combate: MFD integrado (#31, entrega Energía #32).** Cabecera de modos, resumen permanente
+  (identidad, velocidad, hidrógeno y vigencia), tres zonas y franja compacta de diez secciones.
+  La página Energía contiene asignación de armas/motores/escudos y restablecimiento; la alimentación
+  observada se presenta aparte, sin porcentajes de reparto. Los laterales se completan en #33/#34
+  y Configuración/navegación local en #35. El tema sigue siendo la elección del usuario.
+- **Los otros cuatro modos conservan su estructura** (A pie, Minería, Chatarreo, Social):
   cabecera con pestañas → `.mx-top` (6 conmutadores) → `.mx-body` (grupo izquierdo, **control central**,
   grupo derecho) → `.mx-dock` (aceptar, rechazar, mobiGlas · logo · mapa, chat, emergencia).
 - **Los botones (`.mpad`) dicen qué hacen, nunca la tecla.** Llevan el nombre oficial de la acción del
@@ -200,11 +205,18 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
 - **Sin tecla de teclado** (`.off`, borde discontinuo, etiqueta ámbar): no hay tecla en el perfil o va
   con el ratón. El grupo lo avisa y **Buscar › Sin tecla en Mandos** las lista para asignarlas en el juego.
   Nunca se escribe en los ficheros del juego.
-- **Sin falsos interruptores:** el juego no informa del estado (tren, luces…), así que no hay on/off.
+- **Sin falsos interruptores:** solo representar estados con correspondencia de telemetría confirmada.
+  Los IFCS no interpretados no permiten afirmar ON/OFF. Entrada enviada no significa efecto observado.
+  Un bloque de nave ausente es «Sin datos»; uno antiguo (más de 1500 ms) o una lectura interrumpida
+  es «Desactualizado». La interrupción conserva valores anteriores sin impedir enviar acciones.
 - **Auto** cambia entre Nave y A pie según haya nave en el estado; el resto de modos se eligen a mano.
   El modo se guarda en `localStorage` (`cg-mandos`), compartido por las ventanas del mismo origen.
 - **Tamaños:** los controles centrales tienen medida fija y se reducen con `zoom` en poca altura o en
   vertical; en vertical el control central pasa arriba a lo ancho y los grupos van debajo.
+  Esta regla heredada corresponde a los cuatro modos anteriores. El MFD usa distribución sin zoom,
+  texto operativo de 20–24 px, secundario de 18 px y objetivos táctiles mínimos de 48 px.
+  Playwright comprueba 2560×720 CSS; la escala de Windows y la legibilidad/tacto en Xeneon Edge
+  requieren validación física, no se deducen de ese viewport automatizado.
 
 ## Telemetría
 

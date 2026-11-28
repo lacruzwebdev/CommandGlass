@@ -71,7 +71,15 @@ export function App() {
     return (
         <div className="app immersive" data-theme={theme}>
         <span className="hud-notch" aria-hidden />
-        <Mandos onExit={() => go('ahora')} theme={theme} />
+        <Mandos onExit={() => go('ahora')} theme={theme} navigation={
+          <nav className="mfd-nav" aria-label={t('Secciones', 'Sections')}>
+            {SECTIONS.map((s) => (
+              <button key={s.id} type="button" onClick={() => go(s.id)} aria-current={s.id === section.id ? 'page' : undefined}>
+                <s.icon size={20} aria-hidden />{t(s.label)}
+              </button>
+            ))}
+          </nav>
+        } />
       </div>
     );
   }
