@@ -67,7 +67,8 @@ export function Comercio() {
   return (
     <div className="stack trade-view">
       {failed && failure}
-      <Mercado />
+      <div className="trade-market-slot"><Mercado /></div>
+      <section className="stack trade-economy" tabIndex={0} aria-label={t('Economía personal', 'Personal economy')}>
       <div className="grid g2">
         <section className="panel" aria-label={t('Cartera', 'Wallet')}>
           <div className="label"><Wallet size={14} aria-hidden /> {t('Cartera estimada', 'Estimated Wallet')}</div>
@@ -211,6 +212,7 @@ export function Comercio() {
           </section>
         </div>
       </div>
+      </section>
     </div>
   );
 }

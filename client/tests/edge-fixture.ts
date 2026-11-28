@@ -51,6 +51,11 @@ export async function liveFixture(page: Page, value = snapshot) {
       closed = false;
       constructor() {
         super();
+        window.addEventListener('fixture-stream', (event) => {
+          if (this.closed) return;
+          const { type, data } = (event as CustomEvent).detail;
+          this.dispatchEvent(new MessageEvent(type, { data: JSON.stringify(data) }));
+        });
         queueMicrotask(() => {
           if (this.closed) return;
           this.onopen?.();

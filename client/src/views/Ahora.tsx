@@ -1,9 +1,8 @@
-import { Activity, Crosshair, FileText, HeartPulse, MapPin, Rocket, ShieldAlert, ShieldCheck, Target } from 'lucide-react';
+import { Activity, Crosshair, FileText, MapPin, Rocket, ShieldAlert, ShieldCheck, Target } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ContractGains } from '../components/ContractGains.tsx';
 import { EventRow } from '../components/EventRow.tsx';
 import { useLang } from '../lang.tsx';
-import { BODY_PART, MEDBED, SEVERITY } from '../terms.ts';
 import { duration, hhmm, n } from '../format.ts';
 import { getJson, mergeEvents, useLive } from '../live.tsx';
 import type { GameEvent, LiveState } from '../types.ts';
@@ -68,9 +67,8 @@ export function Ahora() {
         <ShipCard s={state} />
       </div>
 
-      <div className="grid g3 now-activity">
+      <div className="grid g2 now-activity">
         <MissionsCard s={state} />
-        <HealthCard s={state} />
         <SessionCard s={state} />
       </div>
 
@@ -180,57 +178,6 @@ function MissionsCard({ s }: { s: LiveState }) {
           )}
         </div>
       ))}
-    </div>
-  );
-}
-
-function HealthCard({ s }: { s: LiveState }) {
-  const { t } = useLang();
-  const injuries = s.injuries ?? [];
-  const downed = s.downedAt && Date.now() - Date.parse(s.downedAt) < 15 * 60_000;
-  // El nivel más exigente manda: nivel 1 = solo hospitales y camas de nivel 1.
-  const worstTier = injuries.length ? Math.min(...injuries.map((i) => i.tier || 3)) : null;
-  const tone = downed ? 'warn' : injuries.some((i) => i.severity === 'Severe') ? 'warn' : '';
-  return (
-    <div className={`panel now-health ${tone}`} role="region" aria-label={t('Salud', 'Health')} tabIndex={0}>
-      <div className="label"><HeartPulse size={14} aria-hidden /> {t('Salud', 'Health')}</div>
-      {downed ? (
-        <>
-          <div className="big">{t('Incapacitado', 'Incapacitated')}</div>
-          <div className="sub">
-            {t(
-              `Desde las ${hhmm(s.downedAt!)}. Pide rescate manteniendo la tecla en el juego o desde Mandos.`,
-              `Since ${hhmm(s.downedAt!)}. Call for rescue by holding the key in game or from Controls.`,
-            )}
-          </div>
-          <a className="chip on health-cta" href="#mandos">{t('Ir a Mandos', 'Go to Controls')}</a>
-        </>
-      ) : injuries.length === 0 ? (
-        <>
-          <div className="big">{t('Sin heridas', 'No injuries')}</div>
-          <div className="sub">
-            {s.lastDeathAt
-              ? t(`Última muerte a las ${hhmm(s.lastDeathAt)}`, `Last death at ${hhmm(s.lastDeathAt)}`)
-              : t('Nada que curar en esta sesión.', 'Nothing to heal this session.')}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="big">{injuries.length} {injuries.length === 1 ? t('herida', 'injury') : t('heridas', 'injuries')}</div>
-          {injuries.map((i) => (
-            <div key={i.part} className="kv">
-              <span>{BODY_PART[i.part] ? t(BODY_PART[i.part]!) : i.part}</span>
-              <span className={i.severity === 'Severe' ? 'desk-bad' : 'faint'}>{SEVERITY[i.severity] ? t(SEVERITY[i.severity]!) : i.severity} · Tier {i.tier}</span>
-            </div>
-          ))}
-          <div className="sub health-tip">
-            {t(
-              `Necesitas una ${t(MEDBED)} de Tier ${worstTier} o mejor (cuanto menor el número, mejor). Los hospitales de las ciudades curan todo.`,
-              `You need a Tier ${worstTier} ${t(MEDBED)} or better (the lower the number, the better). City hospitals heal everything.`,
-            )}
-          </div>
-        </>
-      )}
     </div>
   );
 }

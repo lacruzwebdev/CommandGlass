@@ -1,9 +1,23 @@
 /* Feedback occupies its own row rather than covering a control or search result. */
 .mx > .mx-toast { position: static; transform: none; max-width: none; flex: none; }
 .mx-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mx-head-tools { display: flex; align-items: center; gap: 10px; align-self: start; }
 
-/* Edge: reserve global navigation and distribute all six modes without zoom. */
+/* Edge: reserve global navigation and distribute all five modes without zoom. */
 @media (min-width: 1600px) and (max-height: 900px) {
+  .mx-head { position: relative; }
+  /* The reference is the whole display, including navigation, not this header.
+     Its origin is the shell's left inset; no sidebar width is assumed here. */
+  .mx-head .mx-tabs {
+    position: absolute;
+    left: calc(50vw - var(--inset-l) - var(--pad));
+    top: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+  }
+  /* Search stays with the brand, independent of the intrinsic status-label width. */
+  .mx-head-tools { display: contents; }
+  .mx-head .mx-clock { margin-left: auto; }
   .mx[data-mode] {
     gap: 10px;
     overflow: auto;
@@ -13,7 +27,7 @@
     min-height: 48px;
   }
   .mx[data-mode] :is(.mx-tab, .mx-back span, .mx-cover) { font-size: 20px; }
-  .mx[data-mode] :is(.mx-clock small, .mx-group-title, .mpad-badge, .mx-track-label, .q-hint, .target-caption, .mx-banner, .mx-error) {
+  .mx[data-mode] :is(.mx-group-title, .mpad-badge, .mx-track-label, .q-hint, .target-caption, .mx-banner, .mx-error) {
     font-size: 18px;
     letter-spacing: .03em;
     line-height: 1.15;
@@ -89,4 +103,10 @@
     overflow-y: auto;
     grid-template-rows: minmax(360px, 1fr);
   }
+}
+
+@media (min-width: 1600px) and (max-width: 1950px) and (max-height: 600px) {
+  /* Two-column navigation consumes extra width in these stress viewports. */
+  .mx-head { min-height: 110px; padding-bottom: 58px; }
+  .mx-head .mx-tabs { top: auto; bottom: 0; transform: translateX(-50%); }
 }

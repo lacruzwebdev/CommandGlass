@@ -2,88 +2,14 @@ import { CircleHelp, Copy, Crosshair, HeartPulse, Pause, Play, Power, Rocket, Sh
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { n } from '../format.ts';
 import { locale, tr, useLang } from '../lang.tsx';
-import { getJson } from '../live.tsx';
+import { useTelemetry } from '../telemetry.ts';
+import type { Actor, Link, TelemetrySnapshot as Snapshot, Vehicle, Vital, Weapons } from '../telemetry-types.ts';
 import './telemetry-edge.css';
 
 /**
  * Telemetría del juego (gRPC local de Star Citizen, solo lectura): personaje, nave y armas en directo.
  * Diseño: client/DESIGN.md › Telemetría. Los nombres del juego (class_name, armas, asientos) van tal cual.
  */
-
-// ---------------------------------------------------------------- datos (espejo de server/src/game/telemetry.ts)
-
-interface Vital {
-  current: number;
-  max: number;
-}
-
-interface Actor {
-  health: Vital;
-  oxygen: Vital;
-  hunger: Vital;
-  thirst: Vital;
-  bodyTemperature: number;
-  intoxication: number;
-  heartRate: number;
-  gravity: number;
-  pressure: number;
-  locomotion: number;
-  crewRole: number;
-  seatName: string;
-  uecBalance: number | null;
-  externalTemperature: number;
-  radiation: number;
-  breathable: boolean;
-}
-
-interface Vehicle {
-  name: string;
-  className: string;
-  type: number;
-  annunciators: number[];
-  landed: boolean;
-  gear: number;
-  vtol: number;
-  speed: number;
-  hydrogen: number;
-  quantum: number | null;
-  gForce: number;
-  gForceMax: number;
-  boost: { engaged: boolean; output: number; reserves: number };
-  altitude: number | null;
-  radarAltitude: number | null;
-  verticalSpeed: number;
-  atmosphericDensity: number | null;
-  heading: number;
-  power: boolean[];
-  ifcs: boolean[];
-}
-
-interface Weapons {
-  weapons: { name: string; powered: boolean; ready: boolean; inGroup: boolean }[];
-  countermeasures: { type: number; amount: number }[];
-}
-
-type Link = 'off' | 'waiting' | 'live' | 'stale';
-
-interface Snapshot {
-  link: Link;
-  port: number | null;
-  hz: number;
-  frames: number;
-  lastFrameAgoMs: number | null;
-  waitingMs: number | null;
-  blocks: Record<string, number | null>;
-  actor: Actor | null;
-  vehicle: Vehicle | null;
-  weapons: Weapons | null;
-  debug?: {
-    raw: Record<string, unknown> | null;
-    rawBytes: number;
-    hzHistory: number[];
-    intervalMs: { last: number | null; min: number | null; max: number | null };
-  };
-}
 
 type T = ReturnType<typeof useLang>['t'];
 type Bi = [string, string];
@@ -149,35 +75,9 @@ export function Telemetria() {
   const [view, setView] = useState<'panel' | 'debug'>('panel');
   const [help, setHelp] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [snap, setSnap] = useState<Snapshot | null>(null);
-  const [failed, setFailed] = useState(false);
   const [frozen, setFrozen] = useState<Snapshot['debug'] | null>(null);
   const debug = view === 'debug';
-
-  // 4 veces por segundo (2 en depuración, que pesa más). Con la pestaña oculta no se pide nada.
-  useEffect(() => {
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      if (!document.hidden) {
-        try {
-          const s = await getJson<Snapshot>(debug ? '/api/telemetry?debug=1' : '/api/telemetry');
-          if (alive) {
-            setSnap(s);
-            setFailed(false);
-          }
-        } catch {
-          if (alive) setFailed(true);
-        }
-      }
-      if (alive) timer = setTimeout(poll, debug ? 500 : 250);
-    };
-    void poll();
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [debug]);
+  const { snap, failed } = useTelemetry(true, debug);
 
   const loading = !snap && !failed;
   const link: Link = failed && snap ? 'stale' : snap?.link ?? 'off';

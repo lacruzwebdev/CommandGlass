@@ -73,12 +73,11 @@ export function Contratos() {
 
   return (
     <div className="stack contracts-layout">
-      <div className="stack contracts-overview" role="region" aria-label={t('Briefings y resumen', 'Briefings and summary')} tabIndex={0}>
+      <section className="contracts-active" aria-label={t('En curso', 'In progress')} tabIndex={0}>
       {error && <div className="panel">
         <p role="alert">{t('No se pudieron actualizar los contratos. Se muestran los últimos datos recibidos.', 'Could not refresh contracts. Showing the last received data.')}</p>
         <button className="chip" onClick={load}>{t('Reintentar', 'Retry')}</button>
       </div>}
-      <section aria-label={t('En curso', 'In progress')}>
         {live && activeIds.size > 0 ? (
           <div className="stack">
             {[...activeIds].map((id) => <BriefingCard key={`${id}-${lastMissionEvent}`} id={id} />)}
@@ -101,7 +100,8 @@ export function Contratos() {
         )}
       </section>
 
-      <div className="grid g2">
+      <div className="stack contracts-overview">
+      <div className="grid g2 contracts-statistics" role="region" aria-label={t('Estadísticas', 'Statistics')} tabIndex={0}>
         <section className="panel" aria-label={t('Resumen', 'Summary')}>
           <div className="label"><History size={14} aria-hidden /> {t('Tu historial', 'Your history')}</div>
           <div className="stat-grid">
@@ -147,7 +147,7 @@ export function Contratos() {
       </div>
 
       {data.factions.length > 0 && (
-        <section className="panel" aria-label={t('Facciones', 'Factions')}>
+        <section className="panel contracts-factions" aria-label={t('Facciones', 'Factions')} tabIndex={0}>
           <div className="label"><Users size={14} aria-hidden /> {t('Reputación estimada por facción', 'Estimated Reputation by faction')}</div>
           <div className="faction-grid">
             {data.factions.slice(0, 12).map((f) => (
@@ -378,9 +378,6 @@ function BriefingCard({ id }: { id: string }) {
         {record}
       </div>
 
-      {d.community && <CommunityBox c={d.community} info={d.communityInfo} />}
-      {intel && <IntelBox intel={intel} wiki={d.wiki} />}
-
       {current && (
         <div className="brief-now">
           <CircleDot size={18} aria-hidden />
@@ -390,6 +387,9 @@ function BriefingCard({ id }: { id: string }) {
           </div>
         </div>
       )}
+
+      {d.community && <CommunityBox c={d.community} info={d.communityInfo} />}
+      {intel && <IntelBox intel={intel} wiki={d.wiki} />}
 
       <div className="grid g2 brief-grid">
         <div>

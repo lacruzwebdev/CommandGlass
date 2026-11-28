@@ -1,7 +1,81 @@
 import { expect, test } from '@playwright/test';
 import { tradeFixture } from './trade-review-fixture';
 
-test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce' });
+test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce', hasTouch: true });
+
+for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }]) {
+  test(`economy refresh failure retains bounded market and personal context at ${viewport.width}`, async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await tradeFixture(page);
+    await page.goto('/#comercio');
+    const market = page.getByRole('region', { name: 'Market here', exact: true });
+    const detail = page.getByRole('region', { name: 'Search commodity', exact: true });
+    const economy = page.getByRole('region', { name: 'Personal economy', exact: true });
+    await market.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true }).tap();
+    await expect(detail.getByText('Cheapest to buy', { exact: true })).toBeVisible();
+    const fail = (route: import('@playwright/test').Route) => route.fulfill({ status: 503, json: {} });
+    await page.route('**/api/economy', fail);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: {
+      type: 'events', data: [{ id: 999, sessionId: 1, ts: new Date().toISOString(), type: 'purchase', category: 'economy', importance: 1, summary: 'Supply purchase', data: {} }],
+    } })));
+    await expect(page.getByRole('alert')).toContainText('Could not load trade.');
+    await page.screenshot({ path: info.outputPath('refresh-failure.png') });
+    for (const region of [economy, market, detail]) await expect(region).toBeInViewport({ ratio: 1 });
+    const position = await economy.boundingBox();
+    await market.focus();
+    await page.keyboard.press('End');
+    await expect(market.getByRole('button', { name: /Show all/ })).toBeInViewport();
+    expect(await economy.boundingBox()).toEqual(position);
+    await economy.focus();
+    await page.keyboard.press('End');
+    await expect(economy.getByText('Expedition supply crate 30', { exact: false })).toBeInViewport();
+    await expect(detail).toBeInViewport({ ratio: 1 });
+    await page.unroute('**/api/economy', fail);
+    await page.getByRole('button', { name: 'Retry', exact: true }).tap();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    for (const region of [economy, market, detail]) await expect(region).toBeInViewport({ ratio: 1 });
+  });
+}
+test('personal economy stays alongside long market, routes and selected detail while each scrolls', async ({ page }) => {
+  await tradeFixture(page);
+  await page.goto('/#comercio');
+  const wallet = page.getByRole('region', { name: 'Wallet', exact: true });
+  const totals = page.getByRole('region', { name: 'Totals', exact: true });
+  const market = page.getByRole('region', { name: 'Market here', exact: true });
+  const routes = page.getByRole('region', { name: 'Trade routes', exact: true });
+  const detail = page.getByRole('region', { name: 'Search commodity', exact: true });
+  const balance = wallet.getByText(/≈/);
+  const spent = totals.getByText('5,000', { exact: true }).first();
+  await expect(market).toBeVisible();
+  await expect(balance).toBeInViewport({ ratio: 1 });
+  await expect(spent).toBeInViewport({ ratio: 1 });
+  const economyPosition = await balance.boundingBox();
+  await market.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true }).tap();
+  await expect(detail.getByText('Cheapest to buy', { exact: true })).toBeInViewport({ ratio: 1 });
+  for (const [region, last] of [
+    [market, market.getByRole('button', { name: /Show all/ })],
+    [routes, routes.getByText(/Travel isn't factored in/)],
+    [detail, detail.getByRole('button', { name: 'Change UEX token' })],
+  ] as const) {
+    await region.focus();
+    await page.keyboard.press('End');
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(balance).toBeInViewport({ ratio: 1 });
+    await expect(spent).toBeInViewport({ ratio: 1 });
+    expect(await balance.boundingBox()).toEqual(economyPosition);
+  }
+  await market.getByRole('button', { name: /Show all/ }).click();
+  await market.getByRole('button', { name: 'Quantanium expedition grade 24', exact: true }).tap();
+  await expect(detail.getByRole('textbox')).toHaveValue('Quantanium expedition grade 24');
+  await expect(detail.getByText('Cheapest to buy', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(detail.getByText('Mining outpost distribution terminal 1 for grade 24', { exact: false })).toBeInViewport({ ratio: 1 });
+  await expect(balance).toBeInViewport({ ratio: 1 });
+  await expect(spent).toBeInViewport({ ratio: 1 });
+  await page.getByRole('region', { name: 'Recent purchases', exact: true }).getByText('Expedition supply crate 30', { exact: false }).scrollIntoViewIfNeeded();
+  await expect(page.getByText('Expedition supply crate 30', { exact: false })).toBeInViewport({ ratio: 1 });
+  await expect(detail.getByText('Cheapest to buy', { exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 test('initial market failure has readable loading, error and retry', async ({ page }, info) => {
   await tradeFixture(page);
   let release!: () => void;

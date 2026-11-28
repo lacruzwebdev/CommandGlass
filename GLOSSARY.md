@@ -5,7 +5,22 @@ Vocabulario de la personalización visual de CommandGlass.
 ## Language
 
 **Fabricante (manufacturer)**:
-Marca de naves del universo de Star Citizen, como RSI o Anvil, cuya identidad visual inspira un tema.
+Marca de vehículos del universo de Star Citizen, como RSI o Anvil, cuya identidad visual inspira un tema. Grey representa a Greycat Industrial.
 
 **Tema de fabricante**:
-Identidad visual de la aplicación basada en el logo y los colores de un fabricante. Es una elección del usuario independiente de la nave consultada.
+Identidad visual de la aplicación basada en el logo y los colores de un fabricante. Puede fijarse mediante selección manual o seguir al vehículo activo mediante Auto; consultar una nave no cambia esta elección.
+
+**Preferencia de tema**:
+Elección del usuario entre una selección manual y Auto.
+
+**Selección manual**:
+Preferencia que fija un tema de fabricante independientemente del vehículo activo.
+
+**Auto**:
+Preferencia que selecciona el tema según el fabricante del vehículo activo en telemetría.
+
+**Tema efectivo**:
+Tema de fabricante que se muestra en la aplicación, fijado manualmente o resuelto por Auto.
+
+**Vehículo activo en telemetría**:
+Vehículo que el juego comunica en la telemetría actual, independientemente del rol del jugador o de la propiedad del vehículo. Es distinto de la nave registrada en el log o consultada en el hangar.

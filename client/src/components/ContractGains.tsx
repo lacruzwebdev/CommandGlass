@@ -4,6 +4,7 @@ import { n } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { useLive } from '../live.tsx';
 import type { ActiveMission } from '../types.ts';
+import { useNoticeExpiry } from './useNoticeExpiry.ts';
 
 /** Lo que da un contrato: reputación por facción, recompensa y si es ilegal (datos de la wiki). */
 export function ContractGains({ intel }: { intel: ActiveMission['intel'] }) {
@@ -39,6 +40,7 @@ export function ContractToast() {
   const missions = snapshot?.state?.missions ?? [];
   const known = useRef<Set<string> | null>(null);
   const [toast, setToast] = useState<ActiveMission | null>(null);
+  const expiry = useNoticeExpiry(toast, toast !== null, 14_000, () => setToast(null));
 
   useEffect(() => {
     const ids = new Set(missions.map((m) => m.id));
@@ -55,15 +57,10 @@ export function ContractToast() {
   // Si la ficha de la wiki llega después, se actualiza el aviso abierto.
   const current = toast ? (missions.find((m) => m.id === toast.id) ?? toast) : null;
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 14_000);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
   if (!current) return null;
   return (
-    <div className="toast" role="status" aria-live="polite">
+    <div className="toast" role="status" aria-live="polite"
+      {...expiry}>
       <div className="toast-head">
         <FileCheck size={16} aria-hidden /> {t('Contrato aceptado', 'Contract accepted')}
         <button className="toast-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss alert')}><X size={16} aria-hidden /></button>

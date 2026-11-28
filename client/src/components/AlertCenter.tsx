@@ -2,6 +2,7 @@ import { Bell, BellOff, HeartPulse, Pickaxe, ShieldAlert, Skull, Sparkles, Sword
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../lang.tsx';
 import { useLive, type Alert } from '../live.tsx';
+import { useNoticeExpiry } from './useNoticeExpiry.ts';
 
 /**
  * Avisos emergentes en los paneles (lo que el servidor considera importante: espacio sin ley, heridas,
@@ -57,6 +58,7 @@ export function AlertCenter() {
   const { t } = useLang();
   const [shown, setShown] = useState<Alert[]>([]);
   const [sound, setSound] = useState(soundOn);
+  const expiry = useNoticeExpiry(shown, shown.length > 0, 10_000, () => setShown([]));
   const seen = useRef(new Set<string>());
 
   useEffect(() => {
@@ -65,9 +67,6 @@ export function AlertCenter() {
     fresh.forEach((a) => seen.current.add(a.id));
     setShown((prev) => [...fresh, ...prev].slice(0, 4));
     if (sound) beep(fresh.some((a) => a.level === 'danger') ? 'danger' : fresh[0]!.level);
-    const ids = fresh.map((a) => a.id);
-    const timer = window.setTimeout(() => setShown((prev) => prev.filter((a) => !ids.includes(a.id))), 10_000);
-    return () => window.clearTimeout(timer);
   }, [alerts, sound]);
 
   const toggleSound = () => {
@@ -89,7 +88,8 @@ export function AlertCenter() {
         aria-label={sound ? t('Desactivar sonido de avisos', 'Turn off alert sound') : t('Activar sonido de avisos', 'Turn on alert sound')}>
         {sound ? <Bell size={16} aria-hidden /> : <BellOff size={16} aria-hidden />}
       </button>
-      <div className="alerts" role="region" aria-label={t('Avisos', 'Alerts')} aria-live="assertive">
+      <div className="alerts" role="region" aria-label={t('Avisos', 'Alerts')} aria-live="assertive"
+        {...expiry}>
         {shown.map((a) => {
           const Icon = ICON[a.kind] ?? (a.kind.startsWith('hostile') ? ShieldAlert : Bell);
           return (

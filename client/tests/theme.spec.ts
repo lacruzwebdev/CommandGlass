@@ -1,7 +1,331 @@
 import { expect, test } from '@playwright/test';
 import { isolate } from './edge-fixture';
+import { telemetry, telemetryFixture } from './telemetry-fixture';
 
 test.beforeEach(async ({ page }) => isolate(page));
+
+test('Auto ignores a live vehicle response that expires during transport', async ({ page }) => {
+  await telemetryFixture(page);
+  const live = telemetry();
+  let requests = 0;
+  await page.route('**/api/telemetry*', async route => {
+    requests++;
+    if (requests === 2) {
+      await new Promise(resolve => setTimeout(resolve, 1800));
+      await route.fulfill({ json: { ...live, vehicle: { ...live.vehicle, className: 'DRAK_Cutlass_Black' } } });
+    } else {
+      await route.fulfill({ json: requests === 1 ? live : { ...live, vehicle: null } });
+    }
+  });
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  await expect.poll(() => requests).toBeGreaterThanOrEqual(3);
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+});
+
+test('Auto follows the active vehicle from Now without opening Telemetry', async ({ page }) => {
+  await telemetryFixture(page);
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await expect(selector.getByRole('option', { name: 'Auto', exact: true })).toBeAttached();
+  await selector.selectOption('Auto');
+  await expect(selector).toHaveValue('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(3, 17, 15)');
+});
+
+test('enabling Auto ignores an expired snapshot cached by Telemetry', async ({ page }) => {
+  await telemetryFixture(page);
+  let requests = 0;
+  let stall = false;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/telemetry*', async route => {
+    requests++;
+    const stalled = stall;
+    if (stalled) await pending;
+    await route.fulfill({ json: stalled ? { ...telemetry(), vehicle: null } : telemetry() });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Telemetry', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Ship', exact: true })).toBeVisible();
+  // Mount acquisition can be abandoned by StrictMode. Stall only after the
+  // user has actually received instruments, rather than assuming request #1 won.
+  const received = requests;
+  stall = true;
+  await expect.poll(() => requests).toBeGreaterThan(received);
+  await page.waitForTimeout(1800);
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · RSI');
+  release();
+  await page.waitForResponse('**/api/telemetry');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · RSI');
+});
+
+test('Auto restarts after its last consumer leaves a stalled request and ignores the late response', async ({ page }) => {
+  await telemetryFixture(page);
+  let requests = 0;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let releaseCurrent!: () => void;
+  const currentPending = new Promise<void>(resolve => { releaseCurrent = resolve; });
+  await page.route('**/api/telemetry*', async route => {
+    const request = ++requests;
+    if (request === 1) await pending;
+    if (request === 3) await currentPending;
+    await route.fulfill({ json: request === 1 ? telemetry() : request === 2 ? {
+      ...telemetry(), vehicle: { ...telemetry().vehicle, className: 'DRAK_Cutlass_Black' },
+    } : { ...telemetry(), vehicle: null } });
+  });
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect.poll(() => requests).toBe(1);
+  await selector.selectOption('Grey');
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');
+  await expect.poll(() => requests).toBe(3);
+  release();
+  await page.waitForTimeout(600);
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');
+  expect(requests).toBe(3);
+  releaseCurrent();
+  await expect.poll(() => requests).toBeGreaterThanOrEqual(4);
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');
+});
+
+test('Auto retains its effective theme through absent, disconnected and stale telemetry, then resumes', async ({ page }) => {
+  const live = telemetry();
+  let value: unknown = live;
+  let disconnected = false;
+  await telemetryFixture(page);
+  await page.route('**/api/telemetry*', route => disconnected
+    ? route.abort()
+    : route.fulfill({ json: value }));
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  for (const next of [
+    { ...live, vehicle: null },
+    { ...live, link: 'off' },
+    { ...live, link: 'waiting' },
+    { ...live, link: 'stale', vehicle: { ...live.vehicle, className: 'DRAK_Cutlass_Black' } },
+    { ...live, blocks: { ...live.blocks, vehicle: 2000 }, vehicle: { ...live.vehicle, className: 'DRAK_Cutlass_Black' } },
+  ]) {
+    value = next;
+    await page.waitForResponse('**/api/telemetry');
+    // Observe across the following poll as well, rather than racing React's update.
+    await page.waitForResponse('**/api/telemetry');
+    await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  }
+  disconnected = true;
+  await page.waitForEvent('requestfailed', request => request.url().endsWith('/api/telemetry'));
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  disconnected = false;
+  value = { ...live, vehicle: { ...live.vehicle, className: 'DRAK_Cutlass_Black' } };
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');
+});
+
+test('Auto and Telemetry share acquisition, including debug, and manual selection leaves instruments live', async ({ page }) => {
+  await telemetryFixture(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let requests = 0;
+  let hold = true;
+  await page.route('**/api/telemetry*', async route => {
+    requests++;
+    if (hold) await pending;
+    await route.fulfill({ json: telemetry() });
+  });
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect.poll(() => requests).toBe(1);
+  await page.getByRole('button', { name: 'Telemetry', exact: true }).click();
+  await expect(page.locator('.tl')).toBeVisible();
+  // A delayed API response must not start a second acquisition for the view.
+  await page.waitForTimeout(600);
+  expect(requests).toBe(1);
+  hold = false;
+  release();
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  await expect(page.getByRole('region', { name: 'Ship', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Debug', exact: true }).click();
+  await expect(page.getByText('Telemetry record 1 with full unabridged value', { exact: true })).toBeVisible();
+  await selector.selectOption('Grey');
+  await page.waitForResponse('**/api/telemetry?debug=1');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Grey logo');
+});
+
+for (const setup of [true, false]) {
+  test(`Auto follows telemetry in desktop ${setup ? 'setup' : 'home'} and preserves semantic warnings`, async ({ page }) => {
+    await telemetryFixture(page);
+    await page.route('**/api/desktop', route => route.fulfill({
+      json: { version: 'test', gameDir: '', gameDirFound: false, dataDir: '', status: { found: false, active: false, lastWriteAt: null }, uexConfigured: !setup },
+    }));
+    await page.goto('/desktop.html');
+    const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+    await expect(selector.locator('option[value="Auto"]')).toBeAttached();
+    await selector.selectOption('Auto');
+    await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+    await expect(page.locator('.desk .manufacturer-logo')).toHaveAttribute('alt', 'Anvil logo');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(3, 17, 15)');
+    const warning = setup ? page.locator('.setup-step.warn') : page.getByRole('region', { name: 'Star Citizen' });
+    await expect(warning).toHaveCSS('border-color', 'rgba(245, 194, 107, 0.4)');
+    await expect(warning).toHaveCSS('background-image', /42, 31, 12/);
+    await page.reload();
+    await expect(selector).toHaveValue('Auto');
+    await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+    await selector.selectOption('Drake');
+    await expect(page.locator('.desk .manufacturer-logo')).toHaveAttribute('alt', 'Drake logo');
+  });
+}
+
+test('Auto resolves vehicle classes locally for every manufacturer, crew role and vehicle type', async ({ page }) => {
+  const live = telemetry();
+  let value: unknown = { ...live, vehicle: null };
+  await telemetryFixture(page);
+  await page.route('**/api/telemetry*', route => route.fulfill({ json: value }));
+  const wikiRequests: string[] = [];
+  page.on('request', request => {
+    if (/wiki/i.test(request.url())) wikiRequests.push(request.url());
+  });
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  // Existing native selector remains keyboard-accessible; Auto is the last option.
+  await selector.focus();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(selector).toHaveValue('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · RSI');
+  for (const [className, theme, role, type] of [
+    ['ANVL_Carrack_Expedition', 'Anvil', 1, 1],
+    ['DRAK_Cutlass_Black', 'Drake', 2, 1],
+    ['GRIN_ROC', 'Grey', 3, 2],
+    ['RSI_Ursa', 'RSI', 3, 2],
+    ['DRAK_Dragonfly', 'Drake', 2, 3],
+    ['ORIG_890Jump', 'RSI', 3, 1],
+    ['ANVL_Hornet', 'Anvil', 1, 1],
+    ['UNKNOWN_Vehicle', 'RSI', 1, 4],
+    ['GRIN_STV', 'Grey', 3, 2],
+    ['', 'RSI', 3, 2],
+    ['DRAK_Caterpillar', 'Drake', 2, 1],
+    [null, 'RSI', 2, 1],
+    ['ANVL_Carrack', 'Anvil', 1, 1],
+    [undefined, 'RSI', 1, 1],
+  ] as const) {
+    // The log fixture says an owned Anvil ship; neither it nor this misleading name
+    // nor ownership/crew role may override the active telemetry class.
+    value = { ...live, actor: { ...live.actor, crewRole: role },
+      vehicle: { ...live.vehicle, className, type, name: 'Anvil Carrack' } };
+    await expect(selector.locator('option:checked')).toHaveText(`Auto · ${theme}`);
+    await expect(page.locator('.brand img')).toHaveAttribute('alt', `${theme} logo`);
+  }
+  expect(wikiRequests).toEqual([]);
+});
+
+test('Auto keeps following vehicles through navigation and immersive controls; manual selection opts out', async ({ page }) => {
+  const value = telemetry();
+  await telemetryFixture(page, value);
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
+  const anvilLogo = await page.locator('.brand img').getAttribute('src');
+  await page.getByRole('button', { name: 'Controls', exact: true }).click();
+  await expect(page.locator('.app.immersive')).toHaveAttribute('data-theme', 'Anvil');
+  await expect(page.locator('.mx-dock-emblem img')).toHaveAttribute('src', anvilLogo!);
+  const dock = await page.locator('.mx-dock').evaluate(element => getComputedStyle(element, '::after').backgroundImage);
+  expect(dock).toContain('rgb(11, 37, 33)');
+  value.vehicle.className = 'DRAK_Cutlass_Black';
+  await expect(page.locator('.app.immersive')).toHaveAttribute('data-theme', 'Drake');
+  await expect(page.locator('.mx-dock-emblem img')).not.toHaveAttribute('src', anvilLogo!);
+  await page.getByRole('button', { name: /CommandGlass/ }).click();
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');
+  await page.getByRole('button', { name: 'Contacts', exact: true }).click();
+  value.vehicle.className = 'GRIN_ROC';
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Grey');
+  await selector.selectOption('Anvil');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
+  value.vehicle.className = 'DRAK_Cutlass_Black';
+  await page.getByRole('button', { name: 'Telemetry', exact: true }).click();
+  await page.waitForResponse('**/api/telemetry');
+  await page.waitForResponse('**/api/telemetry');
+  await expect(selector).toHaveValue('Anvil');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
+  await page.reload();
+  await expect(selector).toHaveValue('Anvil');
+});
+
+test('Auto persists the preference but starts each client session at RSI without vehicle data', async ({ page }) => {
+  await telemetryFixture(page);
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  await page.route('**/api/telemetry*', route => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
+  await page.reload();
+  await expect(selector).toHaveValue('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · RSI');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'RSI logo');
+  await page.route('**/api/telemetry*', route => route.fulfill({ json: { ...telemetry(), vehicle: null } }));
+  await selector.selectOption('Grey');
+  await selector.selectOption('Auto');
+  await page.waitForResponse('**/api/telemetry');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · RSI');
+});
+
+test('Auto remains usable when theme storage is denied', async ({ page }) => {
+  await telemetryFixture(page);
+  await page.addInitScript(() => {
+    const get = Storage.prototype.getItem;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'cg-theme') throw new DOMException('Denied', 'SecurityError');
+      return get.call(this, key);
+    };
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'cg-theme') throw new DOMException('Denied', 'QuotaExceededError');
+      return set.call(this, key, value);
+    };
+  });
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await expect(selector).toHaveValue('RSI');
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
+  await selector.selectOption('Grey');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Grey logo');
+});
+
+test('saved manual preferences remain opt-in and leaving Auto stops its telemetry acquisition', async ({ page }) => {
+  await telemetryFixture(page);
+  await page.addInitScript(() => localStorage.setItem('cg-theme', 'Grey'));
+  let requests = 0;
+  await page.route('**/api/telemetry*', route => {
+    requests++;
+    return route.fulfill({ json: telemetry() });
+  });
+  await page.goto('/');
+  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  await expect(selector).toHaveValue('Grey');
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Grey logo');
+  await page.waitForTimeout(600);
+  expect(requests).toBe(0);
+  await selector.selectOption('Auto');
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
+  await selector.selectOption('Grey');
+  const stoppedAt = requests;
+  await page.waitForTimeout(600);
+  expect(requests).toBe(stoppedAt);
+  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Grey logo');
+});
 
 test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', async ({ page }) => {
   await page.goto('/');

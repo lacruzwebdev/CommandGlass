@@ -29,8 +29,8 @@ export async function tradeFixture(page: Page) {
     routesSystem: [],
   } }));
   await page.route('**/api/trade/commodity/*', route => route.fulfill({ json: {
-    name: 'Quantanium expedition grade 1',
-    buy: Array.from({ length: 20 }, (_, i) => ({ terminal: `Mining outpost distribution terminal ${i + 1}`, system: 'Stanton', buy: 12345, updated: ts })),
+    name: `Quantanium expedition grade ${route.request().url().split('/').pop()}`,
+    buy: Array.from({ length: 20 }, (_, i) => ({ terminal: `Mining outpost distribution terminal ${i + 1} for grade ${route.request().url().split('/').pop()}`, system: 'Stanton', buy: 12345, updated: ts })),
     sell: [{ terminal: 'Area18 Trade and Development Division', system: 'Stanton', sell: 15000, updated: ts }],
   } }));
 }

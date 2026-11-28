@@ -8,7 +8,8 @@ import './desktop.css';
 import { Activity, CheckCircle2, Download, ExternalLink, FolderOpen, FolderSearch, KeyRound, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { THEMES, persistTheme, readTheme, type ManufacturerTheme } from './theme.ts';
+import { THEMES, useManufacturerTheme, type ManufacturerTheme, type ThemePreference } from './theme.ts';
+import { ThemeSwitch } from './components/ThemeSwitch.tsx';
 import { hhmm } from './format.ts';
 import { LangProvider, LangSwitch, useLang } from './lang.tsx';
 import { startClientLog } from './clientLog.ts';
@@ -222,10 +223,7 @@ function useDesktopInfo() {
 
 function Desktop() {
   const { t } = useLang();
-  const [theme, setTheme] = useState<ManufacturerTheme>(readTheme);
-  const chooseTheme = (value: string) => {
-    setTheme(persistTheme(value));
-  };
+  const { theme, preference, chooseTheme } = useManufacturerTheme();
   const { info, error } = useDesktopInfo();
   const [atLogin, setAtLogin] = useState<boolean | null>(null);
   const [storeLogin, setStoreLogin] = useState(false);
@@ -267,7 +265,7 @@ function Desktop() {
   };
 
   if (info && !info.uexConfigured) {
-    return <Setup info={info} chooseDir={chooseDir} choosing={choosing} dirMsg={dirMsg} theme={theme} onThemeChange={chooseTheme} />;
+    return <Setup info={info} chooseDir={chooseDir} choosing={choosing} dirMsg={dirMsg} theme={theme} preference={preference} onThemeChange={chooseTheme} />;
   }
 
   return (
@@ -281,7 +279,7 @@ function Desktop() {
         <div className="desk-head-tools">
           <UpdateNotice />
           <LangSwitch />
-          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => chooseTheme(event.target.value)}>{Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <ThemeSwitch preference={preference} theme={theme} onThemeChange={chooseTheme} />
         </div>
       </header>
 
@@ -563,7 +561,7 @@ function DesktopFooter({ children }: { children?: ReactNode }) {
  * Configuración inicial (obligatoria): carpeta de Star Citizen y token de UEX.
  * Una vez guardado el token se muestran los ajustes y el selector de pantallas.
  */
-function Setup({ info, chooseDir, choosing, dirMsg, theme, onThemeChange }: { info: DesktopInfo; chooseDir: () => void; choosing: boolean; dirMsg: string | null; theme: ManufacturerTheme; onThemeChange: (theme: string) => void }) {
+function Setup({ info, chooseDir, choosing, dirMsg, theme, preference, onThemeChange }: { info: DesktopInfo; chooseDir: () => void; choosing: boolean; dirMsg: string | null; theme: ManufacturerTheme; preference: ThemePreference; onThemeChange: (theme: string) => void }) {
   const { t } = useLang();
   const [token, setToken] = useState('');
   const [state, setState] = useState<{ k: 'idle' | 'saving' | 'saved' | 'error'; msg?: string }>({ k: 'idle' });
@@ -596,7 +594,7 @@ function Setup({ info, chooseDir, choosing, dirMsg, theme, onThemeChange }: { in
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
           <LangSwitch />
-          <label className="theme-switch"><span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span><select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}>{Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <ThemeSwitch preference={preference} theme={theme} onThemeChange={onThemeChange} />
         </div>
       </header>
 
