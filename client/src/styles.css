@@ -1402,8 +1402,6 @@ button { font: inherit; color: inherit; }
 .sys-node-g.closed .sys-node { stroke-dasharray: 3 3; fill: transparent; }
 .sys-node-g.closed .orbit-label { fill: var(--faint); }
 
-.health-cta { margin-top: 10px; text-decoration: none; }
-.health-tip { margin-top: 8px; font-size: 13px; }
 .desk-bad { color: var(--amber); }
 
 .wrapped .toolbar { margin-bottom: 12px; }

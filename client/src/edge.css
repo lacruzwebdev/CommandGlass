@@ -86,8 +86,7 @@
   }
   .now-layout .now-activity { display: contents; }
   .now-layout .now-missions { grid-column: 2; grid-row: 1 / 3; }
-  .now-layout .now-health { grid-column: 3; grid-row: 1; }
-  .now-layout .now-session { grid-column: 3; grid-row: 2; }
+  .now-layout .now-session { grid-column: 3; grid-row: 1 / 3; }
   .now-layout .now-events { grid-column: 4; grid-row: 1 / 3; }
   .now-layout .panel {
     min-width: 0;

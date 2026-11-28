@@ -165,11 +165,15 @@ un renderer de diagnóstico. Véanse límites y evidencia en `../docs/edge-6-val
 - Cabecera, navegación y controles de Ahora usan un mínimo táctil de 48 px.
   Texto operativo 20–24 px, secundario 18 px. Sin zoom global.
 - Ahora usa cuatro columnas: contexto (ubicación, jurisdicción, nave), contratos,
-  salud/sesión y bitácora. La sesión recibe más altura para mostrar sus nueve cifras
-  en el viewport objetivo; las listas variables desplazan dentro de su panel.
+  sesión y bitácora. La sesión ocupa toda la altura de su columna y conserva sus
+  nueve cifras, incluidas las muertes; las listas variables desplazan dentro de su panel.
+  Tras la observación física y aprobación del usuario en #10 (2026-11-28), se elimina
+  Salud de Ahora en todos los tamaños: heridas, orientación de camas, incapacitación,
+  enlace a Mandos y última muerte. No se reubican ni se añade un selector.
+  Se conservan constantes de Telemetría, historial de eventos y estadísticas de sesión.
 - Las regiones se pueden enfocar con teclado y desplazar sin mover las demás.
   Nombres largos envuelven; los paneles mantienen su tamaño independientemente
-  del número de contratos o heridas.
+  del número de contratos o eventos.
 - Patrón de contexto: `data-context="integrated"` en el marco indica que la vista
   contiene ubicación, jurisdicción, nave, contratos, sesión **y shard**, y sustituye
   el HUD en Edge. Ahora es la primera composición que lo aplica. Las siguientes

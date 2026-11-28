@@ -1,3 +1,16 @@
+## Decisión física aprobada — 2026-11-28 (#10)
+
+El usuario observa que Salud resulta bajo, exige scroll con más de dos heridas,
+duplica información útil del HUD del juego y no le resulta útil en el panel.
+Aprueba eliminar **todo Salud de Ahora en todos los tamaños**, sin reubicar sus
+contenidos: heridas, orientación de camas, incapacitación/enlace a Mandos y mensaje
+de última muerte. Esta es una excepción explícita a la conservación de contenido.
+Sesión ocupa toda la antigua columna Salud/Sesión; contexto, contratos y bitácora
+se conservan, al igual que constantes vitales de Telemetría, historial de eventos
+y estadísticas de muertes de sesión. Edge sigue siendo el objetivo del producto:
+sin alternativa configurable ni diseños de producto separados.
+Esto no acredita el resto de comprobaciones físicas de #10, aún pendientes.
+
 ## Problem Statement
 
 CommandGlass no aprovecha adecuadamente el formato panorámico táctil de la Corsair Xeneon Edge. Aunque el panel ocupa el ancho disponible, muchas pantallas apilan bloques verticalmente, estiran tarjetas sin aumentar la legibilidad y mantienen etiquetas pequeñas. El usuario necesita leer y operar el panel sentado, a distancia de brazo, sin acercarse ni inclinarse.
@@ -26,8 +39,8 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 6. Como usuario, quiero ver los diez accesos de navegación sin desplazar un menú para cambiar de sección rápidamente.
 7. Como usuario, quiero consultar ubicación, nave y sesión sin duplicaciones para aprovechar mejor la altura disponible.
 8. Como usuario, quiero desplazar listas largas sin mover los demás bloques para conservar el contexto.
-9. Como usuario de Ahora, quiero consultar ubicación, jurisdicción, nave, contratos, salud, sesión y eventos en una composición panorámica para obtener una visión general.
-10. Como usuario de Ahora, quiero que muchos contratos o heridas no creen grandes huecos en otros bloques para mantener una distribución útil.
+9. Como usuario de Ahora, quiero consultar ubicación, jurisdicción, nave, contratos, sesión y eventos en una composición panorámica para obtener una visión general.
+10. Como usuario de Ahora, quiero que muchos contratos o eventos no creen grandes huecos en otros bloques para mantener una distribución útil.
 11. Como usuario de Telemetría, quiero que personaje, nave, energía y armas dispongan de ancho acorde con su información para leer nombres, etiquetas y valores.
 12. Como usuario de Telemetría, quiero ver claramente los datos tanto en nave como a pie para mantener la legibilidad en ambos contextos.
 13. Como usuario de Telemetría, quiero distinguir datos antiguos, espera y errores sin volver ilegible la información para interpretar su vigencia.
@@ -61,7 +74,7 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - Definir reglas visuales comunes de tipografía y superficie táctil; permitir composiciones específicas por sección en lugar de imponer una rejilla universal.
 - Medidas iniciales acordadas: texto operativo de 20–24 px, secundario de 18 px y controles de al menos 48 px, con separación suficiente. Ajustar tras validación física, sin tratar los tamaños CSS como garantía de legibilidad.
 - No usar reducción global mediante zoom para hacer caber una composición que vuelve pequeñas sus etiquetas. Resolver el espacio mediante distribución y dimensionado.
-- Mantener toda la información actual. La redistribución no debe convertir contenido visible en detalles ocultos por defecto para ganar espacio.
+- Mantener toda la información actual salvo la eliminación de Salud de Ahora aprobada arriba. La redistribución no debe convertir contenido visible en detalles ocultos por defecto para ganar espacio.
 - Los diez accesos de navegación deben estar visibles sin desplazamiento. Resolver también su integración en Mandos, que actualmente utiliza un marco inmersivo distinto.
 - Integrar ubicación, nave, sesión y otros datos comunes en cada composición sin repetición dentro de la misma pantalla. La forma exacta del antiguo HUD puede cambiar.
 - Separar bloques de información de listas de registros: los bloques deben aprovechar el espacio simultáneamente; los registros que crecen pueden desplazarse dentro de su área.
