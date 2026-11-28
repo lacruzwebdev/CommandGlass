@@ -1,4 +1,47 @@
-# Edge #10 — muestra preparada; validación física pendiente
+# Edge #10 — puerta física de la muestra completada y aprobada
+
+## Estado vigente — aprobación final del usuario, 2026-11-28
+
+El usuario respondió exactamente **«Ahora sí, todo ok»** a la comprobación final
+de estabilidad del reloj al entrar/salir de Mandos y coherencia visual de
+«HORA LOCAL» / «JUEGO LISTO». Implementación aprobada:
+`e3903830c13523a9de0ccdad55b38650d2beca88`, integrada en
+`b1843dd53e64261ce66adc3c49b8be1d57d53953`.
+
+Con las confirmaciones anteriores, queda **completada y aprobada la puerta física
+de la muestra #10 en Electron diagnóstico aislado**:
+
+- Ahora: composición sin Salud, Sesión a toda altura, lectura y listas.
+- Telemetría en nave y a pie: lectura, tacto y listas sin perder contexto ni recortes.
+- Cinco modos de Mandos, buscador/foco, mantener/soltar y emergencias.
+- Barra derecha estable, diez accesos, persistencia de idioma y tema de fabricante.
+- Reloj estable y tratamiento visual coherente de sus etiquetas.
+- Distancia aproximada declarada: un brazo, **60–70 cm**.
+
+### Criterios aprobados para las siguientes slices
+
+XENEON EDGE con viewport medido **2560×720 CSS**, escala Windows/Electron **100%**,
+zoom **100%** y **DPR 1**. Mantener texto operativo **20–24 px**, secundario
+**18 px** y controles de al menos **48×48 px**, con las composiciones y ajustes
+aprobados en esta muestra. No usar zoom global para encajar.
+2048×576 y 1707×480 siguen siendo **estrés automatizado**, sin nueva matriz de
+soporte ni aprobación física de otras escalas.
+
+**Límite de evidencia:** las acciones se simularon; no se verificó inyección real
+al juego ni retorno nativo a un Star Citizen ausente. La aprobación del foco
+corresponde a la muestra diagnóstica con gestor/preload de producción, no a esos
+comportamientos nativos no ejercitados. No se afirma validación de otras secciones
+ni gestos adicionales de cancelación no confirmados.
+
+Última verificación de código: **46/46 UI**, tipos raíz/cliente y build correctos.
+Esta actualización solo registra evidencia; no repite pruebas. Muestra y procesos
+se conservan. La sesión coordinadora gestiona el cierre del tracker y la integración.
+
+## Historial de preparación, feedback y correcciones
+
+Las referencias siguientes a comprobaciones pendientes, falta de aprobación o
+bloqueos describen su estado **en aquel momento**. Quedan sustituidas, para el
+estado actual de la muestra, por la aprobación final y sus límites anteriores.
 
 ## Feedback físico y ajuste aprobado — 2026-11-28
 
@@ -72,8 +115,8 @@ los diez accesos y la persistencia de idioma/tema**. El usuario detecta aún un 
 del reloj al entrar en Mandos y diferencias visuales entre «HORA LOCAL» y «JUEGO
 LISTO», y pide unificar esos estilos.
 
-Pendiente de confirmación final mediante la sesión coordinadora: revisión física
-de la corrección del reloj y sus etiquetas descrita abajo.
+En ese momento quedaba pendiente la revisión física del reloj y sus etiquetas.
+Fue aprobada posteriormente con «Ahora sí, todo ok», como se registra arriba.
 No se infieren postura ni comprobaciones adicionales de cancelación
 por cambio de contexto a partir de la aprobación de mantener/soltar.
 El feedback de Salud **no certifica el conjunto de #10**; la incidencia sigue abierta.
@@ -146,10 +189,10 @@ Verde: geometría y estilos coinciden al entrar/salir de Mandos; se comprueban
 de barra estable; Mapa #16 no se modifica.
 
 La muestra recibe el CSS mediante HMR en los procesos existentes, sin cambiar
-la vista del usuario ni enviar acciones. Esta corrección aún requiere revisión
-física; la aprobación previa de navegación/preferencias no la sustituye.
+la vista del usuario ni enviar acciones. La revisión física posterior aprobó esta
+corrección expresamente; véase el estado vigente al inicio del documento.
 
-## Sesión preparada de nuevo — 2026-11-28
+## Preparación histórica de la nueva sesión — 2026-11-28
 
 Esta sección sustituye las instrucciones de versión/arranque históricas de abajo.
 Se consultaron #5/#10 y comentarios en vivo: cinco modos de Mandos
@@ -390,7 +433,7 @@ git diff --check
   codificación de acentos en stdin PowerShell y nombre accesible con insignia
   “While held”; no fueron fallos de la aplicación.
 
-## Puerta de validación
+## Puerta de validación histórica — antes de la sesión física
 
 Faltan colaboración física y mediciones del usuario, en particular Electron.
 No hay criterios físicos nuevos aprobados ni ajustes justificados todavía.
