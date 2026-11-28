@@ -225,6 +225,8 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
 - **Contactos:** lista con filtros fijos y ficha panorámica en tres zonas:
   identidad/marcas/notas, estadísticas/naves/sesiones e historial. Los registros
   y las notas desplazan localmente; errores recuperables conservan el borrador.
+  Estas reglas se acotan al rango Edge anterior; fuera de él, la ficha vuelve
+  al flujo vertical y tamaños tradicionales, sin imponer tres columnas desplazables.
 - **Contratos:** tres zonas contiguas: briefings, contexto auxiliar e historial.
   Estadísticas/tipos y facciones tienen áreas acotadas independientes de los
   briefings; el objetivo actual precede a la inteligencia comunitaria. Objetivos,
@@ -240,6 +242,8 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   restablece el scroll del detalle; carga/error no conservan resultados obsoletos.
   La economía personal ocupa una zona contigua al mercado, con cartera y totales
   arriba y compras, tiendas, refinería y recompensas en su propio scroll.
+  La altura procede del espacio restante de la vista: un fallo de refresco reserva
+  su fila de aviso/reintento y reduce las áreas desplazables, sin empujarlas fuera.
   La cartera distingue estimación, entrada inválida, fallo de guardado
   y guardado correcto. Texto operativo 20–22 px y secundario 18 px.
 - **Mapa:** composición 2:1; el SVG ocupa un rectángulo real, no un cuadrado dentro
@@ -270,6 +274,16 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   tienen prioridad y el dock de emergencia queda libre. Los avisos son
   transitorios y descartables, no modales; pueden cubrir contenido de consulta.
   No ocultan accesos de sección ni requieren cerrar un aviso para cerrar Buscar.
+  Puntero y foco se registran por separado. Al retirar una acción enfocada se
+  reconcilia el foco real del DOM; los avisos restantes no quedan fijados si ya
+  no hay interacción. Ambos tipos comparten el mismo ciclo de caducidad.
+- **Reloj y cabecera de Mandos:** caja estable de 200×48 px, etiquetas de 18 px
+  alineadas al inicio con 13 px de separación interior (borde incluido).
+  El valor conserva dígitos tabulares de 22 px y espacio para el indicador de foco.
+  Tres pistas simétricas centran los cinco modos respecto a cabecera/cuerpo,
+  independientemente del ancho de volver y del grupo buscar/reloj. El reloj
+  conserva posición y tipografía al entrar/salir, cambiar disponibilidad y avanzar
+  el minuto. Este último ajuste requiere nueva observación humana.
 
 Los estados de carga, vacío y fallo aplicables tienen mensajes explícitos; los
 fallos recuperables ofrecen reintento. Temas RSI/Anvil y EN/ES permanecen elegibles
@@ -283,7 +297,8 @@ https://www.youtube.com/watch?v=zHYhi7se4F8 :
 (velocidad/avisos). Se adapta la agrupación, no la microtipografía. Procedencia y
 límites de consulta en `../docs/ui-review-20-validation.md`.
 
-Evidencia integrada vigente: `../docs/edge-17-completion.md`; registros anteriores
+Evidencia integrada vigente: `../docs/edge-final-review-fixes.md`; cierre anterior
+de implementación: `../docs/edge-17-completion.md`; registros anteriores
 en `../docs/ui-review-26-validation.md` y #10–16. #10 registra aprobación humana
 de Ahora, Telemetría, cinco modos de Mandos, navegación/reloj y preferencias a
 60–70 cm: 2560×720 CSS, Windows/Electron 100%, zoom 1, DPR 1. Las vistas posteriores,

@@ -1,4 +1,7 @@
 /* Contact-owned composition: fixed context, independently growing records. */
+.contact-panorama, .contact-context { display: grid; gap: var(--gap); min-width: 0; }
+.contact-statistics { display: grid; gap: var(--gap); }
+@media (min-width: 1600px) and (max-height: 900px) {
 .contacts.contacts-edge { grid-template-columns: minmax(440px, 27%) minmax(0, 1fr); }
 .contacts-edge .contacts-list { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; gap: 10px; }
 .contacts-edge .toolbar { flex-shrink: 0; margin: 0; gap: 8px; }
@@ -32,8 +35,4 @@
   .contacts.contacts-edge { grid-template-columns: minmax(340px, 27%) minmax(0, 1fr); }
   .contacts-edge .contact-panorama { grid-template-columns: repeat(3, minmax(280px, 1fr)); overflow-x: auto; }
 }
-@media (max-width: 900px) {
-  .contacts.contacts-edge { display: flex; flex-direction: column; overflow: auto; }
-  .contacts-edge .contacts-list { min-height: 400px; }
-  .contacts-edge .contacts-detail { min-height: 600px; }
 }
