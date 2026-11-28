@@ -39,6 +39,10 @@ Other checks:
 - `npm.cmd run build` — passed.
 - `git diff --check` — passed.
 
+## Final integration synchronization
+
+Merged integration `4556a9090032f237d67cf94c59a0e52da96d1273` after the checks above, as requested for final handoff. Merge completed without conflicts. Reviewed the incoming production and fixture diff: only Comercio, trade-scoped CSS, Trade's own fixture/test and #15 evidence changed. No shared shell, Contactos files, common fixture seam or dependencies changed. The Trade CSS selectors are scoped to Trade, so this merge creates no identified Contactos compatibility concern. No tests were rerun for this isolated merge; the passing checks above remain the actual recorded execution evidence.
+
 ## Validation boundary
 
 This is automated implementation evidence, not new human physical approval of Contactos. The actual #10 approval applies to the representative sample and supplies its criteria. Contactos still needs the user's integrated physical review under #17. Smaller viewport fallbacks are not a newly certified support matrix. The full unrelated UI suite was not rerun; Map's known baseline failures belong to #16.
