@@ -4,7 +4,7 @@ CommandGlass no aprovecha adecuadamente el formato panorámico táctil de la Cor
 
 La auditoría estática identifica rejillas genéricas, controles centrales de tamaño fijo en Mandos, laterales estrechos en Telemetría, un mapa cuadrado y numerosos documentos verticales. La navegación lateral requiere desplazamiento y algunos controles incumplen incluso el mínimo táctil documentado de 44 px.
 
-El objetivo es redistribuir la información existente para hacerla más legible, no reducirla ni esconder detalles tras pulsaciones adicionales como solución a la falta de espacio.
+El objetivo es redistribuir la información existente para hacerla más legible. El acuerdo posterior #31 permite detalles de sistemas dentro de la Página del MFD seleccionada en Controles/Nave y Combate; el resumen y la navegación permanecen visibles.
 
 ## Solution
 
@@ -100,7 +100,7 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - Rediseñar la ventana de administración de escritorio, la configuración inicial o la bandeja para el formato Edge.
 - Reactivar Hangar como sección navegable.
 - Añadir funciones de juego, fuentes de datos o más información para rellenar espacio.
-- Ocultar información existente o añadir pulsaciones para consultar detalles como estrategia de compactación.
+- Ocultar información existente o añadir pulsaciones para consultar detalles como estrategia de compactación, salvo la paginación explícitamente acordada para el MFD en #31.
 - Cambiar la semántica de las acciones de Mandos o sus confirmaciones.
 - Corregir problemas funcionales ajenos al rediseño, como ampliar el número de sesiones históricas disponibles.
 - Fijar una nueva matriz universal de soporte de monitores o escalas Windows sin validación.
@@ -114,3 +114,38 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - No se encontraron ADRs aplicables durante la exploración. El glosario existente define fabricante y tema de fabricante; este trabajo no cambia esos conceptos.
 - La escala Windows real y la comprobación física de legibilidad siguen pendientes de medición. Son pasos de validación de la implementación, no razones para sustituir el objetivo de conservar la información.
 - Criterio de cierre: las diez secciones y sus superficies auxiliares cumplen el diseño acordado, se han completado las pruebas pertinentes y se ha registrado la validación física disponible, identificando explícitamente cualquier comprobación de hardware aún pendiente.
+
+## Controles integrado (#31 / #36)
+
+En Nave y Combate hay tres zonas. Izquierda: alimentación general, alimentación de
+motores, Flight Ready (solo acción nativa), eyección y autodestrucción con tapa y
+confirmación mantenida de 1,5 s. Derecha: VTOL, tren, solicitar aterrizaje (ATC),
+cámara exterior, luces, llamar al objetivo, modo acoplado, Quantum, señuelos
+(Decoy), mapa del juego, mobiGlas y comunicaciones del juego.
+
+La Página del MFD central alterna circularmente mediante flechas locales:
+
+- **Energía:** armas, motores y escudos; aumentar/disminuir asignación y restablecer.
+- **Configuración:** Vuelo (acoplado, crucero, modo maestro, limitador, compensación
+  de gravedad, G-safe, ESP, proximidad), Armas (gimbals, apuntado, disparo escalonado,
+  PIP adelantado/atrasado) y HUD (amplificación de luz, Look Ahead, HUD avanzado).
+
+La selección de página se guarda y se comparte entre Nave y Combate. La identidad
+de nave, velocidad, hidrógeno, vigencia y diez accesos de sección son permanentes.
+Los otros cuatro modos y Telemetría independiente conservan su experiencia.
+El modo automático sigue Game.log; la telemetría no selecciona modos.
+
+Alimentación observada no equivale a asignación: no hay porcentajes de reparto
+inventados. Los booleanos IFCS sin semántica confirmada muestran estado desconocido.
+Los duplicados comparten observación y vigencia. «Sin datos» no significa apagado;
+«Desactualizado» conserva los últimos valores. «Entrada enviada» confirma entrega,
+no ejecución ni cambio observado. Perder telemetría no bloquea acciones enviables.
+Catálogo, binding, foco y confirmación conservan sus contratos; acciones ausentes,
+sin binding o solo ratón mantienen posición y motivo. Quantum depende del catálogo.
+
+A 2560×720 CSS, la derecha distribuye doce accesos en tres columnas y Configuración
+usa tres columnas de acciones. En viewports cortos los paneles pueden desplazarse
+internamente sin cubrir resumen ni navegación; no se aplica zoom para compactar.
+Los casos 2048×576 y 1707×480 siguen siendo estrés, no soporte universal.
+
+Evidencia automatizada y aceptación física pendiente: [validación MFD #36](../validation/mfd-36.md).

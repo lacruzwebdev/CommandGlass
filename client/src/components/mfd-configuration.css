@@ -4,5 +4,8 @@
 .mfd-configuration-tabs button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); }
 .mfd-configuration-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; flex: 1; min-height: 0; }
 .mfd-setting { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
-.mfd-setting .mpad { flex: 1; width: 100%; }
+.mfd-setting .mpad { flex: 1; width: 100%; padding: 4px 10px; gap: 2px; }
 .mfd-setting > span { text-align: center; font-size: 18px; color: var(--muted); }
+@media (min-width: 2200px) {
+  .mfd-configuration-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

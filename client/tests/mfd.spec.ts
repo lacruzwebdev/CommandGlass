@@ -94,9 +94,15 @@ test('held allocation is released when leaving the MFD', async ({ page }) => {
 test('block age, interrupted reads and recovery keep observations honest', async ({ page }) => {
   const state = await setup(page);
   const summary = page.getByRole('region', { name: 'Ship summary' });
+  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const engines = page.getByRole('region', { name: 'Engines', exact: true });
   await expect(summary).toContainText('Live');
+  await expect(left.getByText('Unpowered', { exact: true })).toHaveCount(1);
+  await expect(engines).toContainText('Unpowered');
   state.telemetry.blocks.vehicle = 9000;
   await expect(summary).toContainText('Outdated');
+  await expect(left.getByText('Outdated', { exact: true })).toHaveCount(2);
+  await expect(engines).toContainText('Outdated');
   await expect(summary).toContainText('123 m/s');
   state.telemetry = { link: 'off', blocks: { vehicle: 0 }, vehicle: null };
   const reads = state.reads;
@@ -108,6 +114,11 @@ test('block age, interrupted reads and recovery keep observations honest', async
   state.telemetry = { link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 42 } };
   await expect(summary).toContainText('42 m/s');
   await expect(summary).toContainText('Live');
+  state.telemetry.vehicle!.power = Array(9).fill(true);
+  await expect(left.getByText('Powered', { exact: true })).toHaveCount(2);
+  await expect(engines.getByText('Powered', { exact: true })).toBeVisible();
+  await expect(left.getByText('Outdated', { exact: true })).toHaveCount(0);
+  await expect(engines.getByText('Outdated', { exact: true })).toHaveCount(0);
   state.failed = true;
   await expect(summary).toContainText('Outdated');
   await expect(summary).toContainText('42 m/s');
@@ -187,4 +198,79 @@ test('automatic mode follows Game.log context, not telemetry, and manual Combat 
   await page.waitForTimeout(500);
   await expect(page.getByRole('tab', { name: 'Combat', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Energy', exact: true })).toBeVisible();
+});
+
+for (const size of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }]) {
+  test(`integrated panels preserve global navigation and reachable controls at ${size.width}×${size.height}`, async ({ page }, testInfo) => {
+    test.setTimeout(120000);
+    const state = await setup(page);
+    state.telemetry.blocks.vehicle = 9000;
+    await page.setViewportSize(size);
+    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('Outdated');
+    for (const mode of ['Ship', 'Combat']) {
+      await page.getByRole('tab', { name: mode, exact: true }).click();
+      for (const view of ['Energy', 'Flight', 'Weapons', 'HUD']) {
+        if (view === 'Energy') {
+          if (await page.getByRole('heading', { name: 'Configuration', exact: true }).count()) {
+            await page.getByRole('button', { name: 'Next MFD page' }).click();
+          }
+        } else {
+          if (view === 'Flight') await page.getByRole('button', { name: 'Next MFD page' }).click();
+          await page.getByRole('region', { name: 'Configuration MFD page' }).getByRole('tab', { name: view, exact: true }).click();
+        }
+        const nav = page.getByRole('navigation', { name: 'Sections' });
+        await expect(nav.getByRole('button')).toHaveCount(10);
+        for (const button of await nav.getByRole('button').all()) {
+          const box = (await button.boundingBox())!;
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+          await button.click({ trial: true, timeout: 5000 });
+        }
+        const summary = page.getByRole('region', { name: 'Ship summary' });
+        await expect(summary).toContainText('123 m/s');
+        const panels = [
+          page.getByRole('complementary', { name: 'Ship systems' }),
+          page.getByRole('complementary', { name: 'Game shortcuts' }),
+          page.getByRole('region', { name: `${view === 'Energy' ? 'Energy' : 'Configuration'} MFD page` }),
+        ];
+        for (const panel of panels) {
+          if (size.width === 2560) {
+            expect(await panel.evaluate(el => el.scrollHeight - el.clientHeight), `${mode}/${view}: ${await panel.getAttribute('aria-label')}`).toBeLessThanOrEqual(1);
+          }
+          for (const button of await panel.getByRole('button').all()) {
+            await button.scrollIntoViewIfNeeded();
+            const box = (await button.boundingBox())!;
+            expect(box.width).toBeGreaterThanOrEqual(48);
+            expect(box.height).toBeGreaterThanOrEqual(48);
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+            expect(box.y).toBeGreaterThanOrEqual(0);
+            expect(box.y + box.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
+            if (size.width === 2560) {
+              for (const text of await button.locator('span').all()) {
+                expect(await text.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+              }
+            }
+          }
+        }
+        await page.screenshot({ path: testInfo.outputPath(`${mode}-${view}.png`) });
+      }
+    }
+  });
+}
+
+test.describe('emulated touch integration', () => {
+  test.use({ hasTouch: true });
+  test('touch navigation cancels a covered emergency and keeps allocation available', async ({ page }) => {
+    const state = await setup(page);
+    await page.getByRole('button', { name: 'Ejection: lift the cover', exact: true }).tap();
+    await page.getByRole('button', { name: 'Next MFD page' }).tap();
+    await expect(page.getByRole('button', { name: 'Ejection: lift the cover', exact: true })).toBeVisible();
+    await page.getByRole('region', { name: 'Configuration MFD page' }).getByRole('tab', { name: 'HUD', exact: true }).tap();
+    await page.getByRole('tab', { name: 'Combat', exact: true }).tap();
+    await page.getByRole('button', { name: 'Previous MFD page' }).tap();
+    await page.getByRole('button', { name: 'Increase Engines', exact: true }).tap();
+    await expect.poll(() => state.requests).toEqual([{ id: prefix + 'engine_increase', phase: 'tap', confirm: false }]);
+    await expect(page.getByRole('region', { name: 'Engines', exact: true })).toContainText('Unpowered');
+  });
 });
