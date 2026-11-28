@@ -1,7 +1,7 @@
 # Temas de fabricante / Manufacturer themes
 
 En la ventana de escritorio, **Tema** permite elegir CommandGlass (apariencia original),
-RSI, Anvil, Greycat, Drake o **Auto**. La elección se guarda en el servidor y se aplica
+RSI, Anvil, Grey's Market, Drake o **Auto**. La elección se guarda en el servidor y se aplica
 al escritorio y a todos los dashboards conectados, incluidos los tablets emparejados.
 Los clientes comprueban los cambios cada segundo; no necesitan recargarse.
 
@@ -20,7 +20,7 @@ titulares; los SVG incluyen sus fuentes.
 ## English
 
 The desktop **Theme** selector offers CommandGlass (original appearance), RSI,
-Anvil, Greycat, Drake and **Auto**. The server stores the preference and shares it
+Anvil, Grey's Market, Drake and **Auto**. The server stores the preference and shares it
 with the desktop and all connected dashboards, including paired tablets.
 Clients check for changes every second without reloading.
 

@@ -9,7 +9,7 @@ import drakeLogo from './assets/drake-logo.svg';
 import './themes.css';
 
 const logos = { CommandGlass: originalLogo, RSI: rsiLogo, Anvil: anvilLogo, Grey: greyLogo, Drake: drakeLogo };
-const labels = { CommandGlass: 'CommandGlass', RSI: 'RSI', Anvil: 'Anvil', Grey: 'Greycat', Drake: 'Drake' };
+const labels = { CommandGlass: 'CommandGlass', RSI: 'RSI', Anvil: 'Anvil', Grey: "Grey's Market", Drake: 'Drake' };
 const ThemeContext = createContext<{
   state: ThemeState; saving: boolean; error: boolean; choose: (preference: ThemePreference) => Promise<void>;
 } | null>(null);

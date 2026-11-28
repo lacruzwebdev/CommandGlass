@@ -57,7 +57,7 @@ test(`themes sync and preserve layout at ${viewport.width}×${viewport.height}`,
       await desktop.getByRole('combobox', { name: 'Theme', exact: true }).selectOption(theme);
       for (const page of [desktop, dashboard]) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-        await expect(page.locator('.org-logo').first()).toHaveAttribute('alt', theme === 'Grey' ? 'Greycat' : theme);
+        await expect(page.locator('.org-logo').first()).toHaveAttribute('alt', theme === 'Grey' ? "Grey's Market" : theme);
         expect(await page.locator('.org-logo').first().getAttribute('src')).toContain('image/svg+xml');
         expect(await page.locator('html').evaluate((el) => getComputedStyle(el).getPropertyValue('--accent').trim())).toBe(
           theme === 'Anvil' ? '#54f3c2' : theme === 'Grey' ? '#a8df58' : '#efb35f',
