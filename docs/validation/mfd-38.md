@@ -35,7 +35,7 @@ simulados. TDD: el test de diez acciones falló inicialmente (7 controles,
 faltaban las tres alternancias), después pasó con los diez IDs esperados.
 
 - Puerto exclusivo `CG_UI_PORT=4238`.
-- `npm.cmd --prefix client run test:ui -- mfd.spec.ts mfd-config.spec.ts mfd-left.spec.ts mfd-right.spec.ts --workers=2`: **42 pasan**.
+- `npm.cmd --prefix client run test:ui -- mfd.spec.ts mfd-config.spec.ts mfd-left.spec.ts mfd-right.spec.ts --workers=2`: **51 pasan** tras integrar #39 y #40 (`db4c968`).
 - `npm.cmd run typecheck`: pasa.
 - `npm.cmd run build`: pasa.
 - Diez acciones; coincidencia con Engine; envío correcto/fallido sin alterar
@@ -46,6 +46,11 @@ faltaban las tres alternancias), después pasó con los diez IDs esperados.
   navegación y controles alcanzables a 2560×720, 2048×576 y 1707×480.
 - La primera ejecución de estrés descubrió solapamiento de contenido con el
   pie a 1707×480: corregido con scroll local y pie de altura no reducible.
+- Tras integrar #39 se adaptaron las aserciones de observación del lateral
+  a sus regiones accesibles Engine/Main power: los símbolos compactos ya no
+  permiten buscar el texto completo como un nodo exacto. Se mantienen las
+  comprobaciones independientes de alimentación y recuperación.
+- Typecheck y build repetidos después de fusionar la integración: pasan.
 
 ## Revisión visual y límites
 
