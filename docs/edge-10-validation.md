@@ -41,8 +41,15 @@ composición y legibilidad del Ahora actualizado, sin Salud y con Sesión a toda
 altura, en implementación `21daa898a918a2cfa2e527bf632da738d73e2e1b`
 (merge de integración `3f8c23acd1c7b1542b7046a6886a1e74ad0c8d0e`).
 
-Pendientes: tacto y listas de Ahora, lectura/tacto del resto de superficies,
-distancia/postura no proporcionadas, foco, overlays, emergencias y mantener/liberar/cancelar.
+Revisión física de **Telemetría en nave y a pie**, recibida mediante la sesión
+coordinadora: el usuario respondió exactamente **«Está ok»** a la petición de
+comprobar ambas vistas. Se registra aprobación de las comprobaciones solicitadas:
+etiquetas y cifras legibles a su distancia habitual, listas desplazables sin
+perder contexto, sin recortes ni dificultad táctil. No se proporcionó una distancia
+medida; esta respuesta no aprueba foco, Mandos ni mantener/liberar acciones.
+
+Pendientes: tacto y listas de Ahora, lectura/tacto de Mandos y demás superficies,
+distancia medida/postura no proporcionadas, foco, overlays, emergencias y mantener/liberar/cancelar.
 El feedback de Salud **no certifica el conjunto de #10**; la incidencia sigue abierta.
 Las listas de comprobación históricas sobre Salud quedan sustituidas por esta decisión.
 
