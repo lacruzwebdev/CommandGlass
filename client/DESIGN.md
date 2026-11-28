@@ -289,7 +289,9 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   y avanzar el minuto; los glifos distintos pueden tener anchuras de tinta distintas.
   En estrés estrecho con navegación de dos columnas, los modos tienen una segunda
   fila de cabecera para evitar solapamientos. El ajuste anterior centraba respecto
-  al contenido y fue rechazado físicamente. Esta revisión requiere nueva aprobación.
+  al contenido y fue rechazado físicamente. El usuario aprobó esta revisión en
+  Electron con «Ahora está perfecto»; evidencia y límites en
+  `../docs/edge-final-review-fixes.md`.
 
 Los estados de carga, vacío y fallo aplicables tienen mensajes explícitos; los
 fallos recuperables ofrecen reintento. Temas RSI/Anvil y EN/ES permanecen elegibles
