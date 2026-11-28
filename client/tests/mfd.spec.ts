@@ -160,7 +160,8 @@ test('block age, interrupted reads and recovery keep observations honest', async
   const left = page.getByRole('complementary', { name: 'Ship systems' });
   const engines = page.getByRole('region', { name: 'Engines', exact: true });
   await expect(summary).toContainText('Live');
-  await expect(left.getByText('Unpowered', { exact: true })).toHaveCount(1);
+  await expect(left.getByRole('region', { name: 'Engine power', exact: true })).toContainText('Unpowered');
+  await expect(left.getByRole('region', { name: 'Main power', exact: true })).toContainText('Powered');
   await expect(engines).toContainText('Unpowered');
   state.telemetry.blocks.vehicle = 9000;
   await expect(summary).toContainText('Outdated');
@@ -178,7 +179,8 @@ test('block age, interrupted reads and recovery keep observations honest', async
   await expect(summary).toContainText('42 m/s');
   await expect(summary).toContainText('Live');
   state.telemetry.vehicle!.power = Array(9).fill(true);
-  await expect(left.getByText('Powered', { exact: true })).toHaveCount(2);
+  await expect(left.getByRole('region', { name: 'Engine power', exact: true })).toContainText('Powered');
+  await expect(left.getByRole('region', { name: 'Main power', exact: true })).toContainText('Powered');
   await expect(engines.getByText('Powered', { exact: true })).toBeVisible();
   await expect(left.getByText('Outdated', { exact: true })).toHaveCount(0);
   await expect(engines.getByText('Outdated', { exact: true })).toHaveCount(0);
