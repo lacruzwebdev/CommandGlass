@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockMfd } from './fixtures/mfd';
 
 const groups = {
   Flight: [
@@ -26,15 +27,13 @@ const groups = {
 
 async function setup(page: Page, options: { hold?: boolean; bindings?: boolean } = {}) {
   const requests: unknown[] = [];
-  await page.setViewportSize({ width: 2560, height: 720 });
-  await page.addInitScript(() => {
-    if (!localStorage.getItem('cg-mandos')) localStorage.setItem('cg-mandos', JSON.stringify({ mode: 'nave', auto: false }));
+  await mockMfd(page, {
+    requests,
+    telemetry: {
+      link: 'live', blocks: { vehicle: 0 },
+      vehicle: { name: 'Test ship', speed: 42, hydrogen: 0.5, power: [true], ifcs: Array(20).fill(true) },
+    },
   });
-  await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
-  await page.route('**/api/settings', (route) => route.fulfill({ json: { lang: 'en', theme: 'Anvil' } }));
-  await page.route('**/api/stream', (route) => route.fulfill({
-    contentType: 'text/event-stream', body: 'retry: 100\nevent: settings\ndata: {"lang":"en","theme":"Anvil"}\n\n',
-  }));
   await page.route('**/api/controls', (route) => route.fulfill({ json: {
     available: true, catalog: { maps: [{ actions: [...Object.values(groups).flat(),
       ['Main power', 'spaceship_power.v_power_toggle'], ['Ejection', 'seat_general.v_eject']]
@@ -44,15 +43,6 @@ async function setup(page: Page, options: { hold?: boolean; bindings?: boolean }
         sendable: !(options.bindings && label === 'ESP'), mode: options.hold ? 'hold' : 'press', plan: { holdMs: 50 },
       })) }] },
   } }));
-  await page.route('**/api/controls/focus', (route) => route.fulfill({ json: { focused: true } }));
-  await page.route('**/api/telemetry', (route) => route.fulfill({ json: {
-    link: 'live', blocks: { vehicle: 0 },
-    vehicle: { name: 'Test ship', speed: 42, hydrogen: 0.5, power: [true], ifcs: Array(20).fill(true) },
-  } }));
-  await page.route('**/api/controls/send', (route) => {
-    requests.push(route.request().postDataJSON());
-    return route.fulfill({ json: { ok: true } });
-  });
   await page.goto('/#mandos');
   return requests;
 }
@@ -82,6 +72,40 @@ test('local circular pages persist across sections, reload and Ship/Combat witho
   await expect(page.getByRole('region', { name: 'Ship summary' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button')).toHaveCount(10);
   expect(requests).toEqual([]);
+});
+
+test('MFD uses catalog-localized names and official English fallback without clipping', async ({ page }) => {
+  await setup(page);
+  const labels = [
+    ['spaceship_movement.v_ifcs_vector_decoupling_toggle', 'Modo desacoplado (alternar)'],
+    ['spaceship_movement.v_ifcs_throttle_swap_mode', 'Throttle - Cruise / Standard (Toggle)'],
+    ['spaceship_movement.v_atc_request', 'Request Landing / Takeoff Permissions'],
+    ['spaceship_hud.v_starmap', 'Mapa estelar'],
+    ['default.toggle_chat', 'Chat Window (Toggle)'],
+  ];
+  await page.route('**/api/controls', route => route.fulfill({ json: {
+    available: true, catalog: { maps: [{ actions: labels.map(([id, label]) => ({
+      id, label, keys: ['f1'], sendable: true, mode: 'press', plan: { holdMs: 50 },
+    })) }] },
+  } }));
+  await page.reload();
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  const config = page.getByRole('region', { name: 'Configuration MFD page' });
+  await expect(config.getByRole('button', { name: 'Modo desacoplado', exact: true })).toBeVisible();
+  await expect(config.getByRole('button', { name: 'Throttle - Cruise / Standard', exact: true })).toBeVisible();
+  await expect(config.getByRole('button', { name: 'Gravity compensation, Unavailable', exact: true })).toBeDisabled();
+  const side = page.getByRole('complementary', { name: 'Game shortcuts' });
+  await expect(side.getByRole('button', { name: 'Mapa estelar', exact: true })).toBeVisible();
+  await expect(side.getByRole('button', { name: 'Chat Window', exact: true })).toBeVisible();
+  await expect(side.getByRole('button', { name: 'Request Landing / Takeoff Permissions', exact: true })).toBeVisible();
+  for (const panel of [config, side]) {
+    expect(await panel.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    for (const label of await panel.locator('.mpad-label').all()) {
+      expect(await label.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      expect(await label.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+  }
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Map', exact: true })).toBeVisible();
 });
 
 test('Configuration groups send catalog actions without inventing state from IFCS', async ({ page }) => {
@@ -141,6 +165,33 @@ test('held settings release on tab, page, mode and section changes', async ({ pa
     await expect.poll(() => requests).toEqual(expected);
   }
 });
+
+for (const outcome of ['success', 'failure', 'disconnect']) {
+  test(`navigation releases a pending hold after down settles (${outcome})`, async ({ page }) => {
+    await setup(page, { hold: true });
+    const phases: string[] = [];
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    await page.route('**/api/controls/send', async route => {
+      const { phase } = route.request().postDataJSON();
+      phases.push(phase);
+      if (phase === 'down') {
+        await pending;
+        if (outcome === 'disconnect') return route.abort();
+        return route.fulfill({ json: outcome === 'success' ? { ok: true } : { ok: false, message: 'Partial input' } });
+      }
+      return route.fulfill({ json: { ok: true } });
+    });
+    await page.getByRole('complementary', { name: 'Game shortcuts' })
+      .getByRole('button', { name: 'Coupled mode, While held', exact: true }).dispatchEvent('pointerdown');
+    await expect.poll(() => phases).toEqual(['down']);
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Archive', exact: true }).click();
+    await page.waitForTimeout(300);
+    expect(phases).toEqual(['down']);
+    finish();
+    await expect.poll(() => phases).toEqual(['down', 'up']);
+  });
+}
 
 test('Configuration keeps themed touch targets, summary and ten sections within the 2560×720 viewport', async ({ page }) => {
   await setup(page, { bindings: true });

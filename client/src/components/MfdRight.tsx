@@ -1,4 +1,5 @@
 import { useLang } from '../lang.tsx';
+import { GEAR, VTOL } from '../telemetry.ts';
 import { useObservedShip, type MfdAction } from './Mfd.tsx';
 import './mfd-right.css';
 
@@ -25,7 +26,7 @@ export function MfdRight({ action: Action }: { action: MfdAction }) {
       <div className="mfd-right-grid">
         {shortcuts.map(([id, label]) => (
           <div className="mfd-right-shortcut" key={id}>
-            <Action btn={{ id: id! }} label={label} />
+            <Action btn={{ id: id! }} fallbackLabel={label} />
             <ShortcutState id={id!} />
           </div>
         ))}
@@ -37,22 +38,15 @@ export function MfdRight({ action: Action }: { action: MfdAction }) {
 function ShortcutState({ id }: { id: string }) {
   const { vehicle, freshness } = useObservedShip();
   const { t } = useLang();
-  // Same confirmed enums as Telemetria; unknown IFCS flags cannot identify coupled mode.
-  const gear = [
-    '', t('Tren recogido', 'Gear up'), t('Tren bajando', 'Gear lowering'),
-    t('Tren fuera', 'Gear down'), t('Tren subiendo', 'Gear raising'),
-  ];
-  const vtol = [
-    '', t('VTOL recogida', 'VTOL retracted'), t('VTOL desplegándose', 'VTOL deploying'),
-    t('VTOL desplegada', 'VTOL deployed'), t('VTOL recogiéndose', 'VTOL retracting'),
-  ];
+  // Unknown IFCS flags cannot identify coupled mode.
   const coupled = id === 'spaceship_movement.v_ifcs_vector_decoupling_toggle';
   const kind = id === 'spaceship_movement.v_vtol_toggle' ? 'vtol'
     : id === 'spaceship_movement.v_toggle_landing_system' ? 'gear' : null;
   if (!kind && !coupled) return null;
   const value = kind ? vehicle?.[kind] : undefined;
+  const state = value === undefined ? undefined : (kind === 'gear' ? GEAR : VTOL)[value];
   const label = value === undefined ? t('Sin datos', 'No data')
-    : (kind === 'gear' ? gear : vtol)[value] || t('Estado desconocido', 'State unknown');
+    : state ? t(...state) : t('Estado desconocido', 'State unknown');
   return (
     <div className={`mfd-right-state ${freshness}`}>
       <span>{coupled ? t('Estado desconocido', 'State unknown') : label}</span>

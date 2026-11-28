@@ -69,6 +69,13 @@ export type SendResult =
   | { ok: false; reason: 'unavailable' | 'not-focused' | 'unbound' | 'error'; message: string; foreground?: string };
 
 type Pending = (line: string) => void;
+type Executor = (tokens: string[], requireFocus: boolean) => Promise<SendResult>;
+interface Hold {
+  keys: string[];
+  down: Promise<SendResult>;
+  release?: Promise<SendResult>;
+  timer?: NodeJS.Timeout;
+}
 
 export class KeySender {
   private dir: string;
@@ -76,10 +83,12 @@ export class KeySender {
   private ready: Promise<void> | null = null;
   private seq = 0;
   private pending = new Map<string, Pending>();
-  private holds = new Map<string, { keys: string[]; timer: NodeJS.Timeout }>();
+  private holds = new Map<string, Hold>();
+  private execute?: Executor;
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, execute?: Executor) {
     this.dir = join(dataDir, 'game');
+    this.execute = execute;
   }
 
   get available(): boolean {
@@ -109,22 +118,38 @@ export class KeySender {
 
   /** Mantener pulsado mientras el dedo esté sobre el botón. Se suelta solo a los 10 s por seguridad. */
   async down(holdId: string, keys: string[]): Promise<SendResult> {
-    if (this.holds.has(holdId)) return { ok: true };
-    const r = await this.run(downTokens(keys));
-    if (r.ok) {
-      const timer = setTimeout(() => void this.up(holdId), MAX_HOLD_MS);
-      this.holds.set(holdId, { keys, timer });
+    const previous = this.holds.get(holdId);
+    if (previous) {
+      if (!previous.release) return previous.down;
+      const released = await previous.release;
+      if (!released.ok) return released;
+      return this.down(holdId, keys);
     }
+    // Register before execution can yield: an early up must join this down.
+    const hold: Hold = { keys: [...keys], down: this.run(downTokens(keys)) };
+    this.holds.set(holdId, hold);
+    hold.timer = setTimeout(() => void this.up(holdId), MAX_HOLD_MS);
+    const r = await hold.down;
+    // A failed helper may already have sent part of a chord.
+    if (!r.ok) void this.up(holdId);
     return r;
   }
 
   async up(holdId: string): Promise<SendResult> {
     const h = this.holds.get(holdId);
     if (!h) return { ok: true };
+    if (h.release) return h.release;
     clearTimeout(h.timer);
-    this.holds.delete(holdId);
     // Soltar no exige que el juego siga delante: nunca hay que dejar una tecla atascada.
-    return this.run(upTokens(h.keys), false);
+    h.release = h.down.then(() => this.run(upTokens(h.keys), false)).then((result) => {
+      if (result.ok) this.holds.delete(holdId);
+      else {
+        h.release = undefined;
+        h.timer = setTimeout(() => void this.up(holdId), MAX_HOLD_MS);
+      }
+      return result;
+    });
+    return h.release;
   }
 
   stop(): void {
@@ -137,6 +162,10 @@ export class KeySender {
   // ------------------------------------------------------------ internos
 
   private async run(tokens: string[], requireFocus = true): Promise<SendResult> {
+    if (this.execute) {
+      try { return await this.execute(tokens, requireFocus); }
+      catch (error) { return { ok: false, reason: 'error', message: String(error) }; }
+    }
     if (!this.available) return { ok: false, reason: 'unavailable', message: tx('El envío de teclas solo funciona con el servidor en Windows.', 'Sending keys only works when the server runs on Windows.') };
     try {
       const line = await this.request(`send ${requireFocus ? 1 : 0} ${tokens.join(' ')}`);

@@ -75,8 +75,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
 export const useLive = () => useContext(LiveContext);
 
-export async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: 'same-origin' });
+export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, { credentials: 'same-origin', signal });
   if (!res.ok) {
     reportClientError(`API ${res.status} ${url.split('?')[0]}`);
     throw new Error(`${res.status} ${url}`);

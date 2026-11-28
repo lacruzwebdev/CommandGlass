@@ -199,7 +199,17 @@ function availability(a: BoundAction | undefined): Avail {
   return 'ok';
 }
 
-async function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): Promise<SendResult> {
+// Keep ordering across unmount/remount and duplicate controls for the same action.
+const sends = new Map<string, Promise<SendResult>>();
+function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): Promise<SendResult> {
+  const previous = sends.get(id);
+  const next = previous ? previous.then(() => deliver(id, phase, confirm)) : deliver(id, phase, confirm);
+  sends.set(id, next);
+  void next.then(() => { if (sends.get(id) === next) sends.delete(id); });
+  return next;
+}
+
+async function deliver(id: string, phase: 'tap' | 'down' | 'up', confirm: boolean): Promise<SendResult> {
   try {
     const res = await fetch('/api/controls/send', {
       method: 'POST',
@@ -368,7 +378,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
  * Acciones de modo «mantener» del juego: se envían mientras el dedo está encima.
  * Acciones delicadas: mantener 1,5 s para confirmar; si se suelta antes, no se envía nada.
  */
-export function Pad({ btn, className = '', children, style, label: labelOverride }: { btn: Btn; className?: string; children?: ReactNode; style?: CSSProperties; label?: string }) {
+export function Pad({ btn, className = '', children, style, label: labelOverride, fallbackLabel }: { btn: Btn; className?: string; children?: ReactNode; style?: CSSProperties; label?: string; fallbackLabel?: string }) {
   const { byId, notify } = useMandos();
   const { t } = useLang();
   const [phase, setPhase] = useState<'idle' | 'busy' | 'ok' | 'err' | 'holding' | 'arming'>('idle');
@@ -387,12 +397,12 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   const action = byId.get(btn.id);
   const avail = availability(action);
   const continuous = avail === 'ok' && !btn.danger && action?.mode === 'hold';
-  const label = labelOverride ?? (action ? cleanLabel(action.label) : btn.id.split('.').pop() ?? btn.id);
+  const label = labelOverride ?? (action ? cleanLabel(action.label) : fallbackLabel ?? btn.id.split('.').pop() ?? btn.id);
 
   const settle = (r: SendResult) => {
     if (r.ok) {
       setPhase('ok');
-      if (labelOverride) notify('ok', t('Entrada enviada · pendiente de observar el resultado', 'Input sent · result not yet observed'));
+      if (labelOverride || fallbackLabel) notify('ok', t('Entrada enviada · pendiente de observar el resultado', 'Input sent · result not yet observed'));
       timer.current = window.setTimeout(() => setPhase('idle'), 500);
     } else {
       setPhase('err');
