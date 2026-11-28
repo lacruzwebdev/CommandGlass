@@ -55,7 +55,23 @@ los tres paneles integrados y la navegación global están visibles,
 con estados de alimentación mixtos y las doce celdas General habilitadas.
 El capturador puntual fue eliminado; las regresiones existentes se conservan.
 
-Pendiente: la sesión principal debe comparar estas capturas con la referencia
-original visible en su conversación. No se afirma coincidencia exacta.
-También pendientes la validación física en Xeneon Edge (lectura y tacto)
+## Comparación visual de la sesión principal
+
+La sesión principal inspeccionó `integrated-Anvil-2560x720.png` e
+`integrated-RSI-2560x720-emergencies-open.png` frente a la imagen original
+visible en su conversación. Confirmó la composición prevista:
+
+- Izquierda: Engine vertical a la izquierda de Power poligonal, Flight Ready
+  ancho debajo y la pareja de emergencias en la parte inferior.
+- Centro: tres columnas con grandes chevrones emparejados e iconos de
+  sistemas separados.
+- Derecha: cuadrícula de 3×4 encabezada visualmente por iconos.
+
+La aplicación conserva su tipografía, navegación global, etiquetas compactas
+de telemetría y colores de tema, conforme a lo acordado en Q1; no se afirma
+una reproducción píxel a píxel de la referencia. No se observaron recortes
+ni solapamientos evidentes en las capturas objetivo revisadas, incluidas las
+tapas abiertas.
+
+Siguen pendientes la validación física en Xeneon Edge (lectura y tacto)
 y la comprobación del efecto real dentro de Star Citizen.
