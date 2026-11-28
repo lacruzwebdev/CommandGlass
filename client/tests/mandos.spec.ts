@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { controlsFixture, longLabel, holdId, combatHoldId } from './mandos-fixture';
-import { snapshot } from './edge-fixture';
+import { controlsFixture, holdId, combatHoldId } from './mandos-fixture';
+import { snapshot, setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 
@@ -22,14 +22,10 @@ test('Ship and Combat show legible actions and separated touch targets', async (
       const a = boxes[i], b = boxes[j];
       expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);
     }
-    const label = page.getByText(mode === 'Ship' ? longLabel : 'weapon countermeasure decoy burst increase', { exact: true });
+    const label = page.getByText('Increase Engines', { exact: true });
     expect(await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
     expect(await label.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await expect(page.getByText('Game ready', { exact: true })).toHaveCSS('font-size', '18px');
-    if (mode === 'Combat') {
-      const auto = await page.getByRole('button', { name: 'auto targeting toggle long', exact: true }).boundingBox();
-      expect(auto!.width).toBeGreaterThan(600);
-    }
     await info.attach(mode, { body: await page.screenshot({ path: info.outputPath(`${mode}.png`) }), contentType: 'image/png' });
   }
 });
@@ -40,7 +36,7 @@ test('tap, hold/release and emergency confirmation preserve the action protocol'
   await page.goto('/#mandos');
   await page.getByRole('button', { name: 'atc request', exact: true }).tap();
   await expect.poll(() => sent).toEqual([{ id: 'spaceship_movement.v_atc_request', phase: 'tap', confirm: false }]);
-  for (const [mode, name, id] of [['Ship', 'invoke ping', holdId], ['Combat', 'weapon countermeasure noise launch', combatHoldId]]) {
+  for (const [mode, name, id] of [['Ship', 'Increase Engines', holdId], ['Combat', 'Increase Weapons', combatHoldId]]) {
     await page.getByRole('tab', { name: new RegExp(`^${mode}`) }).tap();
     const button = page.getByRole('button', { name: `${name}, While held`, exact: true });
     const box = (await button.boundingBox())!;
@@ -50,8 +46,8 @@ test('tap, hold/release and emergency confirmation preserve the action protocol'
     await page.mouse.up();
     await expect.poll(() => sent.at(-1)).toEqual({ id, phase: 'up', confirm: false });
   }
-  await page.getByRole('button', { name: 'Emergency: lift the cover' }).tap();
-  const eject = page.getByRole('button', { name: 'eject, Hold 1.5 s', exact: true });
+  await page.getByRole('button', { name: 'Ejection: lift the cover' }).tap();
+  const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
   const count = sent.length;
   await eject.dispatchEvent('pointerdown');
   await page.clock.runFor(1000);
@@ -70,7 +66,7 @@ test('losing game focus releases a held action even before the finger is lifted'
   const sent = await controlsFixture(page);
   await page.goto('/#mandos');
   await expect(page.getByText('Game ready', { exact: true })).toBeVisible();
-  const ping = page.getByRole('button', { name: 'invoke ping, While held', exact: true });
+  const ping = page.getByRole('button', { name: 'Increase Engines, While held', exact: true });
   await ping.dispatchEvent('pointerdown');
   await page.route('**/api/controls/focus', route => route.fulfill({ json: { focused: false, foreground: 'Other window' } }));
   await expect(page.getByText('Game not focused', { exact: true })).toBeVisible();
@@ -82,7 +78,7 @@ test('losing game focus releases a held action even before the finger is lifted'
 test('leaving the ship releases held controls and keeps Ship selected', async ({ page }) => {
   const sent = await controlsFixture(page);
   await page.goto('/#mandos');
-  await page.getByRole('button', { name: 'invoke ping, While held', exact: true }).dispatchEvent('pointerdown');
+  await page.getByRole('button', { name: 'Increase Engines, While held', exact: true }).dispatchEvent('pointerdown');
   const onFoot = structuredClone(snapshot);
   onFoot.state!.ship = null;
   await page.evaluate(value => window.dispatchEvent(new CustomEvent('fixture-state', { detail: value })), onFoot);
@@ -94,8 +90,7 @@ test('leaving the ship releases held controls and keeps Ship selected', async ({
 test('language, manufacturer theme, keyboard focus and the other three modes survive navigation', async ({ page }) => {
   await controlsFixture(page);
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
-  await page.getByRole('button', { name: 'ES', exact: true }).tap();
+  await setPreferences(page, { theme: 'Anvil', lang: 'es' });
   await page.getByRole('navigation').getByRole('button', { name: 'Mandos', exact: true }).tap();
   for (const mode of ['Combate', 'Minería', 'Chatarreo', 'Social', 'Nave']) {
     const tab = page.getByRole('tab', { name: new RegExp(`^${mode}`) });
@@ -110,7 +105,7 @@ test('language, manufacturer theme, keyboard focus and the other three modes sur
   await page.keyboard.press('Enter');
   await expect(combat).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('navigation').getByRole('button', { name: 'Ahora', exact: true }).tap();
-  await expect(page.getByRole('combobox', { name: 'Tema de fabricante' })).toHaveValue('Anvil');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
 });
 
 test('held actions release on pointer cancellation, mode and section changes', async ({ page }) => {
@@ -118,7 +113,7 @@ test('held actions release on pointer cancellation, mode and section changes', a
   await page.goto('/#mandos');
   // Initial focus resolution is itself a context change that releases held actions.
   await expect(page.getByText('Game ready', { exact: true })).toBeVisible();
-  const ping = page.getByRole('button', { name: 'invoke ping, While held', exact: true });
+  const ping = page.getByRole('button', { name: 'Increase Engines, While held', exact: true });
   await ping.dispatchEvent('pointerdown');
   await expect.poll(() => sent.map(x => x.phase)).toEqual(['down']);
   await ping.dispatchEvent('pointercancel');
@@ -128,7 +123,7 @@ test('held actions release on pointer cancellation, mode and section changes', a
   await expect.poll(() => sent.map(x => [x.id, x.phase])).toEqual([
     [holdId, 'down'], [holdId, 'up'], [holdId, 'down'], [holdId, 'up'],
   ]);
-  await page.getByRole('button', { name: 'weapon countermeasure noise launch, While held', exact: true }).dispatchEvent('pointerdown');
+  await page.getByRole('button', { name: 'Increase Weapons, While held', exact: true }).dispatchEvent('pointerdown');
   await page.getByRole('navigation').getByRole('button', { name: 'Now', exact: true }).tap();
   await expect.poll(() => sent.slice(-2).map(x => [x.id, x.phase])).toEqual([[combatHoldId, 'down'], [combatHoldId, 'up']]);
 });

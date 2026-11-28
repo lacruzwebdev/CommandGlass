@@ -17,7 +17,9 @@ Elementos que se toman de los conceptos:
   luz azul en el centro.
 - **Cabecera**: emblema a la izquierda, sobre la barra lateral; título de la sección en
   tipografía fina, mayúsculas espaciadas y un subrayado corto azul; a la derecha, estado,
-  jugador y hora («Hora local») separados por trazos verticales.
+   jugador y hora («Hora local») separados por trazos verticales. El botón de sonido de avisos
+   se integra justo a la izquierda del reloj, también en Mandos. Ambas cabeceras comparten
+   el mismo ajuste, conservado al navegar y recargar; silenciarlo no oculta los avisos visuales.
 - **Barra lateral de apps** dentro de su propio panel, cada una con icono sobre etiqueta. La
   activa va en una caja con borde azul, relleno tenue y resplandor.
 - **Franja de estado inferior (HUD)** con los extremos en punta y segmentos de etiqueta pequeña
@@ -38,9 +40,12 @@ identidad ni mención de una organización.
 
 Temas disponibles:
 
-- El usuario elige manualmente un tema que se aplica a toda la aplicación, independientemente
-  de la nave consultada. La elección se conserva en cada dispositivo.
-- El selector de tema se sitúa en la cabecera, junto al selector de idioma.
+- El usuario elige un tema manual o Auto, que sigue al vehículo activo en telemetría.
+  La preferencia se guarda en el servidor local y se comparte entre las ventanas;
+  el tema efectivo de Auto se resuelve en cada cliente con datos vigentes.
+  Consultar una nave no cambia la preferencia.
+- Los selectores de tema e idioma se sitúan en la cabecera de escritorio y en su configuración
+  inicial. El dashboard no los muestra: son preferencias de configuración, no controles de juego.
 - Los primeros temas son **RSI** y **Anvil**. RSI es el tema inicial por defecto y aprovecha
   la paleta azul actual.
 - Anvil sigue la referencia del HUD aportada por el usuario: verde turquesa luminoso
@@ -60,13 +65,18 @@ Temas disponibles:
 - Los logos de la UI son marcas compactas sin el nombre completo: RSI conserva sus letras
   estilizadas; Anvil muestra solo su símbolo. El filtro blanco se aplica también al emblema HUD.
 - El alcance visual del tema es colores y logos; se mantienen tipografía, formas y distribución.
-- El selector accesible de las cabeceras del panel y de escritorio persiste la elección localmente
-  en `cg-theme` en cada almacenamiento de navegador/Electron. RSI es el
-  fallback para valores ausentes/no reconocidos o almacenamiento no disponible.
+- Los selectores accesibles de escritorio aplican los cambios inmediatamente, sin botón Guardar.
+  Idioma y tema se propagan a los dashboards abiertos por la conexión en directo compartida con
+  los datos del juego, incluso entre Electron y un navegador. Las escrituras se ordenan y las
+  elecciones pendientes se conservan localmente y se reintentan al recuperar la conexión,
+  también después de reabrir la ventana.
+- `cg-theme` conserva una caché local para el arranque. Hasta la primera elección guardada en el
+  servidor se respeta el tema local previo. RSI es el fallback para valores ausentes/no reconocidos
+  o almacenamiento no disponible.
 - La selección se aplica desde `.app[data-theme]` y `.desk[data-theme]`, incluidas Mandos y
   la configuración inicial de escritorio. Mandos conserva su cabecera compacta inmersiva,
-    sin añadir la cabecera de navegación. En formato Edge comparte los accesos derechos
-   descritos en «Composición panorámica Edge». Los tokens semánticos permanecen intactos.
+  sin añadir la cabecera de navegación. En formato Edge comparte los accesos derechos
+  descritos en «Composición panorámica Edge». Los tokens semánticos permanecen intactos.
 - Los colores semánticos de estados y categorías (errores, avisos, aliados y hostiles, entre
   otros) conservan su significado y sus colores actuales en todos los temas.
 - Los recursos y menciones de la identidad anterior deben retirarse también de las superficies
@@ -345,7 +355,19 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
 - **Marco inmersivo.** En `#mandos`, `App` pinta `.app.immersive` con `<Mandos onExit>`: sin barra
   lateral, cabecera global ni franja de estado. En Edge conserva la navegación derecha
   común. «‹ CommandGlass» vuelve a Ahora.
-- **Misma estructura en los cinco modos** (Nave, Combate, Minería, Chatarreo, Social):
+- **Nave y Combate: MFD integrado (#31, entrega Energía #32).** Cabecera de modos, resumen permanente
+  (identidad, velocidad, hidrógeno y vigencia), tres zonas y diez accesos de sección:
+  navegación derecha compartida en Edge y franja compacta fuera de Edge.
+  La página Energía contiene asignación de armas/motores/escudos y restablecimiento; la alimentación
+  observada se presenta aparte, sin porcentajes de reparto. Los laterales se completan en #33/#34.
+  Configuración agrupa Vuelo, Armas y HUD; sus acciones muestran estado desconocido cuando no existe
+  interpretación confirmada, sin inferir ON/OFF de IFCS. Crucero usa la alternancia del modo de
+  acelerador (`spaceship_movement.v_ifcs_throttle_swap_mode`); disponibilidad y pulsación salen del catálogo.
+  Las flechas recorren Energía/Configuración circularmente sin enviar acciones de MFD al juego.
+  La última página se guarda en `localStorage` (`cg-mfd-page`), compartida entre Nave y Combate.
+  Cambiar página o pestaña desmonta los controles salientes y reinicia los laterales para liberar
+  pulsaciones y cancelar confirmaciones pendientes. El tema sigue siendo la elección del usuario.
+- **Los otros tres modos conservan su estructura** (Minería, Chatarreo, Social):
   cabecera con pestañas → `.mx-top` (6 conmutadores) → `.mx-body` (grupo izquierdo, **control central**,
   grupo derecho) → `.mx-dock` (aceptar, rechazar, mobiGlas · logo · mapa, chat, emergencia).
 - **Los botones (`.mpad`) dicen qué hacen, nunca la tecla.** Llevan el nombre oficial de la acción del
@@ -358,7 +380,10 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
 - **Sin tecla de teclado** (`.off`, borde discontinuo, etiqueta ámbar): no hay tecla en el perfil o va
   con el ratón. El grupo lo avisa y **Buscar › Sin tecla en Mandos** las lista para asignarlas en el juego.
   Nunca se escribe en los ficheros del juego.
-- **Sin falsos interruptores:** el juego no informa del estado (tren, luces…), así que no hay on/off.
+- **Sin falsos interruptores:** solo representar estados con correspondencia de telemetría confirmada.
+  Los IFCS no interpretados no permiten afirmar ON/OFF. Entrada enviada no significa efecto observado.
+  Un bloque de nave ausente es «Sin datos»; uno antiguo (más de 1500 ms) o una lectura interrumpida
+  es «Desactualizado». La interrupción conserva valores anteriores sin impedir enviar acciones.
 - Los modos se eligen a mano y se recuerda la selección. Las preferencias antiguas de A pie vuelven a Nave.
   El modo se guarda en `localStorage` (`cg-mandos`), compartido por las ventanas del mismo origen.
 - **Tamaños:** Edge usa distribución y medidas propias sin zoom global:

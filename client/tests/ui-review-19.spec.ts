@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { events, isolate, liveFixture, snapshot } from './edge-fixture';
+import { events, isolate, liveFixture, snapshot, setPreferences } from './edge-fixture';
 import type { GameEvent } from '../src/types';
 import type { Page } from '@playwright/test';
 
@@ -150,9 +150,9 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await logbookFixture(page);
     await page.goto('/#bitacora');
     for (const theme of ['RSI', 'Anvil']) {
-      await page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ }).selectOption(theme);
+      await setPreferences(page, { theme });
       for (const lang of ['en', 'es']) {
-        if (lang === 'es') await page.getByRole('button', { name: 'ES', exact: true }).click();
+        await setPreferences(page, { lang });
         const main = page.getByRole('main');
         const search = main.getByRole('searchbox');
         await expect(search).toBeInViewport({ ratio: 1 });
@@ -171,7 +171,6 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
         await page.screenshot({ path: info.outputPath(`${theme}-${lang}.png`) });
-        if (lang === 'es') await page.getByRole('button', { name: 'EN', exact: true }).click();
       }
     }
   });

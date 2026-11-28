@@ -9,6 +9,11 @@ import { tr, useLang } from '../lang.tsx';
 import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import './mandos-edge.css';
+import { AlertSoundButton } from '../components/AlertCenter.tsx';
+import { Mfd } from '../components/Mfd.tsx';
+import { MfdPages } from '../components/MfdPages.tsx';
+import { MfdLeft } from '../components/MfdLeft.tsx';
+import { MfdRight } from '../components/MfdRight.tsx';
 
 /**
  * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, minería,
@@ -191,9 +196,25 @@ function availability(a: BoundAction | undefined): Avail {
   return 'ok';
 }
 
-async function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): Promise<SendResult> {
+// Keep ordering across unmount/remount and duplicate controls for the same action.
+const sends = new Map<string, Promise<SendResult>>();
+const SEND_TIMEOUT_MS = 8_000;
+function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): Promise<SendResult> {
+  const previous = sends.get(id);
+  const next = previous ? previous.then(() => deliver(id, phase, confirm)) : deliver(id, phase, confirm);
+  sends.set(id, next);
+  void next.then(() => { if (sends.get(id) === next) sends.delete(id); });
+  return next;
+}
+
+async function deliver(id: string, phase: 'tap' | 'down' | 'up', confirm: boolean): Promise<SendResult> {
+  const controller = new AbortController();
+  // Covers headers AND body. An ambiguous down must still let the queued up
+  // reach the server, whose hold registry serializes release after execution.
+  const timer = window.setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
   try {
     const res = await fetch('/api/controls/send', {
+      signal: controller.signal,
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -202,6 +223,8 @@ async function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): 
     return (await res.json()) as SendResult;
   } catch {
     return { ok: false, reason: 'error', message: tr('Sin conexión con el PC. Comprueba que CommandGlass sigue abierto.', 'No connection to the PC. Make sure CommandGlass is still running.') };
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
@@ -220,11 +243,12 @@ function loadSaved(): Saved {
   return { mode: 'nave' };
 }
 
-export function Mandos({ onExit, theme }: { onExit: () => void; theme: ManufacturerTheme }) {
+export function Mandos({ onExit, theme, navigation }: { onExit: () => void; theme: ManufacturerTheme; navigation?: ReactNode }) {
   const { snapshot, liveEvents } = useLive();
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
   const [saved, setSaved] = useState<Saved>(loadSaved);
+  const [mfdContext, setMfdContext] = useState(0);
   const [overlay, setOverlay] = useState<'none' | 'emergency' | 'search'>('none');
   const [searchMissing, setSearchMissing] = useState(false);
   const [toast, setToast] = useState<{ kind: 'warn' | 'err' | 'ok'; text: string } | null>(null);
@@ -245,6 +269,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
 
   const modeId = saved.mode;
   const mode = MODES.find((m) => m.id === modeId) ?? MODES[0]!;
+  const integrated = modeId === 'nave' || modeId === 'combate';
   useEffect(() => {
     try {
       localStorage.setItem(STORE, JSON.stringify(saved));
@@ -281,7 +306,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
 
   return (
     <MandosCtx.Provider value={ctx}>
-      <div className="mx" data-mode={mode.id}>
+      <div className={`mx ${integrated ? 'mfd-active' : ''}`} data-mode={mode.id}>
         <header className="mx-head">
           <button type="button" className="mx-back" onClick={onExit} aria-label={t('Volver a las secciones de CommandGlass', 'Back to the CommandGlass sections')}>
             <ChevronLeft size={18} aria-hidden />
@@ -300,6 +325,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
             <button type="button" className="mx-icon-btn" onClick={() => { setSearchMissing(false); setOverlay('search'); }} aria-label={t('Buscar cualquier acción', 'Search any action')}>
               <Search size={20} strokeWidth={1.7} aria-hidden />
             </button>
+            <AlertSoundButton />
             <Clock focus={focus} available={data?.available ?? true} />
           </div>
         </header>
@@ -307,11 +333,14 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
         {!data && <div className="mx-error" role="status">{t('Cargando controles…', 'Loading controls…')}</div>}
         {data?.error && <div className="mx-error" role="alert">{data.error}</div>}
 
-        <div className="mx-top">
+        {!integrated && <div className="mx-top">
           {mode.top.map((btn, i) => <Pad key={`${mode.id}-top-${i}`} btn={btn} />)}
-        </div>
+        </div>}
 
         <div className="mx-body">
+          {integrated ? <Mfd key={modeId} inert={overlay !== 'none'} action={Pad} left={<MfdLeft key={mfdContext} action={Pad} />} right={<MfdRight key={mfdContext} action={Pad} />}>
+            <MfdPages action={Pad} onContextChange={() => setMfdContext((value) => value + 1)} />
+          </Mfd> : <>
           <div className="mx-side left" inert={overlay !== 'none'}>{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero" inert={overlay !== 'none'}>
             <Hero mode={mode} />
@@ -320,6 +349,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
             )}
           </div>
           <div className="mx-side right" inert={overlay !== 'none'}>{mode.right.map((s, i) => <SideBlock key={`${mode.id}-r${i}`} side={s} />)}</div>
+          </>}
 
           {overlay === 'emergency' && <EmergencySheet onClose={() => setOverlay('none')} />}
           {overlay === 'search' && <SearchSheet missingOnly={searchMissing} setMissingOnly={setSearchMissing} onClose={() => setOverlay('none')} />}
@@ -331,7 +361,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
           <button type="button" className="mx-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss message')}><X size={20} aria-hidden /></button>
         </div>}
 
-        <footer className="mx-dock" aria-label={t('Siempre a mano', 'Always at hand')}>
+        {integrated ? navigation : <footer className="mx-dock" aria-label={t('Siempre a mano', 'Always at hand')}>
           {DOCK_LEFT.map((btn, i) => <Pad key={`dl${i}`} btn={btn} className="dock" />)}
           <div className="mx-dock-emblem" aria-hidden><img src={THEMES[theme].logo} alt="" width={62} height={53} /></div>
           {DOCK_RIGHT.map((btn, i) => <Pad key={`dr${i}`} btn={btn} className="dock" />)}
@@ -339,7 +369,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
             <Lock size={18} strokeWidth={1.7} aria-hidden />
             <span>{t('Emergencia', 'Emergency')}</span>
           </button>
-        </footer>
+        </footer>}
       </div>
     </MandosCtx.Provider>
   );
@@ -352,7 +382,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
  * Acciones de modo «mantener» del juego: se envían mientras el dedo está encima.
  * Acciones delicadas: mantener 1,5 s para confirmar; si se suelta antes, no se envía nada.
  */
-function Pad({ btn, className = '', children, style, label: labelOverride }: { btn: Btn; className?: string; children?: ReactNode; style?: CSSProperties; label?: string }) {
+export function Pad({ btn, className = '', children, style, label: labelOverride, fallbackLabel }: { btn: Btn; className?: string; children?: ReactNode; style?: CSSProperties; label?: string; fallbackLabel?: string }) {
   const { byId, notify, releaseContext } = useMandos();
   const { t } = useLang();
   const [phase, setPhase] = useState<'idle' | 'busy' | 'ok' | 'err' | 'holding' | 'arming'>('idle');
@@ -381,11 +411,12 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
   const action = byId.get(btn.id);
   const avail = availability(action);
   const continuous = avail === 'ok' && !btn.danger && action?.mode === 'hold';
-  const label = labelOverride ?? (action ? cleanLabel(action.label) : btn.id.split('.').pop() ?? btn.id);
+  const label = labelOverride ?? (action ? cleanLabel(action.label) : fallbackLabel ?? btn.id.split('.').pop() ?? btn.id);
 
   const settle = (r: SendResult) => {
     if (r.ok) {
       setPhase('ok');
+      if (labelOverride || fallbackLabel) notify('ok', t('Entrada enviada · pendiente de observar el resultado', 'Input sent · result not yet observed'));
       timer.current = window.setTimeout(() => setPhase('idle'), 500);
     } else {
       setPhase('err');
@@ -420,6 +451,7 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
         settle(await send(btn.id, 'tap', true));
       }, ARM_MS);
     } else if (continuous) {
+      if (held.current) return;
       held.current = true;
       setPhase('holding');
       void send(btn.id, 'down').then((r) => !r.ok && settle(r));
@@ -452,6 +484,7 @@ function Pad({ btn, className = '', children, style, label: labelOverride }: { b
   return (
     <button
       type="button"
+      aria-disabled={((labelOverride || fallbackLabel) && avail !== 'ok') || undefined}
       className={classes}
       style={{ ...style, ...(action ? { ['--hold' as string]: `${Math.max(action.plan.holdMs, 300)}ms` } : {}) }}
       onClick={onClick}

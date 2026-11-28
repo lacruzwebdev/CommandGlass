@@ -8,10 +8,10 @@ import './desktop.css';
 import { Activity, CheckCircle2, Download, ExternalLink, FolderOpen, FolderSearch, KeyRound, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { THEMES, useManufacturerTheme, type ManufacturerTheme, type ThemePreference } from './theme.ts';
+import { THEMES, type ManufacturerTheme, type ThemePreference } from './theme.ts';
 import { ThemeSwitch } from './components/ThemeSwitch.tsx';
 import { hhmm } from './format.ts';
-import { LangProvider, LangSwitch, useLang } from './lang.tsx';
+import { LangProvider, LangSwitch, useLang, useTheme } from './lang.tsx';
 import { startClientLog } from './clientLog.ts';
 
 startClientLog('ventana del PC');
@@ -223,7 +223,7 @@ function useDesktopInfo() {
 
 function Desktop() {
   const { t } = useLang();
-  const { theme, preference, chooseTheme } = useManufacturerTheme();
+  const { theme, preference, setTheme: chooseTheme } = useTheme();
   const { info, error } = useDesktopInfo();
   const [atLogin, setAtLogin] = useState<boolean | null>(null);
   const [storeLogin, setStoreLogin] = useState(false);

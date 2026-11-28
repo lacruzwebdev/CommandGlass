@@ -2,7 +2,7 @@ import { CircleHelp, Copy, Crosshair, HeartPulse, Pause, Play, Power, Rocket, Sh
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { n } from '../format.ts';
 import { locale, tr, useLang } from '../lang.tsx';
-import { useTelemetry } from '../telemetry.ts';
+import { blockFresh, GEAR, VTOL, useTelemetry } from '../telemetry.ts';
 import type { Actor, Link, TelemetrySnapshot as Snapshot, Vehicle, Vital, Weapons } from '../telemetry-types.ts';
 import './telemetry-edge.css';
 
@@ -60,8 +60,6 @@ const POWER: Bi[] = [
   ['Soporte vital', 'Life support'], ['Gravedad', 'Gravity'], ['Sensores', 'Sensors'], ['Gen. de escudo', 'Shield gen.'], ['Emis. de escudo', 'Shield emit.'],
 ];
 const VEHICLE_TYPE: Record<number, Bi> = { 1: ['Nave espacial', 'Spaceship'], 2: ['Vehículo de tierra', 'Ground vehicle'], 3: ['Gravlev', 'Gravlev'], 4: ['Barco', 'Boat'] };
-const GEAR: Record<number, Bi> = { 1: ['Tren recogido', 'Gear up'], 2: ['Tren bajando', 'Gear lowering'], 3: ['Tren fuera', 'Gear down'], 4: ['Tren subiendo', 'Gear raising'] };
-const VTOL: Record<number, Bi> = { 1: ['VTOL recogida', 'VTOL retracted'], 2: ['VTOL desplegándose', 'VTOL deploying'], 3: ['VTOL desplegada', 'VTOL deployed'], 4: ['VTOL recogiéndose', 'VTOL retracting'] };
 const LOCOMOTION: Record<number, Bi> = { 1: ['A pie', 'On foot'], 2: ['EVA', 'EVA'], 3: ['Sentado', 'Seated'] };
 const ROLE: Record<number, Bi> = { 1: ['Piloto', 'Pilot'], 2: ['Artillero', 'Gunner'], 3: ['Tripulante', 'Crew'] };
 const CM: Record<number, string> = { 1: 'Decoy', 2: 'Noise' };
@@ -158,7 +156,7 @@ function Strip({
     sub = t(`Último fotograma hace ${s} s`, `Last frame ${s} s ago`);
   }
   const receiving = link === 'live' || link === 'stale';
-  const fresh = (k: string) => (snap?.blocks[k] ?? Infinity) <= 1500;
+  const fresh = (k: string) => blockFresh(snap, k);
   const blocks: [string, boolean][] = [
     [t('Personaje', 'Character'), fresh('actor')],
     [t('Nave', 'Ship'), fresh('vehicle')],

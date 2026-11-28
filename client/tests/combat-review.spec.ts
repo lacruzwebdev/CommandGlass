@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { combat, combatFixture } from './combat-review-fixture';
-import { isolate } from './edge-fixture';
+import { isolate, setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 
@@ -33,8 +33,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await combatFixture(page);
     await page.goto('/#combate');
     for (const theme of ['RSI', 'Anvil']) for (const lang of ['EN', 'ES']) {
-      await page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ }).selectOption(theme);
-      await page.getByRole('button', { name: lang, exact: true }).click();
+      await setPreferences(page, { theme, lang });
       const main = page.getByRole('main');
       const summary = page.getByRole('region', { name: lang === 'EN' ? 'Combat summary' : 'Resumen de combate', exact: true });
       await expect(summary.getByText(lang === 'EN' ? '98,765' : '98.765', { exact: true })).toBeVisible();
@@ -79,7 +78,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
       await expect(nav.getByRole('button')).toHaveCount(10);
       await nav.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
       await nav.getByRole('button', { name: lang === 'EN' ? 'Combat' : 'Combate', exact: true }).click();
-      await expect(page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ })).toHaveValue(theme);
+      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
       await expect(summary).toBeVisible();
     }
   });

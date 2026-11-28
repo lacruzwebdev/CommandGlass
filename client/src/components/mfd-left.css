@@ -1,0 +1,7 @@
+.mfd-left { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.mfd-left-power { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; }
+.mfd-left-power .mpad { min-height: 76px; }
+.mfd-left-emergency { display: flex; gap: 8px; }
+.mfd-left-emergency > * { flex: 1; min-width: 0; }
+.mfd-left-cover { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px; border: 1px solid var(--seam); color: var(--text); background: var(--panel); font: inherit; font-size: 20px; }
+.mfd-left-cover[aria-expanded="true"] { color: var(--amber); }

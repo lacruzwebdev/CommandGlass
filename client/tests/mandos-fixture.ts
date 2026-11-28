@@ -23,14 +23,14 @@ const groups: Record<string, string[]> = {
   ui_notification: ['ui_notification_accept', 'ui_notification_decline'],
   player: ['downedRevivalRequest', 'force_respawn'],
 };
-export const holdId = 'spaceship_radar.v_invoke_ping';
-export const combatHoldId = 'spaceship_defensive.v_weapon_countermeasure_noise_launch';
+export const holdId = 'spaceship_power.v_engineering_assignment_engine_increase';
+export const combatHoldId = 'spaceship_power.v_engineering_assignment_weapons_increase';
 export const longLabel = 'Request clearance for the designated cargo loading area';
 export const baseActions: BoundAction[] = Object.entries(groups).flatMap(([map, names]) => names.map(name => ({
   id: `${map}.${name}`, map, name,
   label: name === 'v_atc_loading_area_request' ? longLabel : name.replace(/^v_/, '').replaceAll('_', ' '),
   description: null, keys: ['k'], keyLabels: ['K'], sendable: true,
-  mode: [holdId, combatHoldId].includes(`${map}.${name}`) ? 'hold' : 'tap',
+  mode: [holdId, combatHoldId, 'spaceship_radar.v_invoke_ping', 'spaceship_defensive.v_weapon_countermeasure_noise_launch'].includes(`${map}.${name}`) ? 'hold' : 'tap',
   plan: { holdMs: 50, taps: 1, momentary: true }, custom: false,
 })));
 export async function controlsFixture(page: Page, extra: BoundAction[] = []) {

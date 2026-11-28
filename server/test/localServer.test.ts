@@ -71,7 +71,7 @@ test('servidor local: paneles sin emparejar, solo loopback y protección de Host
   assert.equal((await settings('https://attacker.example')).status, 403);
   const local = await settings(url);
   assert.equal(local.status, 200);
-  assert.deepEqual(await local.json(), { lang: 'es' });
+  assert.deepEqual(await local.json(), { lang: 'es', theme: null });
 
   // El proxy de desarrollo conserva el Host y Origin de Vite.
   const dev = await new Promise<number | undefined>((resolve, reject) => {
@@ -92,4 +92,62 @@ test('servidor local: paneles sin emparejar, solo loopback y protección de Host
   assert.equal(stream.status, 200);
   assert.equal(stream.headers.get('content-type'), 'text/event-stream');
   controller.abort();
+
+  await t.test('preferencias: guarda y propaga idioma y tema, sin aceptar cambios inválidos', async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(`${url}/api/stream`, { signal: controller.signal });
+      assert.equal(response.status, 200);
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      async function nextSettings() {
+        while (true) {
+          const end = buffer.indexOf('\n\n');
+          if (end >= 0) {
+            const frame = buffer.slice(0, end);
+            buffer = buffer.slice(end + 2);
+            const data = frame.split('\n').find((line) => line.startsWith('data: '));
+            if (data && frame.includes('event: settings\n')) return JSON.parse(data.slice(6));
+          } else {
+            const chunk = await reader.read();
+            assert.equal(chunk.done, false);
+            buffer += decoder.decode(chunk.value, { stream: true });
+          }
+        }
+      }
+      assert.deepEqual(await nextSettings(), { lang: 'en', theme: null });
+      const update = await fetch(`${url}/api/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: 'Drake' }),
+      });
+      assert.equal(update.status, 200);
+      assert.deepEqual(await nextSettings(), { lang: 'en', theme: 'Drake' });
+      assert.deepEqual(await (await fetch(`${url}/api/settings`)).json(), { lang: 'en', theme: 'Drake' });
+      await settings(url);
+      assert.deepEqual(await nextSettings(), { lang: 'es', theme: 'Drake' });
+      for (const body of [{ lang: 'en', theme: 'unknown' }, { theme: ['RSI'] }, { lang: 'fr' }, {}]) {
+        const invalid = await fetch(`${url}/api/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        assert.equal(invalid.status, 400);
+      }
+      assert.deepEqual(await (await fetch(`${url}/api/settings`)).json(), { lang: 'es', theme: 'Drake' });
+      const automatic = await fetch(`${url}/api/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: 'Auto' }),
+      });
+      assert.equal(automatic.status, 200);
+      assert.deepEqual(await nextSettings(), { lang: 'es', theme: 'Auto' });
+      assert.deepEqual(await (await fetch(`${url}/api/settings`)).json(), { lang: 'es', theme: 'Auto' });
+    } finally {
+      clearTimeout(timeout);
+      controller.abort();
+    }
+  });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { isolate, liveFixture } from './edge-fixture';
+import { isolate, liveFixture, setPreferences } from './edge-fixture';
 
 const ts = '2026-11-27T12:00:00Z';
 const moonName = 'Wala — remote planetary research and emergency exploration station';
@@ -167,8 +167,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await page.setViewportSize(viewport);
     await fixture(page);
     for (const theme of ['RSI', 'Anvil']) for (const lang of ['EN', 'ES']) {
-      await page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ }).selectOption(theme);
-      await page.getByRole('button', { name: lang, exact: true }).click();
+      await setPreferences(page, { theme, lang });
       const map = page.getByRole('img', { name: lang === 'EN' ? 'Stanton system map' : 'Mapa del sistema Stanton', exact: true });
       await expect(map).toBeVisible();
       const main = page.getByRole('main');
@@ -212,7 +211,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
       await expect(rail.getByRole('button')).toHaveCount(10);
       await rail.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
       await rail.getByRole('button', { name: lang === 'EN' ? 'Map' : 'Mapa', exact: true }).click();
-      await expect(page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ })).toHaveValue(theme);
+      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
       await expect(map).toBeVisible();
     }
   });

@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { telemetry, telemetryFixture } from './telemetry-fixture';
+import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 
@@ -133,9 +134,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await telemetryFixture(page);
     await page.goto('/#telemetria');
     for (const theme of ['Anvil', 'RSI']) {
-      const selector = page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ });
-      await selector.selectOption(theme);
-      await page.getByRole('button', { name: theme === 'Anvil' ? 'ES' : 'EN', exact: true }).tap();
+      await setPreferences(page, { theme, lang: theme === 'Anvil' ? 'es' : 'en' });
       const names = theme === 'Anvil' ? ['Personaje', 'Nave', 'Energía', 'Armas'] : ['Character', 'Ship', 'Power', 'Weapons'];
       const boxes = [];
       for (const name of names) {
@@ -167,7 +166,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
       await expect(page.getByText('Behring_Experimental_Long_Range_Laser_Cannon_Size_5_Mark_24', { exact: true })).toBeInViewport();
       await page.getByRole('navigation').getByRole('button', { name: /^(Now|Ahora)$/ }).tap();
       await page.getByRole('navigation').getByRole('button', { name: /^(Telemetry|Telemetría)$/ }).tap();
-      await expect(selector).toHaveValue(theme);
+      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
       await expect(page.getByRole('region', { name: names[0], exact: true })).toBeVisible();
       await info.attach(`telemetry-${theme}`, { body: await page.screenshot({ path: info.outputPath(`telemetry-${theme}.png`) }), contentType: 'image/png' });
     }

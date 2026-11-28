@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { reportClientError } from './clientLog.ts';
 import type { GameEvent, Snapshot } from './types.ts';
+import { acquireStream } from './stream.ts';
 
 export interface Alert {
   id: string;
@@ -30,36 +31,42 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const [alerts, setAlerts] = useState<Alert[]>([]);
 
   useEffect(() => {
-    const es = new EventSource('/api/stream');
+    const { stream: es, release, replay } = acquireStream();
     let lost: ReturnType<typeof setTimeout> | undefined;
-    es.onopen = () => {
+    const onOpen = () => {
       setConnected(true);
       clearTimeout(lost);
       lost = undefined;
     };
-    es.onerror = () => {
+    const onError = () => {
       setConnected(false);
       // El navegador reintenta solo; si en 15 s no ha vuelto, queda constancia en el PC (una vez por página).
       lost ??= setTimeout(() => {
         if (es.readyState !== EventSource.OPEN) reportClientError('Conexión en directo perdida más de 15 s');
       }, 15_000);
     };
-    es.addEventListener('state', (e) => setSnapshot(JSON.parse((e as MessageEvent).data)));
-    es.addEventListener('status', (e) => {
+    const onState = (e: Event) => setSnapshot(JSON.parse((e as MessageEvent).data));
+    const onStatus = (e: Event) => {
       const status = JSON.parse((e as MessageEvent).data);
       setSnapshot((s) => (s ? { ...s, status } : s));
-    });
-    es.addEventListener('events', (e) => {
+    };
+    const onEvents = (e: Event) => {
       const incoming = (JSON.parse((e as MessageEvent).data) as GameEvent[]).reverse();
       setLiveEvents((prev) => [...incoming, ...prev].slice(0, 300));
-    });
-    es.addEventListener('alerts', (e) => {
+    };
+    const onAlerts = (e: Event) => {
       const incoming = (JSON.parse((e as MessageEvent).data) as Alert[]).reverse();
       setAlerts((prev) => [...incoming, ...prev].slice(0, 50));
-    });
+    };
+    const listeners = { open: onOpen, error: onError, state: onState, status: onStatus, events: onEvents, alerts: onAlerts };
+    for (const [event, listener] of Object.entries(listeners)) es.addEventListener(event, listener);
+    replay('state', onState);
+    replay('status', onStatus);
+    if (es.readyState === EventSource.OPEN) onOpen();
     return () => {
       clearTimeout(lost);
-      es.close();
+      for (const [event, listener] of Object.entries(listeners)) es.removeEventListener(event, listener);
+      release();
     };
   }, []);
 
@@ -68,8 +75,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
 export const useLive = () => useContext(LiveContext);
 
-export async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: 'same-origin' });
+export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, { credentials: 'same-origin', signal });
   if (!res.ok) {
     reportClientError(`API ${res.status} ${url.split('?')[0]}`);
     throw new Error(`${res.status} ${url}`);

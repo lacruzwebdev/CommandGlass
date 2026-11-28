@@ -1,6 +1,6 @@
 # CommandGlass
 
-Vocabulario de la personalización visual de CommandGlass.
+Vocabulario de CommandGlass.
 
 ## Language
 
@@ -24,3 +24,6 @@ Tema de fabricante que se muestra en la aplicación, fijado manualmente o resuel
 
 **Vehículo activo en telemetría**:
 Vehículo que el juego comunica en la telemetría actual, independientemente del rol del jugador o de la propiedad del vehículo. Es distinto de la nave registrada en el log o consultada en el hangar.
+
+**Página del MFD**:
+Cada una de las vistas de la sección central de Controles, como energía o configuración.

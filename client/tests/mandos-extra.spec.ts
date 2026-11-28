@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { extraFixture, tractorLabel, extraHoldId, extraActions } from './mandos-extra-fixture';
 import { controlsFixture } from './mandos-fixture';
+import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 
@@ -81,8 +82,7 @@ test('catalogue errors and unavailable sending remain readable across modes', as
 test('Spanish overlays retain the chosen manufacturer theme and keyboard close', async ({ page }) => {
   await extraFixture(page);
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
-  await page.getByRole('button', { name: 'ES', exact: true }).tap();
+  await setPreferences(page, { theme: 'Anvil', lang: 'es' });
   await page.getByRole('navigation').getByRole('button', { name: 'Mandos', exact: true }).tap();
   for (const mode of ['Minería', 'Chatarreo', 'Social']) {
     await page.getByRole('tab', { name: mode, exact: true }).tap();
@@ -96,7 +96,7 @@ test('Spanish overlays retain the chosen manufacturer theme and keyboard close',
   await expect(page.getByRole('button', { name: 'Cerrar la tapa' })).toHaveCSS('font-size', '20px');
   await page.keyboard.press('Escape');
   await page.getByRole('navigation').getByRole('button', { name: 'Ahora', exact: true }).tap();
-  await expect(page.getByRole('combobox', { name: 'Tema de fabricante' })).toHaveValue('Anvil');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
 });
 
 test('shorter stress viewports keep search closing and global navigation accessible', async ({ page }, info) => {
@@ -221,6 +221,7 @@ test('keyboard opens, searches and closes overlays with focus returned to the op
   await page.keyboard.press('Escape');
   await expect(search).toHaveCount(0);
   await expect(opener).toBeFocused();
+  await page.getByRole('tab', { name: 'Mining', exact: true }).click();
   const cover = page.getByRole('button', { name: 'Emergency: lift the cover' });
   await cover.focus();
   await page.keyboard.press('Enter');
@@ -254,6 +255,7 @@ test('search and emergency surfaces keep large controls, long results and indepe
   expect(await heldResult.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   await info.attach('search', { body: await page.screenshot({ path: info.outputPath('search.png') }), contentType: 'image/png' });
   await page.getByRole('button', { name: 'Close', exact: true }).tap();
+  await page.getByRole('tab', { name: 'Mining', exact: true }).tap();
   await page.getByRole('button', { name: 'Emergency: lift the cover' }).tap();
   await expect(page.getByText('Cover lifted.', { exact: false })).toHaveCSS('font-size', '18px');
   await expect(page.getByRole('button', { name: 'Close the cover', exact: true })).toHaveCSS('font-size', '20px');

@@ -1485,24 +1485,20 @@ button { font: inherit; color: inherit; }
 @keyframes alert-pulse { 50% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(240, 138, 138, 0.25); } }
 @media (prefers-reduced-motion: reduce) { .alert, .alert.danger { animation: none; } }
 .alert-sound {
-  position: fixed;
-  left: calc(env(safe-area-inset-left) + var(--rail-w) + 22px);
-  bottom: calc(env(safe-area-inset-bottom) + 96px);
-  z-index: 30;
-  width: 48px;
-  height: 48px;
+  flex: none;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   border: 1px solid var(--seam-hi);
-  border-radius: 50%;
+  border-radius: var(--r-ctl);
   background: var(--hull);
   color: var(--muted);
   cursor: pointer;
   opacity: 0.7;
 }
 .alert-sound[aria-pressed='true'] { color: var(--accent); border-color: var(--accent-edge); opacity: 1; }
-/* En Mandos (pantalla completa, sin barra lateral) caería encima de los controles. */
-body:has(.app.immersive) .alert-sound { display: none; }
+.alert-sound:hover { opacity: 1; }
 
 .combat-row { border-left: 2px solid transparent; padding-left: 8px; }
 .combat-row.bad { border-left-color: var(--red); }

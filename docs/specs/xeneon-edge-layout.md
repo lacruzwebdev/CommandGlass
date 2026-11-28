@@ -38,7 +38,7 @@ CommandGlass no aprovecha adecuadamente el formato panorámico táctil de la Cor
 
 La auditoría estática identifica rejillas genéricas, controles centrales de tamaño fijo en Mandos, laterales estrechos en Telemetría, un mapa cuadrado y numerosos documentos verticales. La navegación lateral requiere desplazamiento y algunos controles incumplen incluso el mínimo táctil documentado de 44 px.
 
-El objetivo es redistribuir la información existente para hacerla más legible, no reducirla ni esconder detalles tras pulsaciones adicionales como solución a la falta de espacio.
+El objetivo es redistribuir la información existente para hacerla más legible. El acuerdo posterior #31 permite detalles de sistemas dentro de la Página del MFD seleccionada en Controles/Nave y Combate; el resumen y la navegación permanecen visibles.
 
 ## Solution
 
@@ -96,6 +96,9 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - Medidas iniciales acordadas: texto operativo de 20–24 px, secundario de 18 px y controles de al menos 48 px, con separación suficiente. Ajustar tras validación física, sin tratar los tamaños CSS como garantía de legibilidad.
 - No usar reducción global mediante zoom para hacer caber una composición que vuelve pequeñas sus etiquetas. Resolver el espacio mediante distribución y dimensionado.
 - Mantener toda la información actual salvo la eliminación de Salud de Ahora aprobada arriba. La redistribución no debe convertir contenido visible en detalles ocultos por defecto para ganar espacio, con la excepción expresa del selector Detalle / Ruta / Saltos del Mapa.
+  Excepción acordada en #31 para Controles/Nave y Combate: los detalles de sistemas pueden estar en
+  la Página del MFD seleccionada (Energía o Configuración). Permanecen visibles identidad de nave,
+  velocidad, hidrógeno, vigencia y los diez accesos globales. Telemetría conserva su experiencia independiente.
 - Los diez accesos de navegación deben estar visibles sin desplazamiento. Resolver también su integración en Mandos, que actualmente utiliza un marco inmersivo distinto.
 - Integrar ubicación, nave, sesión y otros datos comunes en cada composición sin repetición dentro de la misma pantalla. La forma exacta del antiguo HUD puede cambiar.
 - Separar bloques de información de listas de registros: los bloques deben aprovechar el espacio simultáneamente (salvo el selector del Mapa aprobado); los registros que crecen pueden desplazarse dentro de su área.
@@ -131,7 +134,7 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - Rediseñar la ventana de administración de escritorio, la configuración inicial o la bandeja para el formato Edge.
 - Reactivar Hangar como sección navegable.
 - Añadir funciones de juego, fuentes de datos o más información para rellenar espacio.
-- Ocultar información existente o añadir pulsaciones para consultar detalles como estrategia de compactación, salvo la alternancia Detalle / Ruta / Saltos aprobada expresamente para el Mapa.
+- Ocultar información existente o añadir pulsaciones para consultar detalles como estrategia de compactación, salvo la alternancia Detalle / Ruta / Saltos del Mapa y la paginación del MFD acordada en #31.
 - Cambiar la semántica de las acciones de Mandos o sus confirmaciones.
 - Corregir problemas funcionales ajenos al rediseño, como ampliar el número de sesiones históricas disponibles.
 - Fijar una nueva matriz universal de soporte de monitores o escalas Windows sin validación.
@@ -145,3 +148,38 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - No se encontraron ADRs aplicables durante la exploración. El glosario existente define fabricante y tema de fabricante; este trabajo no cambia esos conceptos.
 - La escala y legibilidad de la muestra #10 están medidas y aprobadas como se registra arriba. Lectura/tacto de las vistas posteriores y avisos nuevos, gestos del digitalizador del Mapa e integración nativa con el juego siguen pendientes; la evidencia automatizada no los certifica.
 - Criterio de cierre: las diez secciones y sus superficies auxiliares cumplen el diseño acordado, se han completado las pruebas pertinentes y se ha registrado la validación física disponible, identificando explícitamente cualquier comprobación de hardware aún pendiente.
+
+## Controles integrado (#31 / #36)
+
+En Nave y Combate hay tres zonas. Izquierda: alimentación general, alimentación de
+motores, Flight Ready (solo acción nativa), eyección y autodestrucción con tapa y
+confirmación mantenida de 1,5 s. Derecha: VTOL, tren, solicitar aterrizaje (ATC),
+cámara exterior, luces, llamar al objetivo, modo acoplado, Quantum, señuelos
+(Decoy), mapa del juego, mobiGlas y comunicaciones del juego.
+
+La Página del MFD central alterna circularmente mediante flechas locales:
+
+- **Energía:** armas, motores y escudos; aumentar/disminuir asignación y restablecer.
+- **Configuración:** Vuelo (acoplado, crucero, modo maestro, limitador, compensación
+  de gravedad, G-safe, ESP, proximidad), Armas (gimbals, apuntado, disparo escalonado,
+  PIP adelantado/atrasado) y HUD (amplificación de luz, Look Ahead, HUD avanzado).
+
+La selección de página se guarda y se comparte entre Nave y Combate. La identidad
+de nave, velocidad, hidrógeno, vigencia y diez accesos de sección son permanentes.
+Los otros tres modos y Telemetría independiente conservan su experiencia.
+Los modos se seleccionan manualmente; la telemetría no selecciona modos.
+
+Alimentación observada no equivale a asignación: no hay porcentajes de reparto
+inventados. Los booleanos IFCS sin semántica confirmada muestran estado desconocido.
+Los duplicados comparten observación y vigencia. «Sin datos» no significa apagado;
+«Desactualizado» conserva los últimos valores. «Entrada enviada» confirma entrega,
+no ejecución ni cambio observado. Perder telemetría no bloquea acciones enviables.
+Catálogo, binding, foco y confirmación conservan sus contratos; acciones ausentes,
+sin binding o solo ratón mantienen posición y motivo. Quantum depende del catálogo.
+
+A 2560×720 CSS, la derecha distribuye doce accesos en tres columnas y Configuración
+usa tres columnas de acciones. En viewports cortos los paneles pueden desplazarse
+internamente sin cubrir resumen ni navegación; no se aplica zoom para compactar.
+Los casos 2048×576 y 1707×480 siguen siendo estrés, no soporte universal.
+
+Evidencia automatizada y aceptación física pendiente: [validación MFD #36](../validation/mfd-36.md).

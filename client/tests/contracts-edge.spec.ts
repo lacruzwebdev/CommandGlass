@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { contractsFixture, missions, title } from './contracts-fixture';
+import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 test('mission refresh failure keeps history visible and offers recovery', async ({ page }, info) => {
@@ -124,9 +125,9 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await contractsFixture(page, true);
     await page.goto('/#contratos');
     for (const theme of ['RSI', 'Anvil']) {
-      await page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ }).selectOption(theme);
+      await setPreferences(page, { theme });
       for (const lang of ['EN', 'ES']) {
-        await page.getByRole('button', { name: lang, exact: true }).click();
+        await setPreferences(page, { lang });
         const active = page.getByRole('region', { name: lang === 'EN' ? 'In progress' : 'En curso', exact: true });
         const reward = active.getByText(/125[,.]000–250[,.]000 aUEC/);
         await expect(async () => {
@@ -165,7 +166,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
         await page.getByRole('navigation').getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
         await page.getByRole('navigation').getByRole('button', { name: lang === 'EN' ? 'Contracts' : 'Contratos', exact: true }).click();
-        await expect(page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ })).toHaveValue(theme);
+        await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
         await expect(page.getByRole('searchbox', { name: lang === 'EN' ? 'Search contracts' : 'Buscar contratos' })).toBeVisible();
         await page.screenshot({ path: info.outputPath(`active-${theme}-${lang}.png`) });
       }

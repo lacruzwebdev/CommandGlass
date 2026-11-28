@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { controlsFixture } from './mandos-fixture';
+import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true });
 
@@ -11,6 +12,7 @@ for (const lang of ['en', 'es']) {
     await controlsFixture(page);
     await page.route('**/api/settings', route => route.fulfill({ json: { lang } }));
     await page.goto('/#mandos');
+    await setPreferences(page, { lang });
     await expect(page.getByRole('tab')).toHaveCount(5);
     await page.evaluate(() => document.fonts.ready);
     const measure = () => page.getByRole('tablist').evaluate(tabs => {
@@ -26,7 +28,7 @@ for (const lang of ['en', 'es']) {
         const { x, y, width, height } = range.getBoundingClientRect();
         return { x, y, width, height };
       };
-      return { viewportWidth: innerWidth, sidebar: box(document.querySelector('nav')!),
+      return { viewportWidth: innerWidth, sidebar: box(document.querySelector('.app > .rail')!),
         header: box(header), body: box(header.parentElement!.querySelector('.mx-body')!),
         tabs: [...tabs.querySelectorAll('[role="tab"]')].map(box), clock: box(clock),
         digitBox: box(clock.querySelector('strong')!), digits: ink(clock.querySelector('strong')!.lastChild!),
@@ -74,6 +76,7 @@ test('clock and status typography stay stable across Controls and minute ticks',
   await page.route('**/api/settings', route => route.fulfill({ json: { lang: 'es' } }));
   await page.clock.setFixedTime(new Date(2026, 10, 28, 11, 11));
   await page.goto('/');
+  await setPreferences(page, { lang: 'es' });
   await page.evaluate(() => document.fonts.ready);
   const capture = () => page.evaluate(() => {
     const label = [...document.querySelectorAll('small')].find(el => /^(Hora local|Juego listo|Comprobando…|Juego sin foco|Envío no disponible)$/.test(el.textContent ?? ''))!;

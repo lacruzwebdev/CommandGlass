@@ -1,5 +1,5 @@
 import { Bell, BellOff, HeartPulse, Pickaxe, ShieldAlert, Skull, Sparkles, Swords, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLang } from '../lang.tsx';
 import { useLive, type Alert } from '../live.tsx';
 import { useNoticeExpiry } from './useNoticeExpiry.ts';
@@ -53,22 +53,10 @@ function beep(level: Alert['level']) {
   }
 }
 
-export function AlertCenter() {
-  const { alerts } = useLive();
-  const { t } = useLang();
-  const [shown, setShown] = useState<Alert[]>([]);
+const AlertSoundContext = createContext<{ sound: boolean; toggleSound: () => void } | null>(null);
+
+export function AlertSoundProvider({ children }: { children: ReactNode }) {
   const [sound, setSound] = useState(soundOn);
-  const expiry = useNoticeExpiry(shown, shown.length > 0, 10_000, () => setShown([]));
-  const seen = useRef(new Set<string>());
-
-  useEffect(() => {
-    const fresh = alerts.filter((a) => !seen.current.has(a.id));
-    if (!fresh.length) return;
-    fresh.forEach((a) => seen.current.add(a.id));
-    setShown((prev) => [...fresh, ...prev].slice(0, 4));
-    if (sound) beep(fresh.some((a) => a.level === 'danger') ? 'danger' : fresh[0]!.level);
-  }, [alerts, sound]);
-
   const toggleSound = () => {
     const next = !sound;
     setSound(next);
@@ -81,13 +69,44 @@ export function AlertCenter() {
     if (next) beep('info');
   };
 
+  return <AlertSoundContext.Provider value={{ sound, toggleSound }}>{children}</AlertSoundContext.Provider>;
+}
+
+function useAlertSound() {
+  const value = useContext(AlertSoundContext);
+  if (!value) throw new Error('AlertSoundProvider missing');
+  return value;
+}
+
+export function AlertSoundButton() {
+  const { sound, toggleSound } = useAlertSound();
+  const { t } = useLang();
   return (
-    <>
-      <button className="alert-sound" onClick={toggleSound} aria-pressed={sound}
+      <button type="button" className="alert-sound" onClick={toggleSound} aria-pressed={sound}
         title={sound ? t('Sonido de avisos activado', 'Alert sound on') : t('Sonido de avisos desactivado', 'Alert sound off')}
         aria-label={sound ? t('Desactivar sonido de avisos', 'Turn off alert sound') : t('Activar sonido de avisos', 'Turn on alert sound')}>
         {sound ? <Bell size={16} aria-hidden /> : <BellOff size={16} aria-hidden />}
       </button>
+  );
+}
+
+export function AlertCenter() {
+  const { alerts } = useLive();
+  const { t } = useLang();
+  const [shown, setShown] = useState<Alert[]>([]);
+  const expiry = useNoticeExpiry(shown, shown.length > 0, 10_000, () => setShown([]));
+  const { sound } = useAlertSound();
+  const seen = useRef(new Set<string>());
+
+  useEffect(() => {
+    const fresh = alerts.filter((a) => !seen.current.has(a.id));
+    if (!fresh.length) return;
+    fresh.forEach((a) => seen.current.add(a.id));
+    setShown((prev) => [...fresh, ...prev].slice(0, 4));
+    if (sound) beep(fresh.some((a) => a.level === 'danger') ? 'danger' : fresh[0]!.level);
+  }, [alerts, sound]);
+
+  return (
       <div className="alerts" role="region" aria-label={t('Avisos', 'Alerts')} aria-live="assertive"
         {...expiry}>
         {shown.map((a) => {
@@ -106,6 +125,5 @@ export function AlertCenter() {
           );
         })}
       </div>
-    </>
   );
 }

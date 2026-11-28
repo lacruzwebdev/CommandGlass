@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { telemetry, telemetryFixture } from './telemetry-fixture';
+import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce' });
 test('warning lights distinguish both caution/warning variants, off and unknown without a duplicate summary', async ({ page }) => {
@@ -51,7 +52,7 @@ test('on-foot cautions are named rather than communicated only by color', async 
   const physical = page.getByRole('region', { name: 'Physical status' });
   await expect(physical.getByText('Caution', { exact: true })).toBeInViewport();
   await expect(physical.getByText('22', { exact: false })).toBeInViewport();
-  await page.getByRole('button', { name: 'ES', exact: true }).click();
+  await setPreferences(page, { lang: 'es' });
   await expect(page.getByRole('region', { name: 'Estado físico' }).getByText('Aviso', { exact: true })).toBeInViewport();
 });
 

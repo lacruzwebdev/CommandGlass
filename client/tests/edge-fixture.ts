@@ -1,6 +1,21 @@
 import type { Page } from '@playwright/test';
 import type { GameEvent, Snapshot } from '../src/types';
 
+/** Simulate a preference update broadcast from the desktop settings window. */
+export async function setPreferences(page: Page, change: { lang?: string; theme?: string }) {
+  const settings = await page.evaluate(change => {
+    const settings = {
+      lang: change.lang?.toLowerCase() ?? document.documentElement.lang,
+      theme: change.theme ?? localStorage.getItem('cg-theme') ?? 'RSI',
+    };
+    window.dispatchEvent(new CustomEvent('fixture-stream', { detail: { type: 'settings', data: settings } }));
+    return settings;
+  }, change);
+  await page.waitForFunction(settings =>
+    document.documentElement.lang === settings.lang &&
+    document.querySelector('.app')?.getAttribute('data-theme') === settings.theme, settings);
+}
+
 /** Fail closed: no test request is allowed to reach Vite's real PC proxy. */
 export async function isolate(page: Page) {
   let lang = 'en';

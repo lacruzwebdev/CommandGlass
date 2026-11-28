@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { isolate, liveFixture, snapshot } from './edge-fixture';
+import { isolate, liveFixture, snapshot, setPreferences } from './edge-fixture';
 import { extraFixture, tractorLabel } from './mandos-extra-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
@@ -33,14 +33,14 @@ for (const kind of ['alert', 'contract'] as const) {
     const notice = kind === 'alert' ? page.getByRole('region', { name: 'Alerts', exact: true }) : page.getByRole('status').filter({ hasText: 'Contract accepted' });
     await notice.hover();
     await notice.getByRole('link').focus();
-    await page.getByRole('combobox', { name: /theme/i }).focus();
+    await page.getByRole('navigation').getByRole('button').first().focus();
     await page.clock.fastForward(15_000);
     await expect(notice).toBeVisible();
     await notice.getByRole('link').focus();
     await page.mouse.move(0, 0);
     await page.clock.fastForward(15_000);
     await expect(notice).toBeVisible();
-    await page.getByRole('combobox', { name: /theme/i }).focus();
+    await page.getByRole('navigation').getByRole('button').first().focus();
     await page.clock.fastForward(15_000);
     await expect(notice.getByRole('link')).toHaveCount(0);
   });
@@ -132,7 +132,7 @@ test('focused notice actions survive expiry and preferences survive notice navig
   await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
   await page.clock.install();
   await page.clock.pauseAt(new Date());
-  await page.getByRole('combobox', { name: /theme/i }).selectOption('Anvil');
+  await setPreferences(page, { theme: 'Anvil' });
   const next = structuredClone(snapshot);
   next.state!.missions.push({ ...next.state!.missions[0]!, id: 'focus-contract', title: 'Keyboard recovery briefing' });
   await emit(page, 'state', next);
@@ -143,7 +143,7 @@ test('focused notice actions survive expiry and preferences survive notice navig
   await expect(briefing).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#contratos$/);
-  await expect(page.getByRole('combobox', { name: /theme/i })).toHaveValue('Anvil');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
 
   await emit(page, 'alerts', [{
     id: 'focus-alert', ts: new Date().toISOString(), kind: 'crime', level: 'danger',
@@ -176,7 +176,7 @@ test('focused notice actions survive expiry and preferences survive notice navig
   await expect(page.getByRole('button', { name: 'Turn off alert sound' })).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Turn off alert sound' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('combobox', { name: /theme/i })).toHaveValue('Anvil');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
 });
 
 test('incoming notices do not intercept search or emergency close and confirmation controls', async ({ page }) => {
@@ -197,6 +197,7 @@ test('incoming notices do not intercept search or emergency close and confirmati
   await page.getByRole('button', { name: tractorLabel, exact: true }).tap();
   await expect.poll(() => sent.at(-1)?.id).toBe('spaceship_salvage.tractor_beam_vehicle_increase_distance');
   await page.getByRole('button', { name: 'Close', exact: true }).tap();
+  await page.getByRole('tab', { name: 'Mining', exact: true }).tap();
   await page.getByRole('button', { name: 'Emergency: lift the cover' }).tap();
   await target(page.getByRole('button', { name: 'Close the cover', exact: true }));
   await page.getByRole('button', { name: 'Close the cover', exact: true }).tap();
@@ -209,8 +210,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await isolate(page);
     await liveFixture(page);
     await page.goto('/');
-    await page.getByRole('button', { name: 'ES', exact: true }).tap();
-    await page.getByRole('combobox', { name: 'Tema de fabricante' }).selectOption('Anvil');
+    await setPreferences(page, { theme: 'Anvil', lang: 'es' });
     await page.clock.install();
     await page.clock.pauseAt(new Date());
     const next = structuredClone(snapshot);
@@ -243,7 +243,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await target(toast.getByRole('button', { name: 'Cerrar aviso' }));
     await toast.getByRole('button', { name: 'Cerrar aviso' }).tap();
     await expect(toast).toHaveCount(0);
-    await expect(page.getByRole('combobox', { name: 'Tema de fabricante' })).toHaveValue('Anvil');
-    await expect(page.getByRole('button', { name: 'ES', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   });
 }

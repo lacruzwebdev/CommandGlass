@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { contactsFixture, longName } from './contacts-fixture';
+import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true });
 
@@ -121,7 +122,7 @@ test('loading, empty session, missing contact and saving states remain readable'
 test('touch filters, themes, language and independent detail regions preserve context', async ({ page }, info) => {
   await contactsFixture(page);
   await page.goto('/#contactos');
-  await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
+  await setPreferences(page, { theme: 'RSI' });
   const list = page.getByRole('region', { name: 'Contact list', exact: true });
   await list.getByRole('button', { name: /Encounters/ }).tap();
   await expect(list.getByText(/Nobody matches/)).toBeVisible();
@@ -149,13 +150,13 @@ test('touch filters, themes, language and independent detail regions preserve co
     expect(box!.width).toBeGreaterThanOrEqual(48);
   }
   await expect(list.getByText(/37 sessions/).first()).toHaveCSS('font-size', '18px');
-  await page.getByRole('button', { name: 'ES', exact: true }).tap();
+  await setPreferences(page, { lang: 'es' });
   await expect(page.getByRole('textbox', { name: 'Tu nota' })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: /Ahora/ }).tap();
   await page.getByRole('navigation').getByRole('button', { name: /Contactos/ }).tap();
   await expect(page.getByRole('searchbox', { name: 'Buscar contactos' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Tema de fabricante' })).toHaveValue('RSI');
-  await page.getByRole('combobox', { name: 'Tema de fabricante' }).selectOption('Anvil');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'RSI');
+  await setPreferences(page, { theme: 'Anvil' });
   await page.getByRole('button', { name: new RegExp(longName) }).tap();
   await expect(page.getByRole('textbox', { name: 'Tu nota' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);

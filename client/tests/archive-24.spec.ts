@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { archiveFixture, summary } from './archive-24-fixture';
+import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce' });
 
@@ -120,9 +121,9 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await archiveFixture(page);
     await page.goto('/#archivo');
     for (const theme of ['RSI', 'Anvil']) {
-      await page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ }).selectOption(theme);
+      await setPreferences(page, { theme });
       for (const lang of ['EN', 'ES']) {
-        await page.getByRole('button', { name: lang, exact: true }).click();
+        await setPreferences(page, { lang });
         const list = page.getByRole('region', { name: /^(Recent sessions|Últimas sesiones)$/ });
         const row = list.getByRole('button', { name: /Expedition 2 —/ });
         await row.click();
@@ -152,6 +153,6 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     }
     await page.getByRole('navigation').getByRole('button', { name: 'Ahora', exact: true }).click();
     await page.getByRole('navigation').getByRole('button', { name: 'Archivo', exact: true }).click();
-    await expect(page.getByRole('combobox', { name: 'Tema de fabricante' })).toHaveValue('Anvil');
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
   });
 }

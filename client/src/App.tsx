@@ -1,10 +1,10 @@
 import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPin, Radar, Rocket, ScrollText, Server, ShieldAlert, ShieldCheck, Swords, Timer, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
-import { THEMES, useManufacturerTheme, type ManufacturerTheme, type ThemePreference } from './theme.ts';
-import { ThemeSwitch } from './components/ThemeSwitch.tsx';
+import { AlertSoundButton } from './components/AlertCenter.tsx';
+import { THEMES, type ManufacturerTheme } from './theme.ts';
 import { duration, hhmm } from './format.ts';
-import { LangSwitch, useLang } from './lang.tsx';
+import { useLang, useTheme } from './lang.tsx';
 import { useLive } from './live.tsx';
 import { Ahora } from './views/Ahora.tsx';
 import { Archivo } from './views/Archivo.tsx';
@@ -65,7 +65,7 @@ export function App() {
   const [sectionId, go] = useHashSection();
   const section = SECTIONS.find((s) => s.id === sectionId) ?? SECTIONS[0]!;
   const { t } = useLang();
-  const { theme, preference, chooseTheme } = useManufacturerTheme();
+  const { theme } = useTheme();
   const navigation = (
     <nav className="rail" aria-label={t('Secciones', 'Sections')}>
       {SECTIONS.map((s) => {
@@ -86,7 +86,15 @@ export function App() {
     return (
         <div className="app immersive" data-theme={theme}>
         <span className="hud-notch" aria-hidden />
-        <Mandos onExit={() => go('ahora')} theme={theme} />
+        <Mandos onExit={() => go('ahora')} theme={theme} navigation={
+          <nav className="mfd-nav" aria-label={t('Secciones', 'Sections')}>
+            {SECTIONS.map((s) => (
+              <button key={s.id} type="button" onClick={() => go(s.id)} aria-current={s.id === section.id ? 'page' : undefined}>
+                <s.icon size={20} aria-hidden />{t(s.label)}
+              </button>
+            ))}
+          </nav>
+        } />
         {navigation}
       </div>
     );
@@ -95,7 +103,7 @@ export function App() {
   return (
     <div className="app" data-theme={theme} data-context={section.id === 'ahora' ? 'integrated' : 'hud'}>
       <span className="hud-notch" aria-hidden />
-      <TopBar title={t(section.title)} theme={theme} preference={preference} onThemeChange={chooseTheme} />
+      <TopBar title={t(section.title)} theme={theme} />
       {navigation}
       <div className="main">
         <main className="view" key={section.id}>
@@ -121,7 +129,7 @@ export function App() {
   );
 }
 
-function TopBar({ title, theme, preference, onThemeChange }: { title: string; theme: ManufacturerTheme; preference: ThemePreference; onThemeChange: (theme: string) => void }) {
+function TopBar({ title, theme }: { title: string; theme: ManufacturerTheme }) {
   const { snapshot, connected } = useLive();
   const state = snapshot?.state;
   const status = snapshot?.status;
@@ -152,11 +160,10 @@ function TopBar({ title, theme, preference, onThemeChange }: { title: string; th
       </div>
       <h1 className="title">{title}</h1>
       <div className="topbar-status">
-        <LangSwitch />
-        <ThemeSwitch preference={preference} theme={theme} onThemeChange={onThemeChange} />
         {snapshot?.channel && snapshot.channel !== 'LIVE' && <span className="pill channel-pill">{snapshot.channel}</span>}
         <span className="pill"><span className={`dot ${dot}`} /> {text}</span>
         {state?.player.name && <span className="pill"><UserRound size={16} strokeWidth={1.6} aria-hidden /> {state.player.name}</span>}
+        <AlertSoundButton />
         <span className="pill clock">
           <strong>{hhmm(now)}</strong>
           <small>{t('Hora local', 'Local time')}</small>

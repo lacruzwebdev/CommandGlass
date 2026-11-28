@@ -26,20 +26,18 @@ export function persistTheme(value: string): ThemePreference {
   return next;
 }
 
-export function useManufacturerTheme() {
-  const [preference, setPreference] = useState(readTheme);
+export function useManufacturerTheme(preference: ThemePreference) {
   const [automatic, setAutomatic] = useState<ManufacturerTheme>('RSI');
-  const { snap, failed, acquiredAt } = useTelemetry(preference === 'Auto');
+  const { snap, failed } = useTelemetry(preference === 'Auto');
   useEffect(() => {
     if (preference !== 'Auto' || failed || snap?.link !== 'live' || !snap.vehicle) return;
     // Conservatively include transport and cache time in the vehicle-block expiry.
-    if ((snap.blocks.vehicle ?? Infinity) + performance.now() - acquiredAt > 1500) return;
+    if ((snap.blocks.vehicle ?? Infinity) > 1500) return;
     const prefix = snap.vehicle.className?.split('_')[0];
     setAutomatic(prefix === 'ANVL' ? 'Anvil' : prefix === 'DRAK' ? 'Drake' : prefix === 'GRIN' ? 'Grey' : 'RSI');
-  }, [preference, snap, failed, acquiredAt]);
+  }, [preference, snap, failed]);
   return {
     preference,
     theme: preference === 'Auto' ? automatic : preference,
-    chooseTheme: (value: string) => setPreference(persistTheme(value)),
   };
 }

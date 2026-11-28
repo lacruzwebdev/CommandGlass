@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { tradeFixture } from './trade-review-fixture';
+import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce', hasTouch: true });
 
@@ -152,7 +153,7 @@ for (const lang of ['en', 'es']) {
     await tradeFixture(page);
     await page.goto('/#comercio');
     await expect(page.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true })).toBeVisible();
-    if (lang === 'es') await page.getByRole('button', { name: 'ES', exact: true }).click();
+    await setPreferences(page, { lang });
     const wallet = page.getByRole('region', { name: lang === 'es' ? 'Cartera' : 'Wallet', exact: true });
     const input = wallet.getByRole('textbox');
     await input.fill('invalid');
@@ -181,9 +182,9 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await tradeFixture(page);
     await page.goto('/#comercio');
     for (const theme of ['RSI', 'Anvil']) {
-      await page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ }).selectOption(theme);
+      await setPreferences(page, { theme });
       for (const lang of ['es', 'en']) {
-        await page.getByRole('button', { name: lang.toUpperCase(), exact: true }).click();
+        await setPreferences(page, { lang });
         const item = page.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true });
         await item.click();
         const detail = page.getByRole('region', { name: /Search commodity|Buscar mercancía/ });

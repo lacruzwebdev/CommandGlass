@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { events, isolate, liveFixture, snapshot } from './edge-fixture';
+import { events, isolate, liveFixture, snapshot, setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 
@@ -100,14 +100,14 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await liveFixture(page, downed);
     await page.goto('/');
     for (const theme of ['RSI', 'Anvil']) {
-      const selector = page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ });
-      await selector.selectOption(theme);
+      await setPreferences(page, { theme, lang: theme === 'RSI' ? 'es' : 'en' });
+      const selector = page.getByRole('navigation').getByRole('button').first();
+      await page.keyboard.press('Tab');
       await selector.focus();
       await expect(selector).toBeFocused();
       await expect(selector).toHaveCSS('outline-style', 'solid');
       const box = await selector.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(48);
-      await page.getByRole('button', { name: theme === 'RSI' ? 'ES' : 'EN', exact: true }).tap();
       const nav = page.getByRole('navigation');
       await expect(nav.getByRole('button')).toHaveCount(10);
       for (const button of await nav.getByRole('button').all()) {
@@ -132,7 +132,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
       await page.keyboard.press('Enter');
       await expect(nav.getByRole('button', { name: /^(Controls|Mandos)$/ })).toHaveAttribute('aria-current', 'page');
       await nav.getByRole('button', { name: /^(Now|Ahora)$/ }).tap();
-      await expect(page.getByRole('combobox', { name: /Manufacturer theme|Tema de fabricante/ })).toHaveValue(theme);
+      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
     }
     await info.attach('Now panoramic', { body: await page.screenshot({ path: info.outputPath('now.png') }), contentType: 'image/png' });
   });
