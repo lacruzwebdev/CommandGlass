@@ -41,10 +41,12 @@ export function detail(mission: Mission) {
   };
 }
 
-export async function contractsFixture(page: Page, active = false) {
+export async function contractsFixture(page: Page, active: boolean | number = false) {
   await isolate(page);
   const state = structuredClone(snapshot);
-  state.state!.missions = active ? [{ ...snapshot.state!.missions[0], id: 'contract-0', title: `${title} 1` }] : [];
+  state.state!.missions = Array.from({ length: typeof active === 'number' ? active : active ? 1 : 0 }, (_, i) => ({
+    ...snapshot.state!.missions[0], id: `contract-${i}`, title: `${title} ${i + 1}`,
+  }));
   await liveFixture(page, state);
   await page.route('**/api/missions', route => route.fulfill({ json: missions }));
   await page.route('**/api/missions/*', route => {

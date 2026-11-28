@@ -35,6 +35,50 @@ async function readable(locator: Locator, size: number) {
   expect(await locator.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(size);
 }
 
+test('long active contracts keep objectives, statistics, factions and history alongside independent lists', async ({ page }, info) => {
+  await contractsFixture(page, 4);
+  await page.route('**/api/missions', route => route.fulfill({ json: {
+    ...missions,
+    factions: Array.from({ length: 12 }, (_, i) => ({
+      ...missions.factions[0], faction: `Research division ${i + 1}`,
+    })),
+  } }));
+  await page.goto('/#contratos');
+  const active = page.getByRole('region', { name: 'In progress', exact: true });
+  const summary = page.getByRole('region', { name: 'Summary', exact: true });
+  const factions = page.getByRole('region', { name: 'Factions', exact: true });
+  const records = page.getByRole('region', { name: 'Contract records', exact: true });
+  const objective = active.getByText('Objective 24: Recover expedition supplies from the remote research outpost and return them safely').first();
+  await expect(objective).toBeInViewport({ ratio: 1 });
+  await expect(summary.getByText('accepted', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(factions.getByText('Research division 1', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(records.getByText(`${title} 1`, { exact: true })).toBeInViewport({ ratio: 1 });
+  const boxes = await Promise.all([active, summary, factions, records].map(el => el.boundingBox()));
+  expect(boxes[0]!.x + boxes[0]!.width).toBeLessThanOrEqual(boxes[1]!.x);
+  expect(boxes[1]!.x + boxes[1]!.width).toBeLessThanOrEqual(boxes[3]!.x);
+  await page.screenshot({ path: info.outputPath('contracts-simultaneous-context.png') });
+  await active.getByRole('article', { name: `Briefing: ${title} 4`, exact: true }).getByText('Tips', { exact: true }).scrollIntoViewIfNeeded();
+  await expect(summary.getByText('accepted', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(factions.getByText('Research division 1', { exact: true })).toBeInViewport({ ratio: 1 });
+  const activeScroll = await active.evaluate(el => el.scrollTop);
+  expect(activeScroll).toBeGreaterThan(0);
+  await factions.getByText('Research division 12', { exact: true }).scrollIntoViewIfNeeded();
+  await expect(factions.getByText('Research division 12', { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await active.evaluate(el => el.scrollTop)).toBe(activeScroll);
+  await records.getByRole('button', { name: /Show more/ }).tap();
+  await records.getByText(`${title} 75`, { exact: true }).scrollIntoViewIfNeeded();
+  await expect(records.getByText(`${title} 75`, { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await Promise.all([active, summary, factions, records].map(el => el.boundingBox()))).toEqual(boxes);
+  const factionScroll = await factions.evaluate(el => el.scrollTop);
+  await page.getByRole('region', { name: 'By type', exact: true }).getByRole('button').last().scrollIntoViewIfNeeded();
+  await expect(page.getByRole('region', { name: 'By type', exact: true }).getByRole('button').last()).toBeInViewport({ ratio: 1 });
+  expect(await factions.evaluate(el => el.scrollTop)).toBe(factionScroll);
+  expect(await active.evaluate(el => el.scrollTop)).toBe(activeScroll);
+  await expect(records.getByText(`${title} 75`, { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await page.screenshot({ path: info.outputPath('contracts-independent-scroll.png') });
+});
+
 test('contracts keep readable long titles, filters and independently scrollable history', async ({ page }, info) => {
   await contractsFixture(page);
   await page.goto('/#contratos');
@@ -99,7 +143,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
           for (const button of await nav.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 });
           const records = page.getByRole('region', { name: lang === 'EN' ? 'Contract records' : 'Registros de contratos' });
           const before = await records.boundingBox();
-          const overview = page.getByRole('region', { name: lang === 'EN' ? 'Briefings and summary' : 'Briefings y resumen' });
+          const overview = page.getByRole('region', { name: lang === 'EN' ? 'Factions' : 'Facciones', exact: true });
           await page.keyboard.press('Tab');
           await overview.focus();
           await expect(overview).toHaveCSS('outline-style', 'solid');
@@ -107,8 +151,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
           // End targets the bottom, not the faction heading above its explanatory text.
           // Wait for native keyboard scrolling so a transient intersection cannot pass.
           await expect.poll(() => overview.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
-          await expect(overview.getByRole('region', { name: lang === 'EN' ? 'Factions' : 'Facciones', exact: true })
-            .getByRole('link', { name: 'api.star-citizen.wiki', exact: true })).toBeInViewport();
+          await expect(overview.getByRole('link', { name: 'api.star-citizen.wiki', exact: true })).toBeInViewport();
           const faction = overview.getByText('microTech independent research and recovery division', { exact: true });
           await faction.scrollIntoViewIfNeeded();
           await expect(faction).toBeInViewport({ ratio: 1 });
