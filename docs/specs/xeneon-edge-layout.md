@@ -9,7 +9,18 @@ Sesión ocupa toda la antigua columna Salud/Sesión; contexto, contratos y bitá
 se conservan, al igual que constantes vitales de Telemetría, historial de eventos
 y estadísticas de muertes de sesión. Edge sigue siendo el objetivo del producto:
 sin alternativa configurable ni diseños de producto separados.
-Esto no acredita el resto de comprobaciones físicas de #10, aún pendientes.
+#10 quedó aprobada después: «Ahora sí, todo ok». Muestra Electron diagnóstica,
+60–70 cm, viewport 2560×720 CSS, escala Windows/Electron 100%, zoom 1, DPR 1.
+Comprende Ahora/listas, Telemetría nave/a pie, cinco modos de Mandos,
+buscador/foco, mantener/soltar/emergencias, navegación/reloj e idioma/tema.
+Acciones simuladas: no certifica inyección ni retorno a un juego nativo ausente.
+Las vistas posteriores y los nuevos avisos no reciben aprobación física por
+extensión. Evidencia integrada y pendientes: `../edge-17-completion.md`.
+
+## Mandos: alcance vigente
+
+Cinco modos: Nave, Combate, Minería, Chatarreo y Social. A pie se retiró
+definitivamente de Mandos; la Telemetría a pie permanece.
 
 ## Decisión del Mapa aprobada — 2026-11-28 (#16)
 
@@ -55,7 +66,7 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 12. Como usuario de Telemetría, quiero ver claramente los datos tanto en nave como a pie para mantener la legibilidad en ambos contextos.
 13. Como usuario de Telemetría, quiero distinguir datos antiguos, espera y errores sin volver ilegible la información para interpretar su vigencia.
 14. Como usuario de Mandos, quiero controles centrales y laterales proporcionados al espacio para reconocer sus acciones con facilidad.
-15. Como usuario de Mandos, quiero etiquetas legibles en Nave, Combate, A pie, Minería, Chatarreo y Social para operar cualquiera de sus modos.
+15. Como usuario de Mandos, quiero etiquetas legibles en Nave, Combate, Minería, Chatarreo y Social para operar cualquiera de sus cinco modos.
 16. Como usuario de Mandos, quiero usar el buscador, las emergencias y los avisos táctilmente para mantener la misma comodidad en las superficies auxiliares.
 17. Como usuario de Mandos, quiero que las acciones de mantener pulsado sigan funcionando correctamente para conservar su comportamiento actual.
 18. Como usuario de Bitácora, quiero filtros legibles y eventos bien distribuidos para consultar el registro sin recorrer filas desproporcionadamente anchas.
@@ -79,7 +90,7 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 
 ## Implementation Decisions
 
-- Alcance funcional: Ahora, Mandos, Bitácora, Contactos, Telemetría, Contratos, Combate, Comercio, Mapa y Archivo. Incluir los seis modos de Mandos, avisos globales, overlays y estados auxiliares.
+- Alcance funcional: Ahora, Mandos, Bitácora, Contactos, Telemetría, Contratos, Combate, Comercio, Mapa y Archivo. Incluir los cinco modos de Mandos, avisos globales, overlays y estados auxiliares.
 - Modificar la composición general del panel, su navegación, la presentación de datos comunes, las vistas y los componentes visuales compartidos. Preferir los límites existentes de componentes y evitar cambios de dominio o transporte que no sean necesarios.
 - Definir reglas visuales comunes de tipografía y superficie táctil; permitir composiciones específicas por sección en lugar de imponer una rejilla universal.
 - Medidas iniciales acordadas: texto operativo de 20–24 px, secundario de 18 px y controles de al menos 48 px, con separación suficiente. Ajustar tras validación física, sin tratar los tamaños CSS como garantía de legibilidad.
@@ -104,7 +115,7 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - Enfoque confirmado por el usuario: una única superficie principal de pruebas de comportamiento, la interfaz completa mediante Playwright.
 - Aprovechar las pruebas de navegador existentes para temas, navegación, persistencia, foco y sustitución de respuestas de API. Incorporar datos deterministas y representativos mediante esos mecanismos antes de crear nuevas interfaces de prueba.
 - Una buena prueba verifica lo que el usuario ve y puede hacer: acceder a secciones, leer contenido sin recortes, pulsar controles, ver resultados de selecciones y desplazar una lista sin perder los otros bloques. Evitar pruebas de nombres de clases, estructura interna o fórmulas de rejilla.
-- Cubrir las diez secciones y los seis modos de Mandos. Incluir carga, vacío, error, espera, datos antiguos y superposiciones relevantes.
+- Cubrir las diez secciones y los cinco modos de Mandos. Incluir carga, vacío, error, espera, datos antiguos y superposiciones relevantes.
 - Validar navegación completa sin desplazamiento, tamaños táctiles, texto operativo y secundario, ausencia de solapamientos y recortes, y desplazamiento independiente de listas largas.
 - Usar casos con nombres largos, múltiples contratos, armas, contactos, eventos y sesiones para detectar problemas que no aparecen con pantallas vacías.
 - Verificar que seleccionar una mercancía o una sesión deja su resultado visible y que los controles del Mapa siguen respondiendo a las interacciones previstas.
@@ -132,5 +143,5 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - La auditoría fue estática. Las medidas y problemas geométricos inferidos del código necesitan verificación en un render actual.
 - Las capturas existentes pueden corresponder a versiones anteriores y no deben utilizarse como referencia fiable del estado presente.
 - No se encontraron ADRs aplicables durante la exploración. El glosario existente define fabricante y tema de fabricante; este trabajo no cambia esos conceptos.
-- La escala Windows real y la comprobación física de legibilidad siguen pendientes de medición. Son pasos de validación de la implementación, no razones para sustituir el objetivo de conservar la información.
+- La escala y legibilidad de la muestra #10 están medidas y aprobadas como se registra arriba. Lectura/tacto de las vistas posteriores y avisos nuevos, gestos del digitalizador del Mapa e integración nativa con el juego siguen pendientes; la evidencia automatizada no los certifica.
 - Criterio de cierre: las diez secciones y sus superficies auxiliares cumplen el diseño acordado, se han completado las pruebas pertinentes y se ha registrado la validación física disponible, identificando explícitamente cualquier comprobación de hardware aún pendiente.

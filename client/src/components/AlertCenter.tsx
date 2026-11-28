@@ -57,6 +57,7 @@ export function AlertCenter() {
   const { t } = useLang();
   const [shown, setShown] = useState<Alert[]>([]);
   const [sound, setSound] = useState(soundOn);
+  const [engaged, setEngaged] = useState(false);
   const seen = useRef(new Set<string>());
 
   useEffect(() => {
@@ -65,10 +66,16 @@ export function AlertCenter() {
     fresh.forEach((a) => seen.current.add(a.id));
     setShown((prev) => [...fresh, ...prev].slice(0, 4));
     if (sound) beep(fresh.some((a) => a.level === 'danger') ? 'danger' : fresh[0]!.level);
-    const ids = fresh.map((a) => a.id);
-    const timer = window.setTimeout(() => setShown((prev) => prev.filter((a) => !ids.includes(a.id))), 10_000);
-    return () => window.clearTimeout(timer);
   }, [alerts, sound]);
+
+  // Give the visible batch a reading window after arrival or interaction.
+  // A focused action must never disappear under the keyboard or finger.
+  useEffect(() => {
+    if (!shown.length) setEngaged(false);
+    if (!shown.length || engaged) return;
+    const timer = window.setTimeout(() => setShown([]), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [shown, engaged]);
 
   const toggleSound = () => {
     const next = !sound;
@@ -89,7 +96,11 @@ export function AlertCenter() {
         aria-label={sound ? t('Desactivar sonido de avisos', 'Turn off alert sound') : t('Activar sonido de avisos', 'Turn on alert sound')}>
         {sound ? <Bell size={16} aria-hidden /> : <BellOff size={16} aria-hidden />}
       </button>
-      <div className="alerts" role="region" aria-label={t('Avisos', 'Alerts')} aria-live="assertive">
+      <div className="alerts" role="region" aria-label={t('Avisos', 'Alerts')} aria-live="assertive"
+        onFocusCapture={() => setEngaged(true)}
+        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setEngaged(false); }}
+        onPointerEnter={() => setEngaged(true)}
+        onPointerLeave={(e) => { if (!e.currentTarget.contains(document.activeElement)) setEngaged(false); }}>
         {shown.map((a) => {
           const Icon = ICON[a.kind] ?? (a.kind.startsWith('hostile') ? ShieldAlert : Bell);
           return (

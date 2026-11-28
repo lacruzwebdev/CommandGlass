@@ -222,8 +222,12 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   los valores antiguos conservan opacidad completa con indicación explícita de
   antigüedad. IFCS permanece sin interpretación en Depuración. No se inventan
   umbrales ni se mueve información operativa a nuevos desplegables.
-- **Contratos:** dos columnas, resumen/briefings/tipos/facciones con scroll propio
-  e historial más ancho con búsqueda y filtros sobre sus registros. Objetivos,
+- **Contactos:** lista con filtros fijos y ficha panorámica en tres zonas:
+  identidad/marcas/notas, estadísticas/naves/sesiones e historial. Los registros
+  y las notas desplazan localmente; errores recuperables conservan el borrador.
+- **Contratos:** tres zonas contiguas: briefings, contexto auxiliar e historial.
+  Estadísticas/tipos y facciones tienen áreas acotadas independientes de los
+  briefings; el objetivo actual precede a la inteligencia comunitaria. Objetivos,
   fuentes, estados, recompensas y explicaciones siguen accesibles; los nombres
   largos envuelven. Texto operativo 20–22 px, secundario 18 px, cifras 24–28 px.
 - **Combate:** resumen superior y cinco regiones de listas (cuatro comparaciones
@@ -234,8 +238,9 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
 - **Comercio:** mercado, rutas y mercancía seleccionada ocupan tres columnas
   iguales, con scroll propio. La selección muestra su resultado contiguo y
   restablece el scroll del detalle; carga/error no conservan resultados obsoletos.
-  Cartera, compras, tiendas, refinería y recompensas siguen debajo en su secuencia
-  documental. La cartera distingue estimación, entrada inválida, fallo de guardado
+  La economía personal ocupa una zona contigua al mercado, con cartera y totales
+  arriba y compras, tiendas, refinería y recompensas en su propio scroll.
+  La cartera distingue estimación, entrada inválida, fallo de guardado
   y guardado correcto. Texto operativo 20–22 px y secundario 18 px.
 - **Mapa:** composición 2:1; el SVG ocupa un rectángulo real, no un cuadrado dentro
   de una caja ancha. La cartografía dibujada debe ocupar ≥60% del ancho interior;
@@ -256,6 +261,15 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   Estadísticas en dos columnas y grupos/rankings apilados permiten envolver
   contenido largo. Texto operativo 20 px, secundario/texto copiable 18 px y cifras
   32 px. Fuera de Edge se conserva la composición vertical.
+- **Avisos globales:** contrato aceptado a la izquierda y hasta cuatro alertas
+  a la derecha, antes de la navegación. Anchos 560 px, scroll local acotado,
+  títulos 20–22 px, secundarios/insignias 18 px y cierres/acciones ≥48 px.
+  El sonido tiene un objetivo de 48 px. Foco o puntero dentro pausa la caducidad;
+  al salir comienza una nueva ventana de lectura (contrato 14 s, alertas 10 s).
+  Un nuevo lote de alertas renueva esa ventana. Los overlays de tarea de Mandos
+  tienen prioridad y el dock de emergencia queda libre. Los avisos son
+  transitorios y descartables, no modales; pueden cubrir contenido de consulta.
+  No ocultan accesos de sección ni requieren cerrar un aviso para cerrar Buscar.
 
 Los estados de carga, vacío y fallo aplicables tienen mensajes explícitos; los
 fallos recuperables ofrecen reintento. Temas RSI/Anvil y EN/ES permanecen elegibles
@@ -269,11 +283,15 @@ https://www.youtube.com/watch?v=zHYhi7se4F8 :
 (velocidad/avisos). Se adapta la agrupación, no la microtipografía. Procedencia y
 límites de consulta en `../docs/ui-review-20-validation.md`.
 
-Evidencia integrada y comparaciones: `../docs/ui-review-26-validation.md`, con
-enlaces a los registros #19–25. Las pruebas de navegador y la medición histórica
-del renderer no prueban lectura a distancia de brazo ni precisión del digitalizador.
-La validación física de lectura, tacto, gestos y comodidad continúa pendiente;
+Evidencia integrada vigente: `../docs/edge-17-completion.md`; registros anteriores
+en `../docs/ui-review-26-validation.md` y #10–16. #10 registra aprobación humana
+de Ahora, Telemetría, cinco modos de Mandos, navegación/reloj y preferencias a
+60–70 cm: 2560×720 CSS, Windows/Electron 100%, zoom 1, DPR 1. Las vistas posteriores,
+avisos nuevos y digitalizador del Mapa siguen pendientes de observación física.
 2048×576 y 1707×480 son estrés CSS, no certificación de escalas Windows.
+La elección manual de fabricante es independiente de la nave; Auto sigue al
+vehículo activo en telemetría, conserva el último tema efectivo ante datos
+ausentes/antiguos y persiste como preferencia. Consultar una nave no lo selecciona.
 
 | Condición | Dispositivos | Cambios |
 | --- | --- | --- |
@@ -320,8 +338,9 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
 - **Sin falsos interruptores:** el juego no informa del estado (tren, luces…), así que no hay on/off.
 - Los modos se eligen a mano y se recuerda la selección. Las preferencias antiguas de A pie vuelven a Nave.
   El modo se guarda en `localStorage` (`cg-mandos`), compartido por las ventanas del mismo origen.
-- **Tamaños:** los controles centrales tienen medida fija y se reducen con `zoom` en poca altura o en
-  vertical; en vertical el control central pasa arriba a lo ancho y los grupos van debajo.
+- **Tamaños:** Edge usa distribución y medidas propias sin zoom global:
+  operativo 20–24 px, secundario 18 px y objetivos ≥48 px. Las reglas heredadas
+  fuera de Edge conservan sus adaptaciones; en vertical el control central pasa arriba.
 
 ## Telemetría
 

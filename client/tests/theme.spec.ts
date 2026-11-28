@@ -40,17 +40,23 @@ test('Auto follows the active vehicle from Now without opening Telemetry', async
 test('enabling Auto ignores an expired snapshot cached by Telemetry', async ({ page }) => {
   await telemetryFixture(page);
   let requests = 0;
+  let stall = false;
   let release!: () => void;
   const pending = new Promise<void>(resolve => { release = resolve; });
   await page.route('**/api/telemetry*', async route => {
     requests++;
-    if (requests > 1) await pending;
-    await route.fulfill({ json: requests === 1 ? telemetry() : { ...telemetry(), vehicle: null } });
+    const stalled = stall;
+    if (stalled) await pending;
+    await route.fulfill({ json: stalled ? { ...telemetry(), vehicle: null } : telemetry() });
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Telemetry', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Ship', exact: true })).toBeVisible();
-  await expect.poll(() => requests).toBe(2);
+  // Mount acquisition can be abandoned by StrictMode. Stall only after the
+  // user has actually received instruments, rather than assuming request #1 won.
+  const received = requests;
+  stall = true;
+  await expect.poll(() => requests).toBeGreaterThan(received);
   await page.waitForTimeout(1800);
   const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
   await selector.selectOption('Auto');
