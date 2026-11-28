@@ -1,6 +1,22 @@
 /* Trade owns its reading scale; the traditional layout remains outside Edge. */
 @media (min-width: 1600px) and (max-height: 900px) {
-  .trade-view { min-width: 0; }
+  .trade-view {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+  .trade-view > .panel { grid-column: 1 / -1; }
+  .trade-economy {
+    min-width: 0;
+    max-height: calc(100dvh - 120px);
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+  .trade-economy .panel { min-width: 0; }
+  .trade-economy .stat-grid { grid-template-columns: minmax(0, 1fr); }
+  .trade-economy :is(.wallet-big, .stat .v, .kind-num) { overflow-wrap: anywhere; }
+  .trade-economy .kind-row { flex-wrap: wrap; }
   .trade-market {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -45,5 +61,5 @@
 }
 
 @media (min-width: 1600px) and (max-height: 600px) {
-  .trade-market .panel { max-height: calc(100dvh - 230px); }
+  .trade-market .panel, .trade-economy { max-height: calc(100dvh - 230px); }
 }
