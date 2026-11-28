@@ -1,7 +1,47 @@
 import { expect, test } from '@playwright/test';
 import { tradeFixture } from './trade-review-fixture';
 
-test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce' });
+test.use({ viewport: { width: 2560, height: 720 }, reducedMotion: 'reduce', hasTouch: true });
+test('personal economy stays alongside long market, routes and selected detail while each scrolls', async ({ page }) => {
+  await tradeFixture(page);
+  await page.goto('/#comercio');
+  const wallet = page.getByRole('region', { name: 'Wallet', exact: true });
+  const totals = page.getByRole('region', { name: 'Totals', exact: true });
+  const market = page.getByRole('region', { name: 'Market here', exact: true });
+  const routes = page.getByRole('region', { name: 'Trade routes', exact: true });
+  const detail = page.getByRole('region', { name: 'Search commodity', exact: true });
+  const balance = wallet.getByText(/≈/);
+  const spent = totals.getByText('5,000', { exact: true }).first();
+  await expect(market).toBeVisible();
+  await expect(balance).toBeInViewport({ ratio: 1 });
+  await expect(spent).toBeInViewport({ ratio: 1 });
+  const economyPosition = await balance.boundingBox();
+  await market.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true }).tap();
+  await expect(detail.getByText('Cheapest to buy', { exact: true })).toBeInViewport({ ratio: 1 });
+  for (const [region, last] of [
+    [market, market.getByRole('button', { name: /Show all/ })],
+    [routes, routes.getByText(/Travel isn't factored in/)],
+    [detail, detail.getByRole('button', { name: 'Change UEX token' })],
+  ] as const) {
+    await region.focus();
+    await page.keyboard.press('End');
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(balance).toBeInViewport({ ratio: 1 });
+    await expect(spent).toBeInViewport({ ratio: 1 });
+    expect(await balance.boundingBox()).toEqual(economyPosition);
+  }
+  await market.getByRole('button', { name: /Show all/ }).click();
+  await market.getByRole('button', { name: 'Quantanium expedition grade 24', exact: true }).tap();
+  await expect(detail.getByRole('textbox')).toHaveValue('Quantanium expedition grade 24');
+  await expect(detail.getByText('Cheapest to buy', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(detail.getByText('Mining outpost distribution terminal 1 for grade 24', { exact: false })).toBeInViewport({ ratio: 1 });
+  await expect(balance).toBeInViewport({ ratio: 1 });
+  await expect(spent).toBeInViewport({ ratio: 1 });
+  await page.getByRole('region', { name: 'Recent purchases', exact: true }).getByText('Expedition supply crate 30', { exact: false }).scrollIntoViewIfNeeded();
+  await expect(page.getByText('Expedition supply crate 30', { exact: false })).toBeInViewport({ ratio: 1 });
+  await expect(detail.getByText('Cheapest to buy', { exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 test('initial market failure has readable loading, error and retry', async ({ page }, info) => {
   await tradeFixture(page);
   let release!: () => void;
