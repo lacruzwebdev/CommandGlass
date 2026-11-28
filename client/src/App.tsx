@@ -2,9 +2,9 @@ import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPi
 import { useEffect, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
 import { AlertSoundButton } from './components/AlertCenter.tsx';
-import { THEMES, persistTheme, readTheme, type ManufacturerTheme } from './theme.ts';
+import { THEMES, type ManufacturerTheme } from './theme.ts';
 import { duration, hhmm } from './format.ts';
-import { LangSwitch, useLang } from './lang.tsx';
+import { useLang, useTheme } from './lang.tsx';
 import { useLive } from './live.tsx';
 import { Ahora } from './views/Ahora.tsx';
 import { Archivo } from './views/Archivo.tsx';
@@ -64,11 +64,7 @@ export function App() {
   const [sectionId, go] = useHashSection();
   const section = SECTIONS.find((s) => s.id === sectionId) ?? SECTIONS[0]!;
   const { t } = useLang();
-  const [theme, setTheme] = useState<ManufacturerTheme>(readTheme);
-  const chooseTheme = (value: string) => {
-    setTheme(persistTheme(value));
-  };
-  const manufacturer = THEMES[theme];
+  const { theme } = useTheme();
 
   // Mandos ocupa toda la pantalla: sin barra lateral, cabecera ni franja de estado, para que quepan los controles.
   if (section.id === 'mandos') {
@@ -83,7 +79,7 @@ export function App() {
   return (
     <div className="app" data-theme={theme}>
       <span className="hud-notch" aria-hidden />
-      <TopBar title={t(section.title)} theme={theme} onThemeChange={chooseTheme} />
+      <TopBar title={t(section.title)} theme={theme} />
       <nav className="rail" aria-label={t('Secciones', 'Sections')}>
         {SECTIONS.map((s) => {
           const Icon = s.icon;
@@ -124,7 +120,7 @@ export function App() {
   );
 }
 
-function TopBar({ title, theme, onThemeChange }: { title: string; theme: ManufacturerTheme; onThemeChange: (theme: string) => void }) {
+function TopBar({ title, theme }: { title: string; theme: ManufacturerTheme }) {
   const { snapshot, connected } = useLive();
   const state = snapshot?.state;
   const status = snapshot?.status;
@@ -155,13 +151,6 @@ function TopBar({ title, theme, onThemeChange }: { title: string; theme: Manufac
       </div>
       <h1 className="title">{title}</h1>
       <div className="topbar-status">
-        <LangSwitch />
-        <label className="theme-switch">
-          <span className="sr-only">{t('Tema de fabricante', 'Manufacturer theme')}</span>
-          <select aria-label={t('Tema de fabricante', 'Manufacturer theme')} value={theme} onChange={(event) => onThemeChange(event.target.value)}>
-            {Object.entries(THEMES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
         {snapshot?.channel && snapshot.channel !== 'LIVE' && <span className="pill channel-pill">{snapshot.channel}</span>}
         <span className="pill"><span className={`dot ${dot}`} /> {text}</span>
         {state?.player.name && <span className="pill"><UserRound size={16} strokeWidth={1.6} aria-hidden /> {state.player.name}</span>}

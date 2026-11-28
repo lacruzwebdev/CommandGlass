@@ -41,8 +41,9 @@ identidad ni mención de una organización.
 Temas disponibles:
 
 - El usuario elige manualmente un tema que se aplica a toda la aplicación, independientemente
-  de la nave consultada. La elección se conserva en cada dispositivo.
-- El selector de tema se sitúa en la cabecera, junto al selector de idioma.
+  de la nave consultada. La elección se guarda en el servidor local y se comparte entre las ventanas.
+- Los selectores de tema e idioma se sitúan en la cabecera de escritorio y en su configuración
+  inicial. El dashboard no los muestra: son preferencias de configuración, no controles de juego.
 - Los primeros temas son **RSI** y **Anvil**. RSI es el tema inicial por defecto y aprovecha
   la paleta azul actual.
 - Anvil sigue la referencia del HUD aportada por el usuario: verde turquesa luminoso
@@ -62,9 +63,14 @@ Temas disponibles:
 - Los logos de la UI son marcas compactas sin el nombre completo: RSI conserva sus letras
   estilizadas; Anvil muestra solo su símbolo. El filtro blanco se aplica también al emblema HUD.
 - El alcance visual del tema es colores y logos; se mantienen tipografía, formas y distribución.
-- El selector accesible de las cabeceras del panel y de escritorio persiste la elección localmente
-  en `cg-theme` en cada almacenamiento de navegador/Electron. RSI es el
-  fallback para valores ausentes/no reconocidos o almacenamiento no disponible.
+- Los selectores accesibles de escritorio aplican los cambios inmediatamente, sin botón Guardar.
+  Idioma y tema se propagan a los dashboards abiertos por la conexión en directo compartida con
+  los datos del juego, incluso entre Electron y un navegador. Las escrituras se ordenan y las
+  elecciones pendientes se conservan localmente y se reintentan al recuperar la conexión,
+  también después de reabrir la ventana.
+- `cg-theme` conserva una caché local para el arranque. Hasta la primera elección guardada en el
+  servidor se respeta el tema local previo. RSI es el fallback para valores ausentes/no reconocidos
+  o almacenamiento no disponible.
 - La selección se aplica desde `.app[data-theme]` y `.desk[data-theme]`, incluidas Mandos y
   la configuración inicial de escritorio. Mandos conserva su cabecera compacta inmersiva,
   sin añadir la cabecera de navegación. Los tokens semánticos permanecen intactos.

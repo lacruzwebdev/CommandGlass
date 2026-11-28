@@ -1,9 +1,34 @@
-import { expect, test } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
 
-test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', async ({ page }) => {
+const test = base.extend<{ desktop: Page }>({
+  desktop: async ({ context }, use) => {
+    const desktop = await context.newPage();
+    await desktop.goto('/desktop.html');
+    await use(desktop);
+    await desktop.close();
+  },
+});
+
+test.beforeEach(async ({ context }) => {
+  const settings: { lang: string; theme: string | null } = { lang: 'en', theme: null };
+  await context.route('**/api/settings', async (route) => {
+    if (route.request().method() === 'POST') Object.assign(settings, route.request().postDataJSON());
+    await route.fulfill({ json: settings });
+  });
+  // Respuestas SSE finitas: cada reconexión recibe el estado vigente.
+  await context.route('**/api/stream', (route) => route.fulfill({
+    contentType: 'text/event-stream',
+    body: `retry: 100\nevent: settings\ndata: ${JSON.stringify(settings)}\n\n`,
+  }));
+  await context.route('**/api/desktop', (route) => route.fulfill({
+    json: { version: 'test', gameDir: '', gameDirFound: false, dataDir: '', status: { found: false, active: false, lastWriteAt: null }, uexConfigured: true },
+  }));
+});
+
+test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', async ({ page, desktop }) => {
   await page.goto('/');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(4, 7, 11)');
-  await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
+  await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(3, 17, 15)');
   const frame = await page.locator('.app').evaluate((element) => {
     const style = getComputedStyle(element, '::after');
@@ -21,30 +46,32 @@ test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', asyn
   expect(dock).toContain('rgb(11, 37, 33)');
   expect(dock).toContain('rgb(6, 28, 24)');
   await page.getByRole('button', { name: /CommandGlass/ }).click();
-  await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
+  await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(4, 7, 11)');
   expect(await page.locator('.app').evaluate((element) => getComputedStyle(element, '::after').backgroundColor)).toBe('rgb(6, 10, 16)');
 });
 
-test('selects a manufacturer theme accessibly and restores it after reload', async ({ page }) => {
+test('selects a manufacturer theme accessibly and restores it after reload', async ({ page, desktop }) => {
   await page.goto('/');
-  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  const selector = desktop.getByRole('combobox', { name: 'Manufacturer theme' });
+  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Language' })).toHaveCount(0);
   await expect(selector).toHaveValue('RSI');
   await expect(page.locator('.brand img')).toHaveAttribute('alt', 'RSI logo');
   await selector.focus();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  await desktop.keyboard.press('ArrowDown');
+  await desktop.keyboard.press('Enter');
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
   await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
   await expect(page.locator('.status-emblem img')).toHaveAttribute('src', /data:image\/svg\+xml/);
   await expect(page.locator('.status-emblem img')).toHaveCSS('filter', /brightness\(0\).*invert\(1\)/);
-  await expect(page.locator('.theme-switch select')).toHaveCSS('border-color', 'rgb(43, 119, 100)');
+  await expect(selector).toHaveCSS('border-color', 'rgb(43, 119, 100)');
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
-  await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+  await selector.selectOption('RSI');
   await expect(page.locator('.brand img')).toHaveAttribute('alt', 'RSI logo');
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('RSI');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'RSI');
 });
 
 test('theme selection remains usable when local storage writes are denied', async ({ page }) => {
@@ -55,10 +82,10 @@ test('theme selection remains usable when local storage writes are denied', asyn
       return original.call(this, key, value);
     };
   });
-  await page.goto('/');
+  await page.goto('/desktop.html');
   await page.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
   await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
-  await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
+  await expect(page.locator('.desk .manufacturer-logo')).toHaveAttribute('alt', 'Anvil logo');
 });
 
 test('theme defaults to RSI when local storage reads are denied', async ({ page }) => {
@@ -70,13 +97,13 @@ test('theme defaults to RSI when local storage reads are denied', async ({ page 
     };
   });
   await page.goto('/');
-  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('RSI');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'RSI');
 });
 
 
-test('manufacturer theme survives dashboard navigation and immersive controls', async ({ page }) => {
+test('manufacturer theme survives dashboard navigation and immersive controls', async ({ page, desktop }) => {
   await page.goto('/');
-  const selector = page.getByRole('combobox', { name: 'Manufacturer theme' });
+  const selector = desktop.getByRole('combobox', { name: 'Manufacturer theme' });
   await selector.selectOption('Anvil');
   await page.getByRole('button', { name: /Mandos|Controls/ }).click();
   await expect(page.locator('.app.immersive')).toHaveAttribute('data-theme', 'Anvil');
@@ -85,10 +112,54 @@ test('manufacturer theme survives dashboard navigation and immersive controls', 
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
 });
 
+test('desktop language changes reach an open dashboard without navigation', async ({ page, desktop }) => {
+  await page.goto('/#archivo');
+  await expect(page.getByRole('heading', { name: 'Archive', exact: true })).toBeVisible();
+  await desktop.getByRole('button', { name: 'ES', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Archivo', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page).toHaveURL(/#archivo$/);
+  await desktop.getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Archive', exact: true })).toBeVisible();
+});
+
+test('a theme chosen during a connection failure is saved on reconnect', async ({ page, desktop }) => {
+  await page.goto('/');
+  await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
+  let failed = false;
+  await desktop.route('**/api/settings', (route) => {
+    if (route.request().method() === 'POST' && !failed) {
+      failed = true;
+      return route.abort();
+    }
+    return route.fallback();
+  });
+  await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
+  await expect.poll(() => desktop.evaluate(async () => (await (await fetch('/api/settings')).json()).theme)).toBe('Anvil');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+  await expect(desktop.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Anvil');
+});
+
+test('a pending theme survives reopening the desktop after a connection failure', async ({ page, desktop }) => {
+  await page.goto('/');
+  await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
+  let offline = true;
+  await desktop.route('**/api/settings', (route) => {
+    if (offline && route.request().method() === 'POST') return route.abort();
+    return route.fallback();
+  });
+  await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Drake');
+  await desktop.reload();
+  await expect(desktop.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('Drake');
+  offline = false;
+  await expect.poll(() => desktop.evaluate(async () => (await (await fetch('/api/settings')).json()).theme)).toBe('Drake');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Drake');
+});
+
 test('unknown saved theme falls back to RSI', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('cg-theme', 'unknown'));
   await page.goto('/');
-  await expect(page.getByRole('combobox', { name: 'Manufacturer theme' })).toHaveValue('RSI');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'RSI');
 });
 
 test('desktop setup restores manufacturer theme and keeps warning colors semantic', async ({ page }) => {

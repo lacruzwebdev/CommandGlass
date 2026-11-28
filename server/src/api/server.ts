@@ -81,6 +81,8 @@ const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego es
 export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry }: ServerDeps) {
   // Conexiones en directo de las ventanas locales.
   const clients = new Map<ServerResponse, { since: string; agent: string }>();
+  const settings = () => ({ lang: gameLang(), theme: getSetting<string>(store, 'theme') });
+  const settingsEvent = () => `event: settings\ndata: ${JSON.stringify(settings())}\n\n`;
   // Límite de informes por dirección, por si una interfaz manda errores sin parar.
   const clientLogHits = new Map<string, number[]>();
 
@@ -529,12 +531,19 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       if (path === '/api/settings') {
         if (req.method === 'POST') {
           if (!req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Se esperaba JSON' });
-          const body = (await readJson(req)) as { lang?: unknown } | null;
-          if (body?.lang !== 'en' && body?.lang !== 'es') return json(res, 400, { error: tx('Idioma no válido', 'Invalid language') });
-          setSetting(store, 'lang', body.lang);
-          setLang(body.lang);
+          const body = (await readJson(req)) as { lang?: unknown; theme?: unknown } | null;
+          if (!body || (body.lang === undefined && body.theme === undefined)) return json(res, 400, { error: 'Invalid settings' });
+          if (body.lang !== undefined && body.lang !== 'en' && body.lang !== 'es') return json(res, 400, { error: tx('Idioma no válido', 'Invalid language') });
+          if (body.theme !== undefined && (typeof body.theme !== 'string' || !['RSI', 'Anvil', 'Grey', 'Drake'].includes(body.theme))) return json(res, 400, { error: 'Invalid theme' });
+          if (body.lang !== undefined) {
+            setSetting(store, 'lang', body.lang);
+            setLang(body.lang);
+            broadcast('state', snapshot(tailer.state));
+          }
+          if (body.theme !== undefined) setSetting(store, 'theme', body.theme);
+          broadcast('settings', settings());
         }
-        return json(res, 200, { lang: gameLang() });
+        return json(res, 200, settings());
       }
 
       if (path === '/api/controls') {
@@ -608,6 +617,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
           Connection: 'keep-alive',
         });
         res.write(`retry: 3000\nevent: state\ndata: ${JSON.stringify(snapshot(tailer.state))}\n\n`);
+        res.write(settingsEvent());
         clients.set(res, { since: new Date().toISOString(), agent: deviceName(req.headers['user-agent']) });
         req.on('close', () => clients.delete(res));
         return;
