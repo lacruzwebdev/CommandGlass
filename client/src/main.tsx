@@ -10,7 +10,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { ContractToast } from './components/ContractGains.tsx';
-import { AlertCenter } from './components/AlertCenter.tsx';
+import { AlertCenter, AlertSoundProvider } from './components/AlertCenter.tsx';
 import { LangProvider } from './lang.tsx';
 import { LiveProvider } from './live.tsx';
 import { startClientLog } from './clientLog.ts';
@@ -23,9 +23,11 @@ createRoot(document.getElementById('root')!).render(
     {/* El idioma va por fuera: al cambiarlo se reabre la conexión en directo y llegan los textos del servidor ya traducidos. */}
     <LangProvider>
       <LiveProvider>
-        <App />
-        <ContractToast />
-        <AlertCenter />
+        <AlertSoundProvider>
+          <App />
+          <ContractToast />
+          <AlertCenter />
+        </AlertSoundProvider>
       </LiveProvider>
     </LangProvider>
   </StrictMode>,

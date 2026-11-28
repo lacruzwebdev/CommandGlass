@@ -8,6 +8,7 @@ import { hhmm } from '../format.ts';
 import { tr, useLang } from '../lang.tsx';
 import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
+import { AlertSoundButton } from '../components/AlertCenter.tsx';
 
 /**
  * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, a pie, minería,
@@ -311,6 +312,7 @@ export function Mandos({ onExit, theme }: { onExit: () => void; theme: Manufactu
           <button type="button" className="mx-icon-btn" onClick={() => { setSearchMissing(false); setOverlay('search'); }} aria-label={t('Buscar cualquier acción', 'Search any action')}>
             <Search size={20} strokeWidth={1.7} aria-hidden />
           </button>
+          <AlertSoundButton />
           <Clock focus={focus} available={data?.available ?? true} />
         </header>
 

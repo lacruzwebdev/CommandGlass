@@ -1,6 +1,7 @@
 import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPin, Radar, Rocket, ScrollText, Server, ShieldAlert, ShieldCheck, Swords, Timer, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
+import { AlertSoundButton } from './components/AlertCenter.tsx';
 import { THEMES, persistTheme, readTheme, type ManufacturerTheme } from './theme.ts';
 import { duration, hhmm } from './format.ts';
 import { LangSwitch, useLang } from './lang.tsx';
@@ -164,6 +165,7 @@ function TopBar({ title, theme, onThemeChange }: { title: string; theme: Manufac
         {snapshot?.channel && snapshot.channel !== 'LIVE' && <span className="pill channel-pill">{snapshot.channel}</span>}
         <span className="pill"><span className={`dot ${dot}`} /> {text}</span>
         {state?.player.name && <span className="pill"><UserRound size={16} strokeWidth={1.6} aria-hidden /> {state.player.name}</span>}
+        <AlertSoundButton />
         <span className="pill clock">
           <strong>{hhmm(now)}</strong>
           <small>{t('Hora local', 'Local time')}</small>

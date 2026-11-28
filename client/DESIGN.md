@@ -17,7 +17,9 @@ Elementos que se toman de los conceptos:
   luz azul en el centro.
 - **Cabecera**: emblema a la izquierda, sobre la barra lateral; título de la sección en
   tipografía fina, mayúsculas espaciadas y un subrayado corto azul; a la derecha, estado,
-  jugador y hora («Hora local») separados por trazos verticales.
+   jugador y hora («Hora local») separados por trazos verticales. El botón de sonido de avisos
+   se integra justo a la izquierda del reloj, también en Mandos. Ambas cabeceras comparten
+   el mismo ajuste, conservado al navegar y recargar; silenciarlo no oculta los avisos visuales.
 - **Barra lateral de apps** dentro de su propio panel, cada una con icono sobre etiqueta. La
   activa va en una caja con borde azul, relleno tenue y resplandor.
 - **Franja de estado inferior (HUD)** con los extremos en punta y segmentos de etiqueta pequeña
