@@ -5,6 +5,7 @@ import { ago, day, duration, n, sameDay, shortDay } from '../format.ts';
 import { useLang, type Translate } from '../lang.tsx';
 import { getJson, mergeEvents, postJson, useLive } from '../live.tsx';
 import type { Contact, ContactDetail, GameEvent, Mark } from '../types.ts';
+import './contactos.css';
 
 type Filter = 'session' | 'all' | 'mates' | 'rivals' | 'met';
 type Sort = 'recent' | 'often' | 'sessions';
@@ -80,6 +81,7 @@ export function Contactos() {
   const { snapshot, liveEvents } = useLive();
   const live = Boolean(snapshot?.status.active && !snapshot.state?.endedAt);
   const [contacts, setContacts] = useState<Contact[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [filter, setFilter] = useState<Filter | null>(null);
   const [sort, setSort] = useState<Sort>('recent');
   const [query, setQuery] = useState('');
@@ -87,7 +89,10 @@ export function Contactos() {
   const [selected, select] = useSelected();
   const lastLiveId = useRef(liveEvents[0]?.id ?? 0);
 
-  const load = () => getJson<Contact[]>('/api/contacts').then(setContacts);
+  const load = () => {
+    setLoadError(false);
+    return getJson<Contact[]>('/api/contacts').then(setContacts).catch(() => setLoadError(true));
+  };
   useEffect(() => {
     load();
   }, []);
@@ -147,7 +152,7 @@ export function Contactos() {
     setContacts((prev) => prev?.map((c) => (c.name === name ? { ...c, mark, note } : c)) ?? prev);
 
   return (
-    <div className={`contacts ${selected ? 'has-selection' : ''}`}>
+    <div className={`contacts contacts-edge ${selected ? 'has-selection' : ''}`}>
       <section className="contacts-list" aria-label={t('Lista de contactos', 'Contact list')}>
         <div className="toolbar">
           <input
@@ -178,11 +183,12 @@ export function Contactos() {
           ))}
         </div>
 
-        <div className="panel contact-rows">
-          {contacts === null && <div className="empty">{t('Cargando contactos…', 'Loading contacts…')}</div>}
+        <div className="panel contact-rows" role="region" aria-label={t('Resultados de contactos', 'Contact results')} tabIndex={0}>
+          {loadError && <ContactError message={t('No se han podido cargar los contactos.', 'Could not load contacts.')} retry={load} />}
+          {contacts === null && !loadError && <div className="empty" role="status">{t('Cargando contactos…', 'Loading contacts…')}</div>}
           {contacts !== null && shown.length === 0 && (
             <div className="empty">
-              {activeFilter === 'session'
+              {activeFilter === 'session' && !query.trim()
                 ? t(
                     'Aún no te has cruzado con nadie en esta sesión. Aquí aparecerán tu grupo, tu tripulación y quien te dispare.',
                     "You haven't run into anyone this session yet. Your party, your crew and anyone who shoots at you will show up here.",
@@ -259,15 +265,21 @@ function ContactCard({
 }) {
   const { t } = useLang();
   const { liveEvents } = useLive();
-  const [detail, setDetail] = useState<ContactDetail | null | 'missing'>(null);
+  const [detail, setDetail] = useState<ContactDetail | null | 'missing' | 'error'>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [eventsError, setEventsError] = useState(false);
+  const eventCursor = useRef<number | undefined>(undefined);
 
-  useEffect(() => {
+  const loadDetail = () => {
+    setDetail(null);
     getJson<ContactDetail>(`/api/contacts/${encodeURIComponent(name)}`)
       .then(setDetail)
-      .catch(() => setDetail('missing'));
+      .catch((error: unknown) => setDetail(error instanceof Error && error.message.startsWith('404 ') ? 'missing' : 'error'));
+  };
+  useEffect(() => {
+    loadDetail();
     loadEvents();
   }, [name]);
 
@@ -275,11 +287,12 @@ function ContactCard({
     const p = new URLSearchParams({ mention: name, limit: String(EVENTS_PAGE) });
     if (before) p.set('before', String(before));
     setLoading(true);
+    setEventsError(false);
+    eventCursor.current = before;
     getJson<GameEvent[]>(`/api/events?${p}`).then((evs) => {
       setEvents((prev) => (before ? mergeEvents(prev, evs) : evs));
       setDone(evs.length < EVENTS_PAGE);
-      setLoading(false);
-    });
+    }).catch(() => setEventsError(true)).finally(() => setLoading(false));
   };
 
   const lower = name.toLowerCase();
@@ -288,6 +301,7 @@ function ContactCard({
     [liveEvents, events, lower],
   );
 
+  if (detail === 'error') return <div className="panel"><ContactError message={t('No se ha podido cargar la ficha.', 'Could not load details.')} retry={loadDetail} /></div>;
   if (detail === 'missing') {
     return (
       <div className="panel">
@@ -301,14 +315,14 @@ function ContactCard({
       </div>
     );
   }
-  if (!detail) return <div className="panel"><div className="empty">{t('Cargando ficha…', 'Loading details…')}</div></div>;
+  if (!detail) return <div className="panel"><div className="empty" role="status">{t('Cargando ficha…', 'Loading details…')}</div></div>;
 
   const c = detail;
   const tags = tagsFor(c, live, t);
 
   return (
-    <div className="stack">
-      <div className={`panel ${c.mark === 'hostile' ? 'hostile' : ''}`}>
+    <div className="contact-panorama">
+      <div className={`panel contact-identity ${c.mark === 'hostile' ? 'hostile' : ''}`}>
         <BackButton onBack={onBack} />
         <div className="label"><Users size={14} aria-hidden /> {t('Contacto', 'Contact')}</div>
         <div className="big">{c.name}</div>
@@ -330,7 +344,8 @@ function ContactCard({
         />
       </div>
 
-      <div className="grid g2">
+      <div className="contact-context">
+      <div className="contact-statistics">
         <div className="panel">
           <div className="label"><Users size={14} aria-hidden /> {t('Juntos', 'Together')}</div>
           <div className="stat-grid">
@@ -350,7 +365,7 @@ function ContactCard({
       </div>
 
       {c.ships.length > 0 && (
-        <div className="panel">
+        <div className="panel contact-records" role="region" aria-label={t('Naves compartidas', 'Shared ships')} tabIndex={0}>
           <div className="label"><Rocket size={14} aria-hidden /> {t('Naves compartidas', 'Shared ships')}</div>
           {c.ships.map((s) => (
             <div key={`${s.own}-${s.ship}-${s.owner}`} className="kv">
@@ -362,7 +377,7 @@ function ContactCard({
       )}
 
       {c.recentSessions.length > 0 && (
-        <div className="panel">
+        <div className="panel contact-records" role="region" aria-label={t('Sesiones compartidas', 'Shared sessions')} tabIndex={0}>
           <div className="label">{t('Últimas sesiones en las que coincidisteis', 'Recent sessions together')}</div>
           {c.recentSessions.map((s) => (
             <div key={s.id} className="kv">
@@ -375,9 +390,12 @@ function ContactCard({
         </div>
       )}
 
-      <div className="panel">
+      </div>
+      <div className="panel contact-history" role="region" aria-label={t('Historial del contacto', 'Contact history')} tabIndex={0}>
         <div className="label">{t(`Historial con ${c.name}`, `History with ${c.name}`)}</div>
-        {timeline.length === 0 && !loading && <div className="empty">{t('Sin eventos.', 'No events.')}</div>}
+        {eventsError && <ContactError message={t('No se ha podido cargar el historial.', 'Could not load history.')} retry={() => loadEvents(eventCursor.current)} />}
+        {loading && <div role="status">{t('Cargando historial…', 'Loading history…')}</div>}
+        {timeline.length === 0 && !loading && !eventsError && <div className="empty">{t('Sin eventos.', 'No events.')}</div>}
         {timeline.map((e, i) => {
           const prev = timeline[i - 1];
           return (
@@ -387,7 +405,7 @@ function ContactCard({
             </div>
           );
         })}
-        {!done && timeline.length > 0 && (
+        {!done && !eventsError && timeline.length > 0 && (
           <button className="more" onClick={() => loadEvents(events[events.length - 1]?.id)} disabled={loading}>
             {loading ? t('Cargando…', 'Loading…') : t('Cargar más', 'Load more')}
           </button>
@@ -395,6 +413,11 @@ function ContactCard({
       </div>
     </div>
   );
+}
+
+function ContactError({ message, retry }: { message: string; retry: () => void }) {
+  const { t } = useLang();
+  return <div className="contact-error" role="alert">{message} <button className="chip" onClick={retry}>{t('Reintentar', 'Retry')}</button></div>;
 }
 
 function BackButton({ onBack }: { onBack: () => void }) {
@@ -411,18 +434,23 @@ function NoteEditor({ contact, onSaved }: { contact: Contact; onSaved: (mark: Ma
   const [mark, setMark] = useState<Mark | null>(contact.mark);
   const [note, setNote] = useState(contact.note ?? '');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const saves = useRef(Promise.resolve());
+  const revision = useRef(0);
 
   const save = (nextMark: Mark | null, nextNote: string) => {
+    const current = ++revision.current;
     setStatus('saving');
-    postJson<{ mark: Mark | null; note: string | null }>(`/api/contacts/${encodeURIComponent(contact.name)}/note`, {
+    // A note blur and a tag tap can happen together; preserve their ordering.
+    saves.current = saves.current.then(() => postJson<{ mark: Mark | null; note: string | null }>(`/api/contacts/${encodeURIComponent(contact.name)}/note`, {
       mark: nextMark,
       note: nextNote,
-    })
+    }))
       .then((r) => {
+        if (current !== revision.current) return;
         setStatus('saved');
         onSaved(r.mark, r.note);
       })
-      .catch(() => setStatus('error'));
+      .catch(() => { if (current === revision.current) setStatus('error'); });
   };
 
   const pickMark = (m: Mark) => {
@@ -460,6 +488,7 @@ function NoteEditor({ contact, onSaved }: { contact: Contact; onSaved: (mark: Ma
         {status === 'saving' && t('Guardando…', 'Saving…')}
         {status === 'saved' && t('Guardado', 'Saved')}
         {status === 'error' && t('No se ha podido guardar. Comprueba la conexión con el PC y vuelve a intentarlo.', "Couldn't save. Check the connection to the PC and try again.")}
+        {status === 'error' && <button className="chip" onClick={() => save(mark, note)}>{t('Reintentar', 'Retry')}</button>}
       </div>
     </div>
   );
