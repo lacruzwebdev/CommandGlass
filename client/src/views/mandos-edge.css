@@ -13,7 +13,7 @@
     min-height: 48px;
   }
   .mx[data-mode] :is(.mx-tab, .mx-back span, .mx-cover) { font-size: 20px; }
-  .mx[data-mode] :is(.mx-clock small, .mx-group-title, .mpad-badge, .mx-track-label, .q-hint, .target-caption, .mx-banner, .mx-error) {
+  .mx[data-mode] :is(.mx-group-title, .mpad-badge, .mx-track-label, .q-hint, .target-caption, .mx-banner, .mx-error) {
     font-size: 18px;
     letter-spacing: .03em;
     line-height: 1.15;
