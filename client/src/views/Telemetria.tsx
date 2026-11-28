@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { n } from '../format.ts';
 import { locale, tr, useLang } from '../lang.tsx';
 import { getJson } from '../live.tsx';
+import { BalancePanel } from '../components/BalancePanel.tsx';
+import type { Balance } from '../../../shared/balance.ts';
 
 /**
  * Telemetría del juego (gRPC local de Star Citizen, solo lectura): personaje, nave y armas en directo.
@@ -66,6 +68,7 @@ interface Weapons {
 type Link = 'off' | 'waiting' | 'live' | 'stale';
 
 interface Snapshot {
+  balance: Balance;
   link: Link;
   port: number | null;
   hz: number;
@@ -212,7 +215,7 @@ export function Telemetria() {
         }}
         onHelp={() => setHelp(!help)}
       />
-      <div className="tl-body">{body}</div>
+      <div className="tl-body"><BalancePanel />{body}</div>
     </div>
   );
 }
@@ -386,7 +389,6 @@ function CharacterPanel({ t, a }: { t: T; a: Actor }) {
         <Cell k={t('Puesto', 'Seat')} v={a.crewRole ? bi(t, ROLE[a.crewRole], String(a.crewRole)) : '—'} />
       </div>
       {a.seatName && <div className="tl-mono tl-seat">{a.seatName}</div>}
-      <Balance t={t} uec={a.uecBalance} />
     </section>
   );
 }
@@ -399,18 +401,6 @@ function Cell({ k, v, u, tone }: { k: string; v: string; u?: string; tone?: 'ok'
         {v}
         {u && <Unit>{u}</Unit>}
       </span>
-    </div>
-  );
-}
-
-function Balance({ t, uec, big }: { t: T; uec: number | null; big?: boolean }) {
-  return (
-    <div className={`tl-balance ${big ? 'big' : ''}`}>
-      <span className="k">{t('Saldo', 'Balance')}</span>
-      <strong>
-        {uec == null ? '—' : n(uec)}
-        <Unit>aUEC</Unit>
-      </strong>
     </div>
   );
 }
@@ -645,9 +635,6 @@ function FootBody({ t, actor: a }: { t: T; actor: Actor }) {
           <Row k={t('Radiación', 'Radiation')} v={fx(a.radiation, a.radiation > 0 && a.radiation < 10 ? 1 : 0)} u="R/s" tone={a.radiation > 0 ? 'warn' : undefined} />
           <Row k={t('Atmósfera', 'Atmosphere')} v={a.breathable ? t('Respirable', 'Breathable') : t('No respirable', 'Not breathable')} tone={a.breathable ? 'ok' : 'bad'} />
           <Row k={t('Presión', 'Pressure')} v={hpa(a.pressure)} u="hPa" />
-        </section>
-        <section className="panel tl-balance-panel" aria-label={t('Saldo', 'Balance')}>
-          <Balance t={t} uec={a.uecBalance} big />
         </section>
       </div>
       <div className="tl-noship">

@@ -11,12 +11,16 @@ Lo que se vaya haciendo se apunta en la versión «en desarrollo» de arriba.
 
 ## En desarrollo
 
+- **Balance** compartido entre Comercio y Telemetría, obtenido únicamente del juego. Se conserva la última lectura con su fecha y se indica cuándo está desactualizada. Se eliminan saldo manual y estimaciones; el historial permanece. «Con mi cartera» exige saldo actualizado, respeta cero y renueva las rutas al cambiar el saldo.
+
 - Interfaz simplificada: retirados los paneles de comunidad y soporte por correo, la insignia comunitaria y los avisos externos de versiones. Se conservan los avisos legales, el ZIP de diagnóstico y «Copiar resumen».
 - Uso exclusivo desde el mismo PC: paneles en monitores secundarios y Corsair Xeneon Edge con controles táctiles.
 - Selector de pantallas como entrada principal; eliminados el emparejamiento, los códigos QR y la instalación móvil.
 - Servidor limitado a loopback, con validación de Host y Origin. Sin apertura de puertos en el firewall; se retira la regla de instalaciones anteriores.
 
 ### English
+
+- Shared **Balance** in Trade and Telemetry, sourced only from the game. The last reading and its date are retained and clearly marked when stale. Manual balances and estimates are removed; history remains. “Within my wallet” requires a fresh balance, respects zero and refreshes routes when the balance changes.
 
 - Simplified interface: removed community and email support panels, the community badge and external release announcements. Legal notices, diagnostic ZIP generation and “Copy summary” remain available.
 - Local-PC use only: dashboards on secondary monitors and Corsair Xeneon Edge touchscreens.

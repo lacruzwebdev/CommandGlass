@@ -217,7 +217,12 @@ la especificación de la sesión de telemetría; lo esencial:
   hace N s» (cuerpo atenuado, normal en cargas). Lleva la etiqueta «Experimental», las pestañas
   Panel/Depuración y el botón «?» con las instrucciones de activación.
 - **Cuerpo según el estado:** con nave (Personaje · Nave · Energía + Armas), a pie (estado físico,
-  traje y entorno, saldo y una franja «Sin nave»), esperando, apagada (cómo activarla) y depuración.
+  traje y entorno y una franja «Sin nave»), esperando, apagada (cómo activarla) y depuración.
+- **Balance** permanece visible en todos esos estados, con el mismo panel que en Comercio:
+  importe en aUEC (cero válido), fecha de última lectura y Actualizado / Desactualizado /
+  No disponible. Solo procede del juego; no se edita ni se calcula a partir del historial.
+  Ambas vistas mantienen la adquisición activa. Comercio retira las recomendaciones con
+  cartera al cambiar importe/vigencia y explica por qué faltan si no hay Balance actualizado.
 - **Luces de aviso:** sigla del juego tal cual (PWR, WPN…), significado y estado. Normal en verde
   tenue, Aviso en ámbar, Alerta con fondo rojo relleno (se distingue también por luminosidad);
   los estados «flashing» parpadean y, con movimiento reducido, se rayan en lugar de parpadear.

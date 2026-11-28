@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { n } from '../format.ts';
 import { tr, useLang } from '../lang.tsx';
 import { getJson, postJson, useLive } from '../live.tsx';
+import { useBalance } from '../balance.tsx';
+import type { Balance, BalanceUnavailable } from '../../../shared/balance.ts';
 
 /**
  * Mercado: precios de mercancías de UEX (uexcorp.space), que reportan los propios jugadores.
@@ -33,7 +35,8 @@ interface TradeResponse {
   here?: { commodity: string; commodityId: number; illegal: boolean; terminal: string; buy: number; sell: number; scuBuy: number; updated: string }[];
   ship?: { name: string; uex: string | null; scu: number | null } | null;
   scu?: number;
-  wallet?: number | null;
+  balance: Balance;
+  budget?: number | null;
   routesHere?: Route[];
   routesSystem?: Route[];
   commodities?: { id: number; name: string }[];
@@ -139,6 +142,7 @@ function RouteRow({ r, showFrom }: { r: Route; showFrom: boolean }) {
 export function Mercado() {
   const { t } = useLang();
   const { snapshot } = useLive();
+  const balance = useBalance();
   const [data, setData] = useState<TradeResponse | null>(null);
   const [scu, setScu] = useState('');
   const [useWallet, setUseWallet] = useState(false);
@@ -148,20 +152,54 @@ export function Mercado() {
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<number | null>(null);
   const [commodity, setCommodity] = useState<CommodityResponse | null>(null);
+  const [reload, setReload] = useState(0);
+  const [routeKey, setRouteKey] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [unavailableAt, setUnavailableAt] = useState<string | null>(null);
 
   const locCode = snapshot?.state?.location?.code ?? '';
   const shipName = snapshot?.state?.ship?.name ?? '';
-  const load = () => {
-    const qs = new URLSearchParams();
-    if (Number(scu) > 0) qs.set('scu', String(Number(scu)));
-    if (useWallet) qs.set('budget', 'wallet');
-    if (illegal) qs.set('illegal', '1');
-    getJson<TradeResponse>(`/api/trade?${qs}`).then(setData).catch(() => setData(null));
-  };
+  const load = () => setReload((r) => r + 1);
+  // Reception timestamps change continuously; only budget/freshness changes invalidate routes.
+  const key = JSON.stringify([scu, useWallet, illegal, locCode, shipName, reload,
+    useWallet ? balance.status : null, useWallet ? balance.amount : null]);
   useEffect(() => {
-    const t = setTimeout(load, 300);
-    return () => clearTimeout(t);
-  }, [scu, useWallet, illegal, locCode, shipName]);
+    let alive = true;
+    const controller = new AbortController();
+    setRouteKey(null);
+    setFailure(null);
+    setUnavailableAt(null);
+    if (useWallet && balance.status !== 'fresh') return;
+    const timer = setTimeout(async () => {
+      const qs = new URLSearchParams();
+      if (Number(scu) > 0) qs.set('scu', String(Number(scu)));
+      if (useWallet) qs.set('budget', 'wallet');
+      if (illegal) qs.set('illegal', '1');
+      try {
+        const res = await fetch(`/api/trade?${qs}`, { credentials: 'same-origin', signal: controller.signal });
+        const result: TradeResponse | BalanceUnavailable = await res.json();
+        if (!alive) return;
+        if (res.status === 409 && 'code' in result && result.code === 'balance_unavailable') {
+          setUnavailableAt(balance.receivedAt);
+          return;
+        }
+        if (!res.ok || 'code' in result) throw new Error(result.error ?? String(res.status));
+        setData(result);
+        setRouteKey(key);
+      } catch (err) {
+        if (alive) setFailure((err as Error).message);
+      }
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [key]);
+
+  useEffect(() => {
+    if (unavailableAt && balance.status === 'fresh' && balance.receivedAt !== unavailableAt) load();
+  }, [unavailableAt, balance.status, balance.receivedAt]);
 
   useEffect(() => {
     if (picked === null) return setCommodity(null);
@@ -174,7 +212,7 @@ export function Mercado() {
     return data.commodities.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 12);
   }, [query, data?.commodities]);
 
-  if (!data) return <section className="panel"><div className="empty">{t('Cargando mercado…', 'Loading market…')}</div></section>;
+  if (!data) return <section className="panel"><div className="empty">{failure ?? t('Cargando mercado…', 'Loading market…')}</div></section>;
 
   if (!data.configured) {
     return (
@@ -216,6 +254,9 @@ export function Mercado() {
   const systemRoutes = (data.routesSystem ?? []).filter((r) => !hereIds.has(r.from.id));
   const systemName = data.place?.system ?? t('el sistema', 'the system');
   const total = allBuys.length + allSells.length;
+  const budgetUnavailable = useWallet && (balance.status !== 'fresh' || unavailableAt !== null);
+  const routesCurrent = routeKey === key && !budgetUnavailable && !failure
+    && (!useWallet || (data.balance.status === 'fresh' && data.balance.amount === balance.amount));
 
   return (
     <div className="stack">
@@ -225,6 +266,7 @@ export function Mercado() {
         </div>
       )}
       {data.error && <div className="pad-msg err" role="alert">{data.error}</div>}
+      {failure && <div className="pad-msg err" role="alert">{failure}</div>}
 
       <div className="grid g2">
         <section className="panel" aria-label={t('Mercado aquí', 'Market here')}>
@@ -306,21 +348,25 @@ export function Mercado() {
               value={scu}
               onChange={(e) => setScu(e.target.value.replace(/\D/g, ''))}
             />
-            <button type="button" className={`chip ${useWallet ? 'on' : ''}`} aria-pressed={useWallet} onClick={() => setUseWallet(!useWallet)} disabled={data.wallet == null}>
-              {data.wallet != null ? t(`Con mi cartera (${n(data.wallet)})`, `Within my wallet (${n(data.wallet)})`) : t('Con mi cartera', 'Within my wallet')}
+            <button type="button" className={`chip ${useWallet ? 'on' : ''}`} aria-pressed={useWallet} onClick={() => setUseWallet(!useWallet)} disabled={!useWallet && balance.status !== 'fresh'}>
+              {balance.amount != null ? t(`Con mi cartera (${n(balance.amount)})`, `Within my wallet (${n(balance.amount)})`) : t('Con mi cartera', 'Within my wallet')}
             </button>
             <button type="button" className={`chip ${illegal ? 'on' : ''}`} aria-pressed={illegal} onClick={() => setIllegal(!illegal)}>
               {t('Incluir ilegales', 'Include illegal')}
             </button>
           </div>
+          {(balance.status !== 'fresh' || budgetUnavailable) && <div className="pad-msg" role="status">
+            {t('Se necesita un Balance actualizado para «Con mi cartera». Esperando una nueva lectura del juego.', 'An up-to-date Balance is required for “Within my wallet”. Waiting for a new game reading.')}
+          </div>}
+          {!routesCurrent && !budgetUnavailable && !failure && <div className="empty">{t('Actualizando rutas…', 'Updating routes…')}</div>}
           {!data.scu && <div className="empty">{t('Indica los SCU de tu nave para ver rutas.', "Enter your ship's SCU to see routes.")}</div>}
-          {!!data.scu && (data.routesHere?.length ?? 0) > 0 && (
+          {routesCurrent && !!data.scu && (data.routesHere?.length ?? 0) > 0 && (
             <>
               <h3 className="brief-h">{t('Desde aquí', 'From here')}</h3>
               {data.routesHere!.slice(0, 5).map((r, i) => <RouteRow key={`h${i}`} r={r} showFrom={(data.terminals?.length ?? 0) > 1} />)}
             </>
           )}
-          {!!data.scu && systemRoutes.length > 0 && (
+          {routesCurrent && !!data.scu && systemRoutes.length > 0 && (
             <>
               <h3 className="brief-h">
                 {data.routesHere?.length
@@ -330,7 +376,7 @@ export function Mercado() {
               {systemRoutes.slice(0, 5).map((r, i) => <RouteRow key={`s${i}`} r={r} showFrom />)}
             </>
           )}
-          {!!data.scu && !data.routesHere?.length && !data.routesSystem?.length && (
+          {routesCurrent && !!data.scu && !data.routesHere?.length && !data.routesSystem?.length && (
             <div className="empty">{t('No hay rutas con beneficio con estos datos.', 'No profitable routes with this data.')}</div>
           )}
           <p className="faint kind-note">

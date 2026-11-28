@@ -16,6 +16,7 @@ import { Contratos } from './views/Contratos.tsx';
 import { Mapa } from './views/Mapa.tsx';
 import { Mandos } from './views/Mandos.tsx';
 import { Telemetria } from './views/Telemetria.tsx';
+import { BalanceProvider } from './balance.tsx';
 
 type Bilingual = { es: string; en: string };
 
@@ -99,7 +100,9 @@ export function App() {
       <div className="main">
         <main className="view" key={section.id}>
           {section.view ? (
-            section.view()
+            section.id === 'comercio' || section.id === 'telemetria'
+              ? <BalanceProvider>{section.view()}</BalanceProvider>
+              : section.view()
           ) : (
             <div className="soon-view">
               <div>

@@ -313,7 +313,8 @@ calor, munición, reparto de energía, carga, contratos, jugadores cercanos ni d
 destrucción de vehículos, muertes, cuerpo y cama médica, contratos (aceptado, objetivos, fin),
 compras en tiendas, equipo puesto o guardado, lista de vehículos y todas las notificaciones del HUD
 (jurisdicción, armisticio, zonas, recompensas, grupo, tripulación, heridas, delitos, refinería,
-*blueprints*, hangar). El saldo se pide a mano en Comercio, porque el log ya no lo escribe.
+*blueprints*, hangar). El log ya no escribe el saldo: Comercio y Telemetría usan exclusivamente
+**Balance**, el último saldo comunicado por la API local del juego (especificación #28).
 
 ### Qué aporta en cada sección
 
@@ -321,7 +322,7 @@ compras en tiendas, equipo puesto o guardado, lista de vehículos y todas las no
 |---|---|---|
 | **Ahora** | Ficha de cabina en directo: nave (`name`/`class_name` tal cual), velocidad, altitud, G, hidrógeno, *boost*, tren, aterrizado y luces de aviso. Constantes del personaje (salud, O₂, hambre, sed, temperatura, radiación, atmósfera respirable). La vista se adapta a cómo vas: a pie, EVA o sentado como piloto o artillero | Alto |
 | **Mandos** | Botones que muestran el **estado real**: tren fuera, luces, puertas bloqueadas, desacoplado, crucero, limitador, G-safe, ESP, energía de cada sistema y preset de armas. Hoy cada botón envía una tecla «a ciegas». Solo para mostrar el estado: ver regla en [Riesgos](#4-riesgos) | Alto |
-| **Comercio** | **Saldo real** (`uec_balance`): se acaba el saldo a mano, y cada compra, venta o recompensa se puede cuadrar con la diferencia de saldo | Alto |
+| **Comercio** | **Balance** (`uec_balance`): último saldo del juego, con fecha y vigencia, compartido con Telemetría. El historial económico es independiente; no se infieren movimientos por diferencias de saldo | Alto |
 | **Combate** | Avisos `hit` (impacto), `misl` (misil), `shld` y `prox`; contramedidas que quedan; armas con energía y listas; salud del piloto; incapacitación (`health` a 0) cuando el log no la registra | Alto |
 | **Hangar** | Uso real por nave: tiempo de vuelo, distancia (integrando `speed`), consumo de hidrógeno, aterrizajes. Identifica la nave con `class_name` y `manufacturer` del juego, sin traducirlos | Medio |
 | **Bitácora** | Eventos nuevos deducidos y con límite de frecuencia: despegue y aterrizaje, inicio y fin del salto, combustible bajo, oxígeno bajo, atmósfera no respirable, intoxicación, incapacitado, «misil fijado» | Medio |
@@ -464,7 +465,16 @@ Los estilos deben salir del sistema mobiGlas de [`client/DESIGN.md`](../client/D
 
 **Fase 3. Interfaz: mejoras rápidas**
 - Ahora: ficha de cabina y constantes.
-- Comercio: saldo real, y el saldo a mano solo como respaldo.
+- Comercio y Telemetría: Balance exclusivamente del juego, sin respaldo manual ni estimación.
+  Ambas vistas mantienen la adquisición activa. Se persisten solo el último importe válido y
+  su fecha, no fotogramas ni un historial de saldos. Cero es válido; ausencia o invalidez no
+  sustituyen la cifra anterior. Desconexión, ausencia de saldo o más de tres segundos sin
+  lectura válida lo dejan desactualizado. Tras reiniciar se exige una lectura nueva.
+  «Con mi cartera» requiere vigencia tanto en cliente como en servidor; sin ella devuelve
+  `409 balance_unavailable` sin rutas, nunca presupuesto ilimitado. Los cambios detectados
+  de jugador o entorno descartan también el saldo persistido y requieren una lectura posterior.
+  La telemetría normalizada no proporciona identidad: se usan las señales disponibles del
+  registro y del entorno, sin garantizar cambios que dichas fuentes no expongan.
 - Mandos: estado en los botones (solo mostrar).
 - Combate: avisos y contramedidas.
 - HUD inferior: salud, hidrógeno y avisos.
