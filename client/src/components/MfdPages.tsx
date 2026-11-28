@@ -22,14 +22,14 @@ export function MfdPages({ action, onContextChange }: { action: MfdAction; onCon
   };
   return (
     <div className="mfd-pages">
+      <div className="mfd-page-content" key={page}>
+        {page === 'energy' ? <EnergyPage action={action} /> : <MfdConfiguration action={action} onContextChange={onContextChange} />}
+      </div>
       <nav className="mfd-page-navigation" aria-label={t('Páginas del MFD', 'MFD pages')}>
         <button type="button" onClick={cycle} aria-label={t('Página anterior del MFD', 'Previous MFD page')}><ChevronLeft aria-hidden /></button>
         <span>{t('Página del MFD', 'MFD page')} · {page === 'energy' ? t('Energía', 'Energy') : t('Configuración', 'Configuration')}</span>
         <button type="button" onClick={cycle} aria-label={t('Página siguiente del MFD', 'Next MFD page')}><ChevronRight aria-hidden /></button>
       </nav>
-      <div className="mfd-page-content" key={page}>
-        {page === 'energy' ? <EnergyPage action={action} /> : <MfdConfiguration action={action} onContextChange={onContextChange} />}
-      </div>
     </div>
   );
 }
