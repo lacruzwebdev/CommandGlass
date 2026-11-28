@@ -165,3 +165,21 @@ test('Configuration keeps themed touch targets, summary and ten sections within 
     await expect(configuration.getByText('State unknown', { exact: true }).first()).toHaveCSS('font-size', '18px');
   }
 });
+
+test('page and tab navigation release held inputs in permanent side controls', async ({ page }) => {
+  const requests = await setup(page, { hold: true });
+  const side = page.getByRole('complementary', { name: 'Game shortcuts' });
+  const id = 'spaceship_movement.v_ifcs_vector_decoupling_toggle';
+  await side.getByRole('button', { name: 'Coupled mode, While held', exact: true }).dispatchEvent('pointerdown');
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  await expect.poll(() => requests).toEqual([
+    { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+  ]);
+  await side.getByRole('button', { name: 'Coupled mode, While held', exact: true }).dispatchEvent('pointerdown');
+  await page.getByRole('region', { name: 'Configuration MFD page' }).getByRole('tab', { name: 'HUD', exact: true }).click();
+  await expect.poll(() => requests).toEqual([
+    { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+    { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+  ]);
+  await expect(side.getByText('State unknown', { exact: true })).toBeVisible();
+});

@@ -232,6 +232,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
   const [saved, setSaved] = useState<Saved>(loadSaved);
+  const [mfdContext, setMfdContext] = useState(0);
   const [overlay, setOverlay] = useState<'none' | 'emergency' | 'search'>('none');
   const [searchMissing, setSearchMissing] = useState(false);
   const [toast, setToast] = useState<{ kind: 'warn' | 'err' | 'ok'; text: string } | null>(null);
@@ -327,7 +328,9 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
         </div>}
 
         <div className="mx-body">
-          {integrated ? <Mfd key={modeId} action={Pad} right={<MfdRight action={Pad} />}><MfdPages action={Pad} /></Mfd> : <>
+          {integrated ? <Mfd key={modeId} action={Pad} right={<MfdRight key={mfdContext} action={Pad} />}>
+            <MfdPages action={Pad} onContextChange={() => setMfdContext((value) => value + 1)} />
+          </Mfd> : <>
           <div className="mx-side left">{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero">
             <Hero mode={mode} />

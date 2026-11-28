@@ -27,7 +27,7 @@ const tabs = [
   ] },
 ];
 
-export function MfdConfiguration({ action: Action }: { action: MfdAction }) {
+export function MfdConfiguration({ action: Action, onContextChange }: { action: MfdAction; onContextChange: () => void }) {
   const [selected, setSelected] = useState('flight');
   const { t } = useLang();
   const tab = tabs.find((entry) => entry.id === selected)!;
@@ -37,7 +37,11 @@ export function MfdConfiguration({ action: Action }: { action: MfdAction }) {
       <div className="mfd-configuration-tabs" role="tablist" aria-label={t('Ajustes', 'Settings')}>
         {tabs.map((entry) => (
           <button type="button" role="tab" key={entry.id} id={`mfd-tab-${entry.id}`}
-            aria-controls="mfd-settings-panel" aria-selected={selected === entry.id} onClick={() => setSelected(entry.id)}>
+            aria-controls="mfd-settings-panel" aria-selected={selected === entry.id} onClick={() => {
+              if (selected === entry.id) return;
+              onContextChange();
+              setSelected(entry.id);
+            }}>
             {t(entry)}
           </button>
         ))}

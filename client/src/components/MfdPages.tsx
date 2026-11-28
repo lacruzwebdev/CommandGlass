@@ -11,10 +11,11 @@ function loadPage() {
   catch { return 'energy'; }
 }
 
-export function MfdPages({ action }: { action: MfdAction }) {
+export function MfdPages({ action, onContextChange }: { action: MfdAction; onContextChange: () => void }) {
   const [page, setPage] = useState(loadPage);
   const { t } = useLang();
   const cycle = () => {
+    onContextChange();
     const next = page === 'energy' ? 'configuration' : 'energy';
     setPage(next);
     try { localStorage.setItem(STORE, next); } catch { /* storage unavailable */ }
@@ -27,7 +28,7 @@ export function MfdPages({ action }: { action: MfdAction }) {
         <button type="button" onClick={cycle} aria-label={t('Página siguiente del MFD', 'Next MFD page')}><ChevronRight aria-hidden /></button>
       </nav>
       <div className="mfd-page-content" key={page}>
-        {page === 'energy' ? <EnergyPage action={action} /> : <MfdConfiguration action={action} />}
+        {page === 'energy' ? <EnergyPage action={action} /> : <MfdConfiguration action={action} onContextChange={onContextChange} />}
       </div>
     </div>
   );
