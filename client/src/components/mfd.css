@@ -1,0 +1,27 @@
+.mfd { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 12px; }
+.mfd-summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 18px; border: 1px solid var(--seam); background: var(--panel); font-size: 20px; }
+.mfd-summary.stale, .mfd-electrical.stale { color: var(--amber); }
+.mfd-zones { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(650px, 2.5fr) minmax(280px, 1.2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }
+.mfd-side, .mfd-page { border: 1px solid var(--seam); padding: 14px; min-width: 0; background: var(--panel); }
+.mfd h1, .mfd h2 { margin: 0; font-weight: 500; font-size: 22px; }
+.mfd h1 { color: var(--accent); text-align: center; font-size: 24px; }
+.mfd-energy { display: flex; flex-direction: column; height: 100%; gap: 12px; }
+.mfd-energy-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; flex: 1; }
+.mfd-energy-system { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--seam); }
+.mfd-electrical { display: flex; flex-direction: column; gap: 4px; font-size: 18px; }
+.mfd-electrical strong { font-size: 20px; font-weight: 500; }
+.mfd-allocation { display: grid; gap: 8px; margin-top: auto; }
+.mfd .mpad { min-height: 48px; }
+.mfd .mpad-label { font-size: 20px; }
+.mfd .mpad-badge { font-size: 18px; }
+.mfd-nav { display: grid; flex: none; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.mfd-nav button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; font-size: 20px; color: var(--text); background: var(--panel); border: 1px solid var(--seam); }
+.mfd-nav button[aria-current] { color: var(--accent); border-color: var(--accent); }
+.mx.mfd-active .mx-tab, .mx.mfd-active .mx-auto { font-size: 20px; }
+.mx.mfd-active .mx-clock small, .mx.mfd-active .mx-back span, .mx.mfd-active .mx-toast { font-size: 18px; }
+.mx.mfd-active > .mx-body { display: flex; padding: 0; }
+@media (max-width: 1800px) {
+  .mfd-zones { grid-template-columns: minmax(180px, 1fr) minmax(600px, 2.5fr) minmax(200px, 1.2fr); gap: 8px; }
+  .mfd-side, .mfd-page, .mfd-energy-system { padding: 8px; }
+  .mfd-nav button { gap: 4px; font-size: 18px; }
+}
