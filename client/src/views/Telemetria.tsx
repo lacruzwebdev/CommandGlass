@@ -2,7 +2,7 @@ import { CircleHelp, Copy, Crosshair, HeartPulse, Pause, Play, Power, Rocket, Sh
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { n } from '../format.ts';
 import { locale, tr, useLang } from '../lang.tsx';
-import { blockFresh, useTelemetry, type Vital, type Actor, type Vehicle, type Weapons, type Link, type Snapshot } from '../telemetry.ts';
+import { blockFresh, GEAR, VTOL, useTelemetry, type Vital, type Actor, type Vehicle, type Weapons, type Link, type Snapshot } from '../telemetry.ts';
 
 /**
  * Telemetría del juego (gRPC local de Star Citizen, solo lectura): personaje, nave y armas en directo.
@@ -60,8 +60,6 @@ const POWER: Bi[] = [
   ['Soporte vital', 'Life support'], ['Gravedad', 'Gravity'], ['Sensores', 'Sensors'], ['Gen. de escudo', 'Shield gen.'], ['Emis. de escudo', 'Shield emit.'],
 ];
 const VEHICLE_TYPE: Record<number, Bi> = { 1: ['Nave espacial', 'Spaceship'], 2: ['Vehículo de tierra', 'Ground vehicle'], 3: ['Gravlev', 'Gravlev'], 4: ['Barco', 'Boat'] };
-const GEAR: Record<number, Bi> = { 1: ['Tren recogido', 'Gear up'], 2: ['Tren bajando', 'Gear lowering'], 3: ['Tren fuera', 'Gear down'], 4: ['Tren subiendo', 'Gear raising'] };
-const VTOL: Record<number, Bi> = { 1: ['VTOL recogida', 'VTOL retracted'], 2: ['VTOL desplegándose', 'VTOL deploying'], 3: ['VTOL desplegada', 'VTOL deployed'], 4: ['VTOL recogiéndose', 'VTOL retracting'] };
 const LOCOMOTION: Record<number, Bi> = { 1: ['A pie', 'On foot'], 2: ['EVA', 'EVA'], 3: ['Sentado', 'Seated'] };
 const ROLE: Record<number, Bi> = { 1: ['Piloto', 'Pilot'], 2: ['Artillero', 'Gunner'], 3: ['Tripulante', 'Crew'] };
 const CM: Record<number, string> = { 1: 'Decoy', 2: 'Noise' };

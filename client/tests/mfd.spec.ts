@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockMfd } from './fixtures/mfd';
 
 const prefix = 'spaceship_power.v_engineering_assignment_';
 const ids = ['weapons_increase', 'weapons_decrease', 'engine_increase', 'engine_decrease', 'shields_increase', 'shields_decrease', 'reset'];
@@ -12,29 +13,13 @@ async function setup(page: Page, bindings = false, hold = false) {
     telemetry: { link: 'live', blocks: { vehicle: 10 }, vehicle: vehicle as typeof vehicle | null },
     failed: false, focused: true, error: '', reads: 0, requests: [] as unknown[],
   };
-  await page.setViewportSize({ width: 2560, height: 720 });
-  await page.addInitScript(() => localStorage.setItem('cg-mandos', JSON.stringify({ mode: 'nave', auto: false })));
-  await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
-  await page.route('**/api/settings', (route) => route.fulfill({ json: { lang: 'en', theme: 'Anvil' } }));
-  await page.route('**/api/stream', (route) => route.fulfill({
-    contentType: 'text/event-stream',
-    body: 'retry: 100\nevent: settings\ndata: {"lang":"en","theme":"Anvil"}\n\n',
-  }));
+  await mockMfd(page, state);
   await page.route('**/api/controls', (route) => route.fulfill({ json: {
     available: true, catalog: { maps: [{ actions: ids.filter((id) => !bindings || id !== 'weapons_increase').map((id) => ({
       id: prefix + id, label: id, keys: bindings && id === 'engine_increase' ? null : ['f1'],
       sendable: !(bindings && id === 'shields_increase'), mode: hold ? 'hold' : 'press', plan: { holdMs: 50 },
     })) }] },
   } }));
-  await page.route('**/api/controls/focus', (route) => route.fulfill({ json: { focused: state.focused, foreground: 'StarCitizen.exe' } }));
-  await page.route('**/api/controls/send', (route) => {
-    state.requests.push(route.request().postDataJSON());
-    return route.fulfill({ json: state.error ? { ok: false, reason: 'error', message: state.error } : { ok: true } });
-  });
-  await page.route('**/api/telemetry', (route) => {
-    state.reads++;
-    return state.failed ? route.abort() : route.fulfill({ json: state.telemetry });
-  });
   await page.goto('/#mandos');
   return state;
 }
@@ -130,6 +115,47 @@ test('block age, interrupted reads and recovery keep observations honest', async
   state.telemetry.vehicle = { ...vehicle, power: [true] };
   await expect(summary).toContainText('Live');
   await expect(page.getByRole('region', { name: 'Weapons', exact: true })).toContainText('No data');
+});
+
+test('expired vehicle blocks retain stale values while the global link is still live', async ({ page }) => {
+  const state = await setup(page);
+  const summary = page.getByRole('region', { name: 'Ship summary' });
+  await expect(summary).toContainText('123 m/s');
+  state.telemetry = { link: 'live', blocks: { vehicle: 1700 }, vehicle: null };
+  await expect(summary).toContainText('Outdated');
+  await expect(summary).toContainText('123 m/s');
+  await expect(page.getByRole('region', { name: 'Engines', exact: true })).toContainText('Unpowered');
+  await page.reload();
+  await expect(summary).toContainText('No data');
+  state.telemetry = { link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 42 } };
+  await expect(summary).toContainText('42 m/s');
+  await expect(summary).toContainText('Live');
+});
+
+test('hung telemetry ages, retries, recovers and aborts on navigation', async ({ page }) => {
+  await setup(page);
+  const summary = page.getByRole('region', { name: 'Ship summary' });
+  await expect(summary).toContainText('123 m/s');
+  let reads = 0;
+  await page.route('**/api/telemetry', () => { reads++; });
+  await expect.poll(() => reads).toBe(1);
+  // Freshness expires before the 2 s request timeout; it cannot depend on a response.
+  await expect(summary).toContainText('Outdated', { timeout: 1800 });
+  expect(reads).toBe(1);
+  await expect(summary).toContainText('123 m/s');
+  await expect.poll(() => reads).toBeGreaterThan(1);
+  await page.route('**/api/telemetry', route => route.fulfill({ json: {
+    link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 42 },
+  } }));
+  await expect(summary).toContainText('42 m/s');
+  await expect(summary).toContainText('Live');
+  let started = false;
+  let aborted = false;
+  page.on('requestfailed', request => { if (request.url().endsWith('/api/telemetry')) aborted = true; });
+  await page.route('**/api/telemetry', () => { started = true; });
+  await expect.poll(() => started).toBe(true);
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect.poll(() => aborted, { timeout: 1000 }).toBe(true);
 });
 
 test('telemetry polling pauses when hidden and stops outside integrated modes', async ({ page }) => {

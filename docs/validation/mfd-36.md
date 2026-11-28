@@ -51,6 +51,36 @@ Suite cliente completa final, incluida interacción táctil emulada: **39/39**.
 Las pruebas antiguas de tema pueden registrar ECONNREFUSED de consultas no
 simuladas a 8777; no se arranca un servidor de juego para silenciarlas.
 
+## Revisión final sobre `4b27467` (2026-11-28)
+
+- Envíos ordenados por acción en el cliente, incluso tras desmontar. El servidor
+  registra el down pendiente antes de esperar al ejecutor; up espera esa ejecución,
+  comparte liberaciones simultáneas y permite reintentar una liberación fallida.
+  Regresiones con down pendiente, navegación, rechazo/desconexión, siguiente hold
+  y liberación fallida. El ejecutor de estas pruebas está inyectado y simulado.
+- Un bloque vehicle caducado conserva los valores anteriores como desactualizados
+  también cuando el enlace global todavía es live. Sin lectura previa sigue sin datos.
+  La retención es exclusiva del MFD; Telemetría conserva su presentación independiente.
+- La antigüedad avanza con tiempo monotónico aunque una consulta no responda.
+  Consultas limitadas a 2 s, reintento, aborto al ocultar/desmontar y recuperación.
+  La regresión exige desactualización antes del timeout y aborto al navegar.
+- Configuración y accesos derechos prefieren el nombre del catálogo (incluido su
+  fallback oficial inglés), limpiando la coletilla de pulsación. Solo las acciones
+  ausentes usan etiquetas propias. Se conserva el grupo «Accesos del juego» y la
+  excepción compacta de Energía. Comprobación de nombres largos sin recorte a 2560×720.
+- Mapas numéricos de tren/VTOL compartidos con Telemetría, conservando las
+  presentaciones distintas de ausencia. Fixture HTTP/SSE común para las cuatro
+  suites MFD; catálogos y observaciones siguen explícitos en cada escenario.
+- Tipos raíz/cliente, build y regresiones servidor: correctos (**64/64**).
+  Suite cliente completa de revisión: **45/45**, con
+  `$env:PLAYWRIGHT_PORT='4191'; npx.cmd playwright test --workers=2` desde `client`.
+- Incidencia de ejecución: el primer intento de pruebas heredadas pasó un ejecutor
+  a un constructor que todavía no lo aceptaba y arrancó el ayudante real de teclado.
+  Se terminó inmediatamente el árbol de procesos y se retiró el script generado.
+  No se puede certificar aislamiento de ese primer intento ni afirmar que no enviara
+  entrada. Las ejecuciones posteriores usan el ejecutor simulado; no se arrancó el
+  servidor del juego. Esta incidencia no constituye validación física.
+
 ## Bloqueo: aceptación física pendiente
 
 El segundo y tercer criterio de aceptación de #36 **no están completados

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockMfd } from './fixtures/mfd';
 
 const shortcuts = [
   ['VTOL', 'spaceship_movement.v_vtol_toggle'],
@@ -23,23 +24,13 @@ async function setup(page: Page, unavailable = false, hold = false) {
       power: [], gear: 3, vtol: 1, ifcs: [true, true, true],
     } as { name: string; className: string; speed: number; hydrogen: number; power: boolean[]; gear?: number; vtol?: number; ifcs: boolean[] } | null },
   };
-  await page.setViewportSize({ width: 2560, height: 720 });
-  await page.addInitScript(() => localStorage.setItem('cg-mandos', JSON.stringify({ mode: 'nave', auto: false })));
-  await page.route('**/api/**', route => route.fulfill({ json: {} }));
-  await page.route('**/api/settings', route => route.fulfill({ json: { lang: 'en', theme: 'Anvil' } }));
-  await page.route('**/api/stream', route => route.fulfill({ contentType: 'text/event-stream', body: 'retry: 100\nevent: settings\ndata: {"lang":"en","theme":"Anvil"}\n\n' }));
+  await mockMfd(page, state);
   await page.route('**/api/controls', route => route.fulfill({ json: {
     available: true, catalog: { maps: [{ actions: shortcuts.filter(([label]) => !unavailable || label !== 'Lights').map(([label, id]) => ({
       id, label, keys: unavailable && label === 'Hail target' ? null : ['f1'],
       sendable: !(unavailable && label === 'Quantum'), mode: hold && label === 'Decoys' ? 'hold' : 'press', plan: { holdMs: 50 },
     })) }] },
   } }));
-  await page.route('**/api/controls/focus', route => route.fulfill({ json: { focused: state.focused } }));
-  await page.route('**/api/controls/send', route => {
-    state.requests.push(route.request().postDataJSON());
-    return route.fulfill({ json: state.error ? { ok: false, message: state.error } : { ok: true } });
-  });
-  await page.route('**/api/telemetry', route => state.failed ? route.abort() : route.fulfill({ json: state.telemetry }));
   await page.goto('/#mandos');
   return state;
 }

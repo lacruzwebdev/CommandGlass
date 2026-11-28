@@ -49,7 +49,7 @@ export function MfdConfiguration({ action: Action, onContextChange }: { action: 
       <div className="mfd-configuration-actions" role="tabpanel" id="mfd-settings-panel" aria-labelledby={`mfd-tab-${selected}`} key={selected}>
         {tab.actions.map((entry) => (
           <div className="mfd-setting" key={entry.id}>
-            <Action btn={{ id: entry.id }} label={t(entry)} />
+            <Action btn={{ id: entry.id }} fallbackLabel={t(entry)} />
             <span>{t('Estado desconocido', 'State unknown')}</span>
           </div>
         ))}
