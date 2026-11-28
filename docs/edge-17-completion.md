@@ -1,5 +1,42 @@
 # #17 — Global notices and integrated Edge validation
 
+## Current final evidence — 2026-11-28
+
+Final implementation: **`0443d4148dcc01c91835a897a4ec09fd09c280f6`**, integrated
+through `3d253eba`. **147/147 full UI tests passed**, two workers on port 4518;
+root/client types and production build passed. **58/58 server tests** remain the
+prior executed evidence: server logic was unchanged by the later CSS alignment
+revision. This documentation-only update reruns no tests.
+
+Independent verification of `88d4780`: **Standards: 0 remaining findings**;
+**Spec: 29 targeted tests passed, 0 remaining findings**. The subsequent
+clarified-alignment diff `0443d414` was reviewed and its full 147-test UI suite,
+types and build passed. Contactos scoping, shared independent hover/focus expiry,
+partial focused dismissal and bounded Trade refresh errors remain corrected.
+See [final review fixes](edge-final-review-fixes.md).
+
+The user physically rechecked the actual updated Electron sample and replied
+exactly **“Ahora está perfecto”**, approving the five mode tabs centered on the
+**whole display including the right rail**, and the clock/status next to that rail.
+Reported diagnostic coordinates: document x=495, width=2560; tab group x=1453,
+width=644 → **1280 CSS px relative center**; clock/status right=2837,
+sidebar left=2847 → **10 px gap**.
+
+[Approved physical screenshot](evidence/edge-final-review/physical-0443d41-approved.png),
+preserved from
+`C:/Users/Usuario/AppData/Local/Temp/opencode/edge-10-physical-tools/physical-0443d41.png`.
+This adds approval only for the clarified centering/clock placement to the
+earlier #10 sample evidence. Later panels, global notices, physical Map gestures
+and native game injection/focus return have **no new human approval**.
+The genuine remaining physical checks below retain that boundary.
+
+The following delivery record, counts and commands are **historical initial #17
+evidence**. Its 132 UI total is superseded by 147; the intermediate 143-test
+revision is also historical. Sample processes remain running; parent coordination
+owns integration and tracker closure.
+
+## Historical initial #17 delivery
+
 2026-11-28. Branch `implement/edge-17-global`, fresh worktree
 `C:/Users/Usuario/AppData/Local/Temp/opencode/commandglass-edge-17`.
 Base: `integration/edge-spec-5` at `5e07add`; ancestry confirmed before edits.
@@ -71,7 +108,7 @@ It still verifies Auto stays RSI rather than applying the expired Anvil vehicle.
 Targeted red/green: **2 failed → 2 passed**, including the notice engagement
 regression. No Auto production behavior was changed.
 
-## Final checks
+## Historical initial checks
 
 ```powershell
 $env:CG_UI_PORT='4517'
@@ -92,7 +129,7 @@ git diff --check
 - Dependencies installed as real local files (`npm ci --ignore-scripts` root,
   `npm --prefix client ci`); no shared installation mutated.
 
-### Ten sections / five modes and auxiliary surfaces
+### Historical initial suite inventory: ten sections / five modes
 
 These are executed suites, not claims that every pixel/state was exhaustively
 measured. Counts include stress and non-Edge regression cases where present.
@@ -136,7 +173,8 @@ evidence, not photographs or human physical approval.
 
 ## Physical evidence and genuine remaining checks
 
-Available human evidence is **only the recorded #10 sample approval**:
+The original human evidence is **the recorded #10 sample approval**, supplemented
+only by the final centering/clock approval recorded at the top of this document:
 `edge-10-validation.md`, user’s final “Ahora sí, todo ok”; approximately
 **60–70 cm**, actual diagnostic Electron **2560×720 CSS**, Windows/Electron
 scale **100%**, zoom **1**, DPR **1**, using the production screen manager/preload
@@ -156,6 +194,7 @@ hold pairs. See #10's explicit distinction.
 
 The approved CSS target is 2560×720 at 100%; reduced sizes remain stress only.
 No new human approval of later views is claimed. No known failing automated
-checks remain in this scope. The installed app and older running #10 sample
-were not started, replaced, reloaded or interrupted. Parent session owns review,
-integration, hardware coordination and tracker closure.
+checks remain in this scope. The parent updated the diagnostic sample for the
+final centering/clock recheck; this documentation update leaves its processes and
+the installed app untouched. Parent session owns review, integration, hardware
+coordination and tracker closure.

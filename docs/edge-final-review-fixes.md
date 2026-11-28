@@ -1,5 +1,37 @@
 # Edge — correcciones de revisión final y reloj
 
+## Aprobación física final — 2026-11-28
+
+El usuario respondió exactamente **«Ahora está perfecto»** al comprobar la
+muestra Electron actualizada a **`0443d4148dcc01c91835a897a4ec09fd09c280f6`**:
+cinco modos centrados respecto a la pantalla completa y reloj/estado junto a
+la barra derecha. Esta aprobación sustituye el pendiente de centro/reloj de
+la entrega anterior.
+
+Medición diagnóstica de la muestra real comunicada por la sesión coordinadora:
+documento x=495, ancho=2560; grupo de tabs x=1453, ancho=644. Su centro relativo
+al documento es **1453 + 644/2 − 495 = 1280 CSS px**. El extremo derecho del
+reloj/estado es 2837 y el inicio de la barra 2847: separación **10 px**.
+La medición corrobora la geometría; la aprobación humana procede de la respuesta
+citada, no de la captura.
+
+[Captura física aprobada](evidence/edge-final-review/physical-0443d41-approved.png),
+copiada sin alterar la muestra desde
+`C:/Users/Usuario/AppData/Local/Temp/opencode/edge-10-physical-tools/physical-0443d41.png`.
+
+Evidencia final vigente: **147/147 UI**, tipos raíz/cliente y build correctos para
+`0443d414`; **58/58 servidor** de la ejecución previa, sin cambios posteriores de
+servidor. Revisión independiente de `88d4780`: Standards con **0 hallazgos
+restantes**; Spec con **29 pruebas dirigidas aprobadas y 0 hallazgos restantes**.
+El diff posterior de alineación `0443d414` fue revisado, además de su suite
+integrada de 147 pruebas. Esta actualización documental no vuelve a ejecutarlas.
+
+El alcance humano nuevo es exclusivamente centro de tabs y colocación del reloj.
+No amplía la aprobación a paneles posteriores a #10, avisos globales, gestos
+físicos del Mapa ni inyección/retorno al juego nativo. Permanecen los límites
+registrados en `edge-17-completion.md`. Muestra y procesos se conservan;
+integración y cierre de #17/#5 corresponden a la sesión coordinadora.
+
 ## Revisión vigente: centro de pantalla completa y reloj compacto
 
 **2026-11-28, tras rechazo físico de `88d4780`.** El usuario indicó que el vacío
@@ -102,10 +134,11 @@ caso de estabilidad forman **7/7** en `header-clock.spec.ts`.
 No se repitió servidor: esta revisión solo modifica CSS, pruebas y documentación;
 se conserva la evidencia anterior **58/58**, sin atribuirle una ejecución nueva.
 
-**Pendiente:** integrar y refrescar la muestra por la sesión coordinadora y recibir
-aprobación física del nuevo centro/reloj. Esta entrega no navegó, recargó, detuvo
-ni modificó la muestra servida o su controlador, ni la instalación. Siguen abiertas
-#5/#17. Las instrucciones de preview aislada al final siguen siendo aplicables.
+**Estado posterior:** la sesión coordinadora integró y actualizó la muestra;
+el centro/reloj recibió la aprobación física registrada al inicio. El implementador
+no navegó, recargó, detuvo ni modificó la muestra servida o su controlador, ni la
+instalación. La coordinación gestiona #5/#17. Las instrucciones de preview aislada
+al final siguen siendo aplicables.
 
 ---
 
