@@ -17,6 +17,7 @@ import { WikiMissions } from '../src/game/wiki.ts';
 import { LiveTailer } from '../src/ingest/tailer.ts';
 import { Store } from '../src/store/db.ts';
 import { getSetting } from '../src/store/economy.ts';
+import { NetworkChoice } from '../src/netcheck/choice.ts';
 
 test('Auto follows fresh vehicle telemetry, retaining its theme on foot or disconnected', () => {
   const frame = { link: 'live', vehicle: { className: 'ANVL_Hornet' }, blocks: { vehicle: 0 } };
@@ -36,6 +37,7 @@ test('Auto follows fresh vehicle telemetry, retaining its theme on foot or disco
 test('theme API persists the shared preference, validates writes and only touches telemetry in Auto', async (t) => {
   // The upstream server owns a heartbeat interval; virtualize it for this HTTP test.
   t.mock.timers.enable({ apis: ['setInterval'] });
+  t.mock.method(NetworkChoice.prototype, 'start', () => {});
   const dir = mkdtempSync(join(tmpdir(), 'commandglass-theme-'));
   const store = new Store(join(dir, 'test.db'));
   const telemetry = new GameTelemetry();

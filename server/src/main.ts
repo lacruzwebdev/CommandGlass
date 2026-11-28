@@ -20,6 +20,7 @@ import { getSetting } from './store/economy.ts';
 import { readUexToken } from './store/uexToken.ts';
 import { UexMarket } from './game/uex.ts';
 import { GameTelemetry } from './game/telemetry.ts';
+import { VIRTUAL_NAME } from './netcheck/scan.ts';
 
 // Registro en data/logs/commandglass.log (va en el informe de diagnóstico).
 setupLog(DATA_DIR);
@@ -84,6 +85,8 @@ try {
   console.warn(`Controles: no disponibles (${(err as Error).message})`);
 }
 
+// La IP del QR al arrancar. El servidor la corrige enseguida, en segundo plano, con la red elegida en la ventana
+// del PC o la tarjeta física recomendada (netcheck/choice.ts).
 const lanIp = pickLanIp();
 const lanUrl = `http://${lanIp}:${config.port}`;
 // Datos de misiones de la Star Citizen Wiki (facción, reputación, recompensa): se descargan en segundo plano.
@@ -132,10 +135,9 @@ function pickLanIp(): string {
       }
     }
   }
-  const virtual = /vEthernet|WSL|VirtualBox|VMware|Hyper-V|Loopback|Tailscale/i;
   const best =
-    candidates.find((c) => !virtual.test(c.name) && c.address.startsWith('192.168.')) ??
-    candidates.find((c) => !virtual.test(c.name)) ??
+    candidates.find((c) => !VIRTUAL_NAME.test(c.name) && c.address.startsWith('192.168.')) ??
+    candidates.find((c) => !VIRTUAL_NAME.test(c.name)) ??
     candidates[0];
   return process.env.SC_LAN_IP ?? best?.address ?? 'localhost';
 }

@@ -30,6 +30,8 @@ import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import { shardInfo } from '../parser/names.ts';
 import type { LiveState } from '../state/reducer.ts';
 import { automaticTheme, isThemePreference, type Theme, type ThemePreference } from '../../../shared/theme.ts';
+import { NetworkChoice } from '../netcheck/choice.ts';
+import { handleNetworkApi } from '../netcheck/routes.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -150,7 +152,19 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
     return { state: { ...state, shard, missions }, status: tailer.status(), channel };
   }
 
-  const pairUrl = `${lanUrl}/?k=${config.pairKey}`;
+  // let: la red del QR puede cambiar sin reiniciar (netcheck/choice.ts).
+  let pairUrl = `${lanUrl}/?k=${config.pairKey}`;
+  // Red del QR: la elegida en la ventana del PC o la tarjeta física por la que sale internet. Arranca con la IP de
+  // main.ts y la corrige en segundo plano.
+  const network = new NetworkChoice({
+    port: config.port,
+    currentIp: () => new URL(lanUrl).hostname,
+    setLanIp: (ip) => {
+      lanUrl = `http://${ip}:${config.port}`;
+      pairUrl = `${lanUrl}/?k=${config.pairKey}`;
+    },
+  });
+  network.start();
 
   /** Idioma de la interfaz y de los nombres del juego (el que usas en Star Citizen). */
   const gameLang = (): GameLang => getLang();
@@ -207,6 +221,12 @@ export function startServer({ config, store, tailer, lanUrl, bindings, keys, wik
           // La configuración inicial no termina hasta que hay un token de UEX válido.
           uexConfigured: uex.configured,
         });
+      }
+
+      // Qué red de este PC va en el QR. Solo desde este PC.
+      if (path === '/api/network') {
+        if (!isLoopback(req)) return json(res, 403, { error: tx('Solo desde este PC', 'Only from this PC') });
+        return await handleNetworkApi(req, res, url, network);
       }
 
       // Informe de diagnóstico para mandarlo por correo si algo falla. Solo desde este PC: puede llevar el Game.log.
