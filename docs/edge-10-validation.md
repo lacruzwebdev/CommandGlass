@@ -4,7 +4,7 @@
 
 Observación humana recibida mediante la sesión coordinadora: **Salud resulta bajo,
 exige scroll con más de dos heridas, duplica información útil del HUD del juego
-y no le resulta útil al usuario**. No se han recibido otras aprobaciones físicas.
+y no le resulta útil al usuario**.
 
 El usuario confirmó el resumen completo y su implementación/documentación/pruebas:
 eliminar Salud de Ahora **en todos los tamaños**, incluidas heridas, orientación
@@ -34,8 +34,15 @@ del controlador/mediciones permanece como **base de arranque 2922f57**: no es la
 versión del código servido tras HMR. Consultar el commit de esta entrega.
 No se reinició Electron ni se enviaron acciones al juego.
 
-Pendientes: revisión física del nuevo Ahora, lectura/tacto del resto de superficies,
-distancia/postura, foco, overlays, emergencias y mantener/liberar/cancelar.
+Revisión física posterior, recibida mediante la sesión coordinadora: a la pregunta
+de si la nueva distribución resulta cómoda y las cifras de Sesión se leen bien,
+el usuario respondió exactamente **«Está bien así»**. Aprueba únicamente la
+composición y legibilidad del Ahora actualizado, sin Salud y con Sesión a toda
+altura, en implementación `21daa898a918a2cfa2e527bf632da738d73e2e1b`
+(merge de integración `3f8c23acd1c7b1542b7046a6886a1e74ad0c8d0e`).
+
+Pendientes: tacto y listas de Ahora, lectura/tacto del resto de superficies,
+distancia/postura no proporcionadas, foco, overlays, emergencias y mantener/liberar/cancelar.
 El feedback de Salud **no certifica el conjunto de #10**; la incidencia sigue abierta.
 Las listas de comprobación históricas sobre Salud quedan sustituidas por esta decisión.
 
