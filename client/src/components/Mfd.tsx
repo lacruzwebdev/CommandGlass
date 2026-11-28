@@ -53,14 +53,14 @@ function Freshness() {
   return <span>{freshness === 'live' ? t('Vigente', 'Live') : freshness === 'stale' ? t('Desactualizado', 'Outdated') : t('Sin datos', 'No data')}</span>;
 }
 
-export function ElectricalState({ index, label }: { index: number; label?: string }) {
+export function ElectricalState({ index, label, compact = false }: { index: number; label?: string; compact?: boolean }) {
   const { vehicle, freshness } = useObservedShip();
   const { t } = useLang();
   const power = vehicle?.power[index];
   return (
-    <div className={`mfd-electrical ${freshness}`}>
-      <span>{label ?? t('Alimentación', 'Electrical power')}</span>
-      <strong>{power === undefined ? t('Sin datos', 'No data') : power ? t('Con energía', 'Powered') : t('Sin energía', 'Unpowered')}</strong>
+    <div className={`${compact ? 'mfd-left-observed' : 'mfd-electrical'} ${freshness}`}>
+      {!compact && <span>{label ?? t('Alimentación', 'Electrical power')}</span>}
+      <strong>{compact && <><span aria-hidden>{power === undefined ? '?' : power ? '●' : '○'}</span>{' '}</>}{power === undefined ? t('Sin datos', 'No data') : power ? t('Con energía', 'Powered') : t('Sin energía', 'Unpowered')}</strong>
       {power !== undefined && freshness === 'stale' && <Freshness />}
     </div>
   );

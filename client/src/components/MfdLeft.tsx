@@ -2,7 +2,7 @@ import { useState, type ComponentType, type ReactNode } from 'react';
 import { Lock, Power, Rocket, TriangleAlert, ArrowUpFromLine } from 'lucide-react';
 import { useLang } from '../lang.tsx';
 import { POWER_INDEX } from '../telemetry.ts';
-import { useObservedShip } from './Mfd.tsx';
+import { ElectricalState, useObservedShip } from './Mfd.tsx';
 import './mfd-left.css';
 
 type Action = ComponentType<{ btn: { id: string; danger?: boolean }; label?: string; children?: ReactNode }>;
@@ -21,14 +21,14 @@ export function MfdLeft({ action: Action }: { action: Action }) {
             <span className="mfd-left-switch" data-observed={enginePower === undefined ? 'unknown' : enginePower ? 'on' : 'off'} aria-hidden><span /></span>
             <span className="mpad-label">{t('Motor', 'Engine')}</span>
           </Action>
-          <StartupState index={POWER_INDEX.engines} />
+          <ElectricalState index={POWER_INDEX.engines} compact />
         </section>
         <section className="mfd-left-power" aria-label={t('Alimentación general', 'Main power')}>
           <Action btn={{ id: 'spaceship_power.v_power_toggle' }} label={t('Alimentación general', 'Main power')}>
             <Power size={64} strokeWidth={1.5} aria-hidden />
             <span className="mpad-label">{t('Energía', 'Power')}</span>
           </Action>
-          <StartupState index={POWER_INDEX.plant} />
+          <ElectricalState index={POWER_INDEX.plant} compact />
         </section>
         <div className="mfd-left-ready">
           <Action btn={{ id: 'spaceship_general.v_flightready' }} label="Flight Ready">
@@ -42,16 +42,6 @@ export function MfdLeft({ action: Action }: { action: Action }) {
       </div>
     </div>
   );
-}
-
-function StartupState({ index }: { index: number }) {
-  const { vehicle, freshness } = useObservedShip();
-  const { t } = useLang();
-  const power = vehicle?.power[index];
-  return <div className={`mfd-left-observed ${freshness}`}>
-    <strong><span aria-hidden>{power === undefined ? '?' : power ? '●' : '○'}</span> {power === undefined ? t('Sin datos', 'No data') : power ? t('Con energía', 'Powered') : t('Sin energía', 'Unpowered')}</strong>
-    {power !== undefined && freshness === 'stale' && <span>{t('Desactualizado', 'Outdated')}</span>}
-  </div>;
 }
 
 function CoveredAction({ action: Action, id, label }: { action: Action; id: string; label: string }) {
