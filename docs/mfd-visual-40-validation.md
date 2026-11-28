@@ -27,7 +27,14 @@ Post-merge `CG_UI_PORT=4240 npx playwright test tests/mfd`: 41 passed.
 The full suite caught overflow with almost every action unavailable; tighter
 internal spacing fixed it without reducing text sizes or touch targets.
 The existing integration regression now passes at all three viewport sizes.
-Merging the integration tip reported already up to date (`8ff6a8d`).
+An initial merge reported already up to date (`8ff6a8d`). A final merge
+incorporated integration tip `17a3854` (left-panel #39) cleanly.
+After that merge, typecheck passed and the full MFD run reported **44 passed,
+1 failed**: `mfd.spec.ts:85` still expects exact visible `Unpowered` text
+in the left panel, whose new compact presentation changed that surface.
+All ten right-panel tests and the target/stress integration layout checks
+passed. The shared left-state assertion is left for the integration owner
+to reconcile with #39; it is not a right-panel regression.
 
 Coverage includes all twelve actions in Nave/Combate, row-major layout,
 accessible full names, keyboard activation and visible focus, ≥48 px targets,
