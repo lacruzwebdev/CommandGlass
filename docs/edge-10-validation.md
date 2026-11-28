@@ -1,5 +1,92 @@
 # Edge #10 — muestra preparada; validación física pendiente
 
+## Sesión preparada de nuevo — 2026-11-28
+
+Esta sección sustituye las instrucciones de versión/arranque históricas de abajo.
+Se consultaron #5/#10 y comentarios en vivo: cinco modos de Mandos
+(Nave, Combate, Minería, Chatarreo y Social), Telemetría a pie conservada,
+selector Detalle / Ruta / Saltos del Mapa conservado. #10 permanece abierto.
+
+- Worktree nuevo: `C:\Users\Usuario\AppData\Local\Temp\opencode\commandglass-edge-10-physical`.
+- Rama: `feat/edge-10-physical`; muestra de código en
+  `2922f570b47ab3d2422ce0c7df268ca80fac152b`, base `integration/edge-spec-5`.
+- Dependencias instaladas con ambos `npm ci`; preview propia en
+  `http://127.0.0.1:4190`, iniciada con `npm.cmd --prefix client run preview:edge`.
+- Electron **45.3.4** diagnóstico iniciado directamente con ejecutable disponible
+  en `commandglass-edge-integration/node_modules/electron/dist/electron.exe`.
+  No ejecuta `desktop/main.ts`, `desktop:restart`, servidor ni app instalada.
+- Herramientas temporales externas al repositorio:
+  `C:\Users\Usuario\AppData\Local\Temp\opencode\edge-10-physical-tools`.
+  `build.mjs` empaqueta **sin modificaciones** `desktop/screens.ts` y
+  `desktop/screen-preload.ts`; `main.cjs` usa ese gestor con URL de fixtures,
+  perfil propio `profile` y persistencia propia `screens.json`.
+  Las peticiones del renderer se limitan al origen 4190 y sus assets/HMR;
+  los enlaces externos se registran sin abrirlos.
+- Ventana creada en XENEON EDGE mediante el gestor real (`showInactive`,
+  inicialmente no enfocable). PID Electron al preparar: **36464**.
+  El puente temporal de teclado y `focusGame()` son los de producción.
+  No había proceso StarCitizen al preparar; no se inició ninguno. El retorno
+  nativo a un juego ausente no puede certificarse con esta muestra.
+- Control externo: **http://127.0.0.1:4199/**. Sus botones cambian la ventana
+  Electron entre Ahora, Telemetría nave/a pie y Mandos; incluye parada solo
+  del diagnóstico. No es una API añadida a la aplicación.
+- Medidas actuales: `http://127.0.0.1:4199/measurements`.
+  Acciones simuladas: `http://127.0.0.1:4190/api/preview/actions`.
+  Evidencia local: `measurements.json` y `events.jsonl` en herramientas;
+  el segundo registra foco y mensajes del puente de teclado. Los fallos iniciales
+  de arranque de la herramienta (`fetch failed`) se resolvieron usando HTTP
+  local de Node; no fueron fallos del renderer.
+
+### Mediciones reales del diagnóstico visible (06:50:53 UTC)
+
+| Dato | Medición |
+| --- | --- |
+| Monitor | XENEON EDGE, ID 4052825491 |
+| Bounds Windows/Electron (DIP) | x=494, y=1440, 2560×720 |
+| scaleFactor Windows informado por Electron | 1 (100%) |
+| Resolución derivada de size × scaleFactor | 2560×720 |
+| Viewport del renderer cargado con muestra | 2560×720 CSS |
+| DPR / zoom Electron / visualViewport.scale | 1 / 1 / 1 |
+| Foco inicial | focusable=false, focused=false |
+
+Son mediciones de la ventana diagnóstica con el gestor/preload reales, no
+de la aplicación instalada ni aprobación humana de legibilidad.
+
+### Petición concreta al usuario (mediante la sesión coordinadora)
+
+1. Confirmar que ve la muestra en la Edge; sentado a distancia habitual,
+   indicar distancia aproximada y si puede leer Ahora y desplazar sus listas.
+2. Desde el control 4199, elegir Telemetría nave y a pie; anotar etiquetas
+   ilegibles, recortes o scroll incómodo en cada una.
+3. En Mandos recorrer los cinco modos; indicar pulsaciones equivocadas,
+   controles difíciles y lectura de etiquetas. Probar buscador y emergencias.
+4. Con una ventana inocua del escritorio enfocada, tocar controles normales
+   y después tocar el campo del buscador, escribir y salir con Intro/Escape.
+   Indicar si las pulsaciones normales conservan el foco, si se puede escribir
+   y si al terminar Electron libera el foco. El retorno concreto a Star Citizen
+   queda separado y pendiente; no abrir el juego para esta prueba.
+5. Mantener/soltar `invoke ping`, cambiar modo/abrir overlay y comprobar
+   `down` seguido de `up` en el registro simulado. Indicar gesto, hora y
+   cualquier envío accidental; probar confirmación de emergencia breve/larga.
+
+Registrar respuesta por superficie: **bien / problema concreto**, distancia,
+gesto y captura cuando aporte contexto. Observaciones físicas recibidas hasta
+esta preparación: **NINGUNA**. No hay criterios nuevos aprobados todavía.
+
+### Verificación de esta preparación
+
+- TDD cargada; no se cambió producción ni se añadieron interfaces de prueba.
+- `CG_UI_PORT=4198 npm.cmd --prefix client run test:ui -- edge.spec.ts
+  telemetry-edge.spec.ts mandos.spec.ts mandos-extra.spec.ts --reporter=line`:
+  **41/41 aprobadas** (el patrón `edge.spec.ts` también seleccionó
+  `contracts-edge.spec.ts`; no se modificó esa slice).
+- `npm.cmd run typecheck` y `npm.cmd run build`: correctos.
+- Pruebas de 2560×720 coinciden con el viewport medido; los viewports reducidos
+  siguen siendo estrés, no escalas físicas validadas.
+- No se tocaron las seis pruebas obsoletas del Mapa (#16).
+
+## Preparación histórica — 2026-11-27
+
 Fecha: 2026-11-27. Spec #5. **#10 no completado; #11–17 siguen bloqueados.**
 No se ha solicitado cerrar ni modificado el tracker.
 
@@ -48,7 +135,7 @@ Ctrl+C. Reiniciar borra idioma y registro simulado. No usar `npm start`,
 | Ahora | http://127.0.0.1:4190/#ahora |
 | Telemetría en nave | http://127.0.0.1:4190/#telemetria |
 | Telemetría a pie | http://127.0.0.1:4190/?sample=foot#telemetria |
-| Mandos, seis pestañas | http://127.0.0.1:4190/#mandos |
+| Mandos, cinco pestañas actuales | http://127.0.0.1:4190/#mandos |
 | Registro de acciones simuladas | http://127.0.0.1:4190/api/preview/actions |
 
 Abrir en navegador local, mover su ventana a la **Corsair Xeneon Edge**,
