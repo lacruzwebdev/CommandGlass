@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Balance } from '../../shared/balance.ts';
+import { balanceFreshnessRemaining, type Balance } from '../../shared/balance.ts';
 
 const unavailable: Balance = { amount: null, receivedAt: null, status: 'unavailable' };
 const BalanceContext = createContext<Balance>(unavailable);
@@ -23,7 +23,7 @@ export function BalanceProvider({ children }: { children: ReactNode }) {
           const next: Balance = await res.json();
           if (alive) {
             clearTimeout(expiry);
-            const remaining = next.receivedAt ? 3001 - (Date.now() - Date.parse(next.receivedAt)) : 0;
+            const remaining = next.receivedAt ? balanceFreshnessRemaining(next.receivedAt, Date.now()) : 0;
             setBalance(next.status === 'fresh' && remaining <= 0 ? { ...next, status: 'stale' } : next);
             if (next.status === 'fresh' && remaining > 0) {
               expiry = setTimeout(stale, remaining);

@@ -170,7 +170,9 @@ export function Mercado() {
     setFailure(null);
     setUnavailableAt(null);
     if (useWallet && balance.status !== 'fresh') return;
-    const timer = setTimeout(async () => {
+    let retries = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const request = async () => {
       const qs = new URLSearchParams();
       if (Number(scu) > 0) qs.set('scu', String(Number(scu)));
       if (useWallet) qs.set('budget', 'wallet');
@@ -184,12 +186,23 @@ export function Mercado() {
           return;
         }
         if (!res.ok || 'code' in result) throw new Error(result.error ?? String(res.status));
+        // The server may read another budget while awaiting market data, even if
+        // the client amount never changed. Timestamp-only polls must not restart retries.
+        if (useWallet && (result.balance.status !== 'fresh' || result.balance.amount !== balance.amount)) {
+          if (retries < 2) {
+            timer = setTimeout(request, 1000 * ++retries);
+          } else {
+            setFailure(tr('El Balance ha cambiado durante el cálculo. Reintenta las rutas.', 'Balance changed while calculating. Retry routes.'));
+          }
+          return;
+        }
         setData(result);
         setRouteKey(key);
       } catch (err) {
         if (alive) setFailure((err as Error).message);
       }
-    }, 300);
+    };
+    timer = setTimeout(request, 300);
     return () => {
       alive = false;
       clearTimeout(timer);
@@ -266,7 +279,9 @@ export function Mercado() {
         </div>
       )}
       {data.error && <div className="pad-msg err" role="alert">{data.error}</div>}
-      {failure && <div className="pad-msg err" role="alert">{failure}</div>}
+      {failure && <div className="pad-msg err" role="alert">
+        {failure} <button className="chip" onClick={load}>{t('Reintentar rutas', 'Retry routes')}</button>
+      </div>}
 
       <div className="grid g2">
         <section className="panel" aria-label={t('Mercado aquí', 'Market here')}>

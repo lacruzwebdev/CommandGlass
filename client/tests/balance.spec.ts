@@ -144,6 +144,68 @@ test('a delayed wallet response cannot restore routes after freshness is lost', 
   await expect(page.getByRole('button', { name: /Within my wallet/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('wallet routes reconcile a delayed server budget after Balance returns to the original amount', async ({ page }) => {
+  const game = await setup(page);
+  game.set({ amount: 100, receivedAt: new Date().toISOString(), status: 'fresh' });
+  let release!: () => void;
+  const delayed = new Promise<void>((resolve) => { release = resolve; });
+  let requests = 0;
+  await page.route('**/api/trade?*', async (route) => {
+    if (!route.request().url().includes('budget=wallet')) return route.fallback();
+    const budget = ++requests === 1 ? 200 : 100;
+    if (budget === 200) await delayed;
+    return route.fulfill({ json: {
+      configured: true, channel: 'LIVE', scu: 10, budget,
+      balance: { amount: budget, receivedAt: new Date().toISOString(), status: 'fresh' },
+      routesHere: [], routesSystem: [{
+        commodity: `Gold ${budget}`, commodityId: 1, from: { id: 1, name: 'A' }, to: { id: 2, name: 'B' },
+        buy: 10, sell: 15, scu: 10, investment: budget, profit: 50, updated: new Date().toISOString(),
+      }],
+    } });
+  });
+  await page.goto('/#comercio');
+  await page.getByRole('button', { name: /Within my wallet/ }).click();
+  await expect.poll(() => requests).toBe(1);
+  // The server observed 200 while awaiting market data; the next client poll sees 100 again.
+  game.set({ amount: 100, receivedAt: new Date().toISOString(), status: 'fresh' });
+  release();
+  await expect(page.getByText('Gold 200', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Gold 100', { exact: true })).toBeVisible();
+  expect(requests).toBe(2);
+});
+
+test('persistent budget disagreement stops retrying and can recover with an explicit retry', async ({ page }) => {
+  await setup(page);
+  let reads = 0;
+  await page.route('**/api/balance', (route) => {
+    reads++;
+    return route.fulfill({ json: { amount: 100, receivedAt: new Date().toISOString(), status: 'fresh' } });
+  });
+  let requests = 0;
+  let budget = 200;
+  await page.route('**/api/trade?*', (route) => {
+    if (!route.request().url().includes('budget=wallet')) return route.fallback();
+    requests++;
+    return route.fulfill({ json: {
+      configured: true, channel: 'LIVE', scu: 10, budget,
+      balance: { amount: budget, receivedAt: new Date().toISOString(), status: 'fresh' },
+      routesHere: [], routesSystem: [],
+    } });
+  });
+  await page.goto('/#comercio');
+  await page.getByRole('button', { name: /Within my wallet/ }).click();
+  await expect(page.getByRole('alert')).toContainText('Balance changed while calculating');
+  expect(requests).toBe(3);
+  const readsAtFailure = reads;
+  await expect.poll(() => reads - readsAtFailure).toBeGreaterThan(8);
+  expect(requests).toBe(3);
+  await expect(page.getByText('No profitable routes with this data.')).toHaveCount(0);
+  budget = 100;
+  await page.getByRole('button', { name: 'Retry routes', exact: true }).click();
+  await expect(page.getByText('No profitable routes with this data.')).toBeVisible();
+  expect(requests).toBe(4);
+});
+
 test('a stopped Balance endpoint expires the last reading and retains its date', async ({ page }) => {
   const game = await setup(page);
   const receivedAt = new Date().toISOString();

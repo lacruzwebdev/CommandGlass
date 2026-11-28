@@ -1,4 +1,4 @@
-import type { Balance } from '../../../shared/balance.ts';
+import { balanceFreshnessRemaining, type Balance } from '../../../shared/balance.ts';
 import type { Store } from './db.ts';
 import { getSetting, setSetting } from './economy.ts';
 
@@ -62,7 +62,7 @@ export class GameBalance {
 
   snapshot(): Balance {
     if (!this.last) return { amount: null, receivedAt: null, status: 'unavailable' };
-    const fresh = this.live && this.now() - Date.parse(this.last.receivedAt) <= 3000;
+    const fresh = this.live && balanceFreshnessRemaining(this.last.receivedAt, this.now()) > 0;
     return { ...this.last, status: fresh ? 'fresh' : 'stale' };
   }
 }
