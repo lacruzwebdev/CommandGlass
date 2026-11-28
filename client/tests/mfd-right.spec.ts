@@ -56,6 +56,65 @@ test('twelve permanent game shortcuts send catalog actions in Ship and Combat', 
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
 });
 
+test('GENERAL presents a row-major 3 by 4 grid with brief captions and keyboard access', async ({ page }) => {
+  const state = await setup(page);
+  const panel = page.getByRole('complementary', { name: 'Game shortcuts' });
+  await expect(panel.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
+  const captions = ['VTOL', 'Gear', 'Landing', 'Camera', 'Lights', 'Hail', 'Coupled', 'Quantum', 'Decoys', 'Map', 'mobiGlas', 'Comms'];
+  const boxes = [];
+  for (const [index, [label]] of shortcuts.entries()) {
+    const button = panel.getByRole('button').nth(index);
+    await expect(button).toHaveAccessibleName(label);
+    await expect(button).toContainText(captions[index]!);
+    boxes.push((await button.boundingBox())!);
+  }
+  for (let i = 0; i < boxes.length; i++) {
+    const box = boxes[i]!;
+    expect(box.width).toBeGreaterThanOrEqual(48);
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    expect(box.y).toBeCloseTo(boxes[Math.floor(i / 3) * 3]!.y);
+    expect(box.x).toBeCloseTo(boxes[i % 3]!.x);
+    if (i >= 3) expect(box.y).toBeGreaterThanOrEqual(boxes[i - 3]!.y + boxes[i - 3]!.height);
+  }
+  const first = panel.getByRole('button').first();
+  await first.focus();
+  await page.keyboard.press('Tab');
+  await expect(panel.getByRole('button').nth(1)).toBeFocused();
+  await expect(panel.getByRole('button').nth(1)).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => state.requests.at(-1)).toEqual({ id: shortcuts[1][1], phase: 'tap', confirm: false });
+});
+
+for (const theme of ['RSI', 'Anvil', 'Grey', 'Drake']) {
+  test(`right grid stays readable in ${theme} across target and smaller viewports`, async ({ page }, testInfo) => {
+    await setup(page, true);
+    await page.route('**/api/settings', route => route.fulfill({ json: { lang: 'es', theme } }));
+    await page.route('**/api/stream', route => route.fulfill({
+      contentType: 'text/event-stream', body: `event: settings\ndata: ${JSON.stringify({ lang: 'es', theme })}\n\n`,
+    }));
+    await page.reload();
+    const panel = page.getByRole('complementary', { name: 'Accesos del juego' });
+    await expect(panel.getByRole('button').first()).toBeVisible();
+    for (const [width, height] of [[2560, 720], [2048, 576], [1707, 480]]) {
+      await page.setViewportSize({ width: width!, height: height! });
+      const buttons = panel.getByRole('button');
+      for (let i = 0; i < 12; i++) {
+        const button = buttons.nth(i);
+        await button.scrollIntoViewIfNeeded();
+        const box = (await button.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(48);
+        expect(box.height).toBeGreaterThanOrEqual(48);
+        const bounds = (await panel.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+        expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+        if (width === 2560) expect(box.y + box.height).toBeLessThanOrEqual(height!);
+      }
+      if (width === 2560) await page.screenshot({ path: testInfo.outputPath(`right-${theme}-2560.png`) });
+    }
+  });
+}
+
 test('observed gear and VTOL retain freshness without inventing coupled state or command effects', async ({ page }) => {
   const state = await setup(page);
   const panel = page.getByRole('complementary', { name: 'Game shortcuts' });
