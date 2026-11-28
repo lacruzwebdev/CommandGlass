@@ -22,6 +22,12 @@ Approved seam: full MFD UI with simulated HTTP catalog and telemetry.
 New composition test first failed on the missing General heading, then passed.
 `CG_UI_PORT=4240 npx playwright test tests/mfd-right.spec.ts`: 10 passed.
 `npm run typecheck`: passed.
+`npm run build`: passed.
+Post-merge `CG_UI_PORT=4240 npx playwright test tests/mfd`: 41 passed.
+The full suite caught overflow with almost every action unavailable; tighter
+internal spacing fixed it without reducing text sizes or touch targets.
+The existing integration regression now passes at all three viewport sizes.
+Merging the integration tip reported already up to date (`8ff6a8d`).
 
 Coverage includes all twelve actions in Nave/Combate, row-major layout,
 accessible full names, keyboard activation and visible focus, ≥48 px targets,
