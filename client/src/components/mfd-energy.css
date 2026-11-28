@@ -1,0 +1,19 @@
+.mfd-energy-title { display: flex; align-items: center; justify-content: center; gap: 16px; flex: none; min-height: 48px; }
+.mfd-energy-title .mpad { min-width: 48px; padding: 8px; }
+.mfd-energy-columns { min-height: 360px; }
+.mfd-energy-system { border: 0; padding: 0; gap: 10px; text-align: center; }
+.mfd-energy-system h2 { text-transform: uppercase; letter-spacing: .12em; }
+.mfd-energy .mfd-allocation { flex: 1; margin: 0; grid-template-rows: repeat(2, minmax(64px, 1fr)); gap: 4px; padding: 8px; background: var(--void); border: 1px solid var(--seam); }
+.mfd-energy .mfd-allocation .mpad { background: transparent; border-color: transparent; padding: 4px; }
+.mfd-energy .mfd-allocation svg { width: 112px; height: 64px; stroke-width: 3; color: var(--accent); }
+.mfd-energy-power { display: grid; align-content: start; gap: 4px; min-height: 134px; }
+.mfd-energy-power > .mpad { min-height: 64px; width: 100%; color: var(--accent); }
+.mfd-energy-power[data-power="on"][data-freshness="live"] > .mpad { border-color: var(--accent); background: var(--accent-dim); }
+.mfd-energy-power[data-power="off"] > .mpad { color: var(--text); }
+.mfd-energy-power[data-power="unknown"] > .mpad { border-style: dashed; }
+.mfd-energy-power[data-freshness="stale"] > .mpad { border-style: dashed; border-color: var(--amber); }
+.mfd-energy .mfd-electrical { justify-content: center; gap: 4px 8px; font-size: 18px; }
+.mfd-energy .mfd-electrical > span:first-child { flex-basis: auto; }
+.mfd-energy .mfd-electrical strong { font-size: 18px; }
+.mfd-energy .mpad:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.mfd-energy .mpad.off svg { color: var(--muted); }

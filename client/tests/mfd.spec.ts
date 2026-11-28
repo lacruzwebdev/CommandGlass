@@ -3,6 +3,7 @@ import { mockMfd } from './fixtures/mfd';
 
 const prefix = 'spaceship_power.v_engineering_assignment_';
 const ids = ['weapons_increase', 'weapons_decrease', 'engine_increase', 'engine_decrease', 'shields_increase', 'shields_decrease', 'reset'];
+const powerIds = ['weapons', 'thrusters', 'shields'].map(system => `spaceship_power.v_power_toggle_${system}`);
 const vehicle = {
   name: 'Test ship', className: 'ANVL Arrow', speed: 123, hydrogen: 0.75,
   power: [true, false, true, true, true, true, true, true, false],
@@ -15,14 +16,39 @@ async function setup(page: Page, bindings = false, hold = false) {
   };
   await mockMfd(page, state);
   await page.route('**/api/controls', (route) => route.fulfill({ json: {
-    available: true, catalog: { maps: [{ actions: ids.filter((id) => !bindings || id !== 'weapons_increase').map((id) => ({
-      id: prefix + id, label: id, keys: bindings && id === 'engine_increase' ? null : ['f1'],
-      sendable: !(bindings && id === 'shields_increase'), mode: hold ? 'hold' : 'press', plan: { holdMs: 50 },
+    available: true, catalog: { maps: [{ actions: [...ids.map(id => prefix + id), ...powerIds].filter((id) => !bindings || (id !== prefix + 'weapons_increase' && id !== powerIds[0])).map((id) => ({
+      id, label: id, keys: bindings && (id === prefix + 'engine_increase' || id === powerIds[1]) ? null : ['f1'],
+      sendable: !(bindings && (id === prefix + 'shields_increase' || id === powerIds[2])), mode: hold ? 'hold' : 'press', plan: { holdMs: 50 },
     })) }] },
   } }));
   await page.goto('/#mandos');
   return state;
 }
+
+test('Energy exposes ten native actions and shares engine observations with startup', async ({ page }) => {
+  const state = await setup(page);
+  const energy = page.getByRole('region', { name: 'Energy MFD page' });
+  await expect(energy.getByRole('button')).toHaveCount(10);
+  for (const system of ['Weapons', 'Engines', 'Shields']) {
+    await energy.getByRole('button', { name: `Increase ${system}`, exact: true }).click();
+    await energy.getByRole('button', { name: `Decrease ${system}`, exact: true }).click();
+  }
+  await energy.getByRole('button', { name: 'Reset allocation', exact: true }).click();
+  for (const name of ['Weapons power', 'Engine power', 'Shields power']) {
+    await energy.getByRole('button', { name, exact: true }).click();
+  }
+  await expect.poll(() => state.requests).toEqual([...ids.map(id => prefix + id), ...powerIds].map(id => ({ id, phase: 'tap', confirm: false })));
+  const engines = energy.getByRole('region', { name: 'Engines', exact: true });
+  await expect(engines).toContainText('Unpowered');
+  await page.getByRole('complementary', { name: 'Ship systems' }).getByRole('button', { name: 'Engine power', exact: true }).click();
+  await expect.poll(() => state.requests.at(-1)).toEqual({ id: powerIds[1], phase: 'tap', confirm: false });
+  state.error = 'Input could not be sent';
+  await energy.getByRole('button', { name: 'Engine power', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(state.error);
+  await expect(engines).toContainText('Unpowered');
+  state.telemetry.vehicle = { ...vehicle, power: Array(9).fill(true) };
+  await expect(engines).toContainText('Powered');
+});
 
 test('Ship and Combat operate Energy without changing observed electrical power', async ({ page }) => {
   const state = await setup(page);
@@ -54,6 +80,11 @@ test('unavailable bindings keep their positions and explain why; server focus an
     await expect(button).toContainText(reason);
   }
   expect(state.requests).toEqual([]);
+  for (const [name, reason] of [['Weapons power', 'Unavailable'], ['Engine power', 'Unbound'], ['Shields power', 'Mouse only']]) {
+    const button = page.getByRole('region', { name: 'Energy MFD page' }).getByRole('button', { name: `${name}, ${reason}`, exact: true });
+    await expect(button).toBeDisabled();
+    await expect(button).toContainText(reason);
+  }
   state.focused = false;
   state.error = 'Star Citizen is not focused';
   await expect(page.getByText('Game not focused', { exact: true })).toBeVisible();
@@ -64,6 +95,53 @@ test('unavailable bindings keep their positions and explain why; server focus an
   await page.getByRole('button', { name: 'Decrease Weapons', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Input could not be sent');
 });
+
+test('power holds release on cancellation and page navigation; keyboard sends native power', async ({ page }) => {
+  const state = await setup(page, false, true);
+  const power = page.getByRole('region', { name: 'Energy MFD page' }).getByRole('button', { name: 'Engine power, While held', exact: true });
+  await power.focus();
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+  await expect.poll(() => state.requests.length).toBe(2);
+  await power.dispatchEvent('pointerdown');
+  await power.dispatchEvent('pointercancel');
+  await expect.poll(() => state.requests.length).toBe(4);
+  await power.dispatchEvent('pointerdown');
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  await expect.poll(() => state.requests).toEqual(['down', 'up', 'down', 'up', 'down', 'up'].map(phase => ({ id: powerIds[1], phase, confirm: false })));
+});
+
+for (const theme of ['RSI', 'Anvil', 'Grey', 'Drake']) {
+  test(`Energy composition and observations remain legible in ${theme}`, async ({ page }, testInfo) => {
+    const state = await setup(page);
+    await page.route('**/api/settings', route => route.fulfill({ json: { lang: 'en', theme } }));
+    await page.route('**/api/stream', route => route.fulfill({ contentType: 'text/event-stream', body: `event: settings\ndata: ${JSON.stringify({ lang: 'en', theme })}\n\n` }));
+    await page.reload();
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
+    const energy = page.getByRole('region', { name: 'Energy MFD page' });
+    const columns = await Promise.all(['Weapons', 'Engines', 'Shields'].map(name => energy.getByRole('region', { name, exact: true }).boundingBox()));
+    expect(columns[0]!.width).toBeCloseTo(columns[1]!.width, 0);
+    expect(columns[1]!.width).toBeCloseTo(columns[2]!.width, 0);
+    const footer = (await page.getByRole('navigation', { name: 'MFD pages', exact: true }).boundingBox())!;
+    expect(footer.y).toBeGreaterThanOrEqual(columns[0]!.y + columns[0]!.height);
+    for (const name of ['Weapons power', 'Engine power', 'Shields power']) {
+      const button = energy.getByRole('button', { name, exact: true });
+      await button.focus();
+      await expect(button).toBeFocused();
+      await expect(button).toHaveCSS('outline-style', 'solid');
+    }
+    const shields = energy.getByRole('region', { name: 'Shields', exact: true });
+    await expect(shields).toContainText('Generator');
+    await expect(shields).toContainText('Emitter');
+    await expect(shields).toContainText('Powered');
+    await expect(shields).toContainText('Unpowered');
+    await page.screenshot({ path: testInfo.outputPath(`energy-${theme}.png`) });
+    state.telemetry.blocks.vehicle = 9000;
+    await expect(shields.getByText('Outdated', { exact: true })).toHaveCount(2);
+    state.telemetry = { link: 'live', blocks: { vehicle: 0 }, vehicle: null };
+    await expect(shields.getByText('No data', { exact: true })).toHaveCount(2);
+  });
+}
 
 test('held allocation is released when leaving the MFD', async ({ page }) => {
   const state = await setup(page, false, true);
