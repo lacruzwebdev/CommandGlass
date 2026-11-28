@@ -67,6 +67,11 @@ Se conservan mouse pan, rueda, zoom/reset, desplazamiento táctil de un dedo y
 pellizco de dos dedos ejecutados mediante Chromium CDP, con aserciones sobre
 movimiento visible de objetos y rutas.
 
+Última sincronización de entrega: fusionado también 4556a90 (#15) sin conflictos.
+Revalidación posterior:
+`npx.cmd playwright test map-25.spec.ts trade-review.spec.ts --workers=1`
+con `CG_UI_PORT=4516`: **23 aprobadas**; typecheck y build repetidos, correctos.
+
 ## Límites de la evidencia
 
 #10 está cerrado por validación humana de la muestra a 2560×720 CSS, escala/zoom
