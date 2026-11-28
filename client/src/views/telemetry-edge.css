@@ -7,6 +7,16 @@
   .app:has(.tl) .view { height: 100%; overflow: hidden; }
   .tl { font-size: 20px; gap: 8px; }
   .tl.stale .tl-body { opacity: 1; }
+  .tl .tl-body > .balance-panel {
+    display: grid;
+    grid-template-columns: auto auto minmax(260px, .8fr) minmax(0, 1.5fr);
+    align-items: center;
+    gap: 8px 18px;
+    margin-bottom: 8px;
+    padding: 6px 12px;
+  }
+  .tl .balance-panel :is(.label, .wallet-big, .sub, .kind-note) { margin: 0; padding: 0; border: 0; }
+  .tl .balance-panel :is(.sub, .kind-note) { font-size: 18px; line-height: 1.15; }
   .tl .tl-loading { display: grid; place-items: center; font-size: 24px; }
   .tl .tl-wait .panel {
     max-width: 1400px; height: 100%; display: grid;
@@ -128,7 +138,7 @@
   .tl .tl-pj > .tl-balance { grid-column: 1 / -1; grid-row: auto; border-top: 1px solid var(--seam); padding-top: 10px; }
   .tl .tl-env { gap: 12px 8px; }
   .tl .tl-sub { margin: 0; }
-  .tl .tl-sysbox { padding: 10px 8px; border-left: 3px solid var(--seam-hi); }
+  .tl .tl-sysbox { padding: 8px; border-left: 3px solid var(--seam-hi); }
   .tl .tl-sysbox.on { border-left-color: var(--green); }
   .tl .tl-tile .v { font-size: 42px; }
   .tl .tl-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }

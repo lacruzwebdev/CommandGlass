@@ -1,17 +1,19 @@
-import { Coins, Pickaxe, Receipt, ShoppingBag, Store, Wallet } from 'lucide-react';
+import { Coins, Pickaxe, Receipt, ShoppingBag, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ago, hhmm, n, shortDay } from '../format.ts';
+import { hhmm, n, shortDay } from '../format.ts';
 import { useLang } from '../lang.tsx';
-import { getJson, postJson, useLive } from '../live.tsx';
+import { getJson, useLive } from '../live.tsx';
 import { Mercado } from '../components/Mercado.tsx';
 import './trade-edge.css';
+import { BalancePanel } from '../components/BalancePanel.tsx';
+import type { Balance } from '../../../shared/balance.ts';
 
 /**
- * Comercio: cartera estimada (el juego ya no escribe el saldo en el registro), en qué gastas y tus últimas compras.
+ * Comercio: Balance del juego, mercado e historial económico independiente.
  */
 
 interface EconomyResponse {
-  wallet: { base: { amount: number; at: string } | null; rewardsSince: number; spentSince: number; estimate: number | null };
+  balance: Balance;
   totals: { spent: number; rewards: number; purchases: number };
   byKind: { key: string; spent: number; count: number }[];
   byShop: { key: string; spent: number; count: number }[];
@@ -20,12 +22,10 @@ interface EconomyResponse {
 }
 
 export function Comercio() {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const { liveEvents } = useLive();
   const [data, setData] = useState<EconomyResponse | null>(null);
   const [failed, setFailed] = useState(false);
-  const [amount, setAmount] = useState('');
-  const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'failed' | 'saved'>('idle');
 
   const [refinery, setRefinery] = useState<{ ts: string; station: string; orders: number }[]>([]);
   const load = () => {
@@ -38,30 +38,11 @@ export function Comercio() {
     load();
   }, [lastEconomy]);
 
-  const save = async () => {
-    // Separador de miles: punto en español ("1.250.000"), coma en inglés ("1,250,000").
-    const value = Number(lang === 'es' ? amount.replace(/[.\s]/g, '').replace(',', '.') : amount.replace(/[,\s]/g, ''));
-    if (!Number.isFinite(value) || value < 0) {
-      setStatus('error');
-      return;
-    }
-    setStatus('saving');
-    try {
-      await postJson('/api/economy/wallet', { amount: value });
-      setAmount('');
-      setStatus('saved');
-      load();
-    } catch {
-      setStatus('failed');
-    }
-  };
-
   const failure = <div className="panel">
     <div className="empty" role="alert">{t('No se pudo cargar el comercio.', 'Could not load trade.')}</div>
     <button className="chip" onClick={load}>{t('Reintentar', 'Retry')}</button>
   </div>;
-  if (!data) return <div className="trade-view">{failed ? failure : <div className="panel"><div className="empty" role="status">{t('Cargando comercio…', 'Loading trade…')}</div></div>}</div>;
-  const w = data.wallet;
+  if (!data) return <div className="stack trade-view"><BalancePanel />{failed ? failure : <div className="panel"><div className="empty" role="status">{t('Cargando comercio…', 'Loading trade…')}</div></div>}</div>;
   const maxKind = Math.max(1, ...data.byKind.map((k) => k.spent));
 
   return (
@@ -70,63 +51,7 @@ export function Comercio() {
       <div className="trade-market-slot"><Mercado /></div>
       <section className="stack trade-economy" tabIndex={0} aria-label={t('Economía personal', 'Personal economy')}>
       <div className="grid g2">
-        <section className="panel" aria-label={t('Cartera', 'Wallet')}>
-          <div className="label"><Wallet size={14} aria-hidden /> {t('Cartera estimada', 'Estimated Wallet')}</div>
-          {w.estimate !== null && w.base ? (
-            <>
-              <div className="big wallet-big">≈ {n(w.estimate)} <small>aUEC</small></div>
-              <div className="sub">
-                {t(
-                  `Indicaste ${n(w.base.amount)} aUEC ${ago(w.base.at)} · desde entonces +${n(w.rewardsSince)} en recompensas y −${n(w.spentSince)} en compras.`,
-                  `You entered ${n(w.base.amount)} aUEC ${ago(w.base.at)} · since then +${n(w.rewardsSince)} in rewards and −${n(w.spentSince)} in purchases.`,
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="sub">
-              {t(
-                'El juego ya no escribe tu saldo en el registro. Indícalo una vez (lo ves en el mobiGlas) y CommandGlass lo irá actualizando con tus recompensas y compras.',
-                "The game no longer writes your balance to the log. Enter it once (you can see it in your mobiGlas) and CommandGlass will keep it updated with your rewards and purchases.",
-              )}
-            </div>
-          )}
-          <form
-            className="wallet-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void save();
-            }}
-          >
-            <label className="note-label" htmlFor="wallet-amount">{t('Tu saldo ahora', 'Your current balance')}</label>
-            <div className="toolbar">
-              <input
-                id="wallet-amount"
-                className="search"
-                inputMode="numeric"
-                placeholder={t('Por ejemplo: 1.250.000', 'For example: 1,250,000')}
-                value={amount}
-                onChange={(e) => (setAmount(e.target.value), setStatus('idle'))}
-                aria-invalid={status === 'error'}
-              />
-              <button className="chip on" type="submit" disabled={!amount.trim() || status === 'saving'}>
-                {status === 'saving' ? t('Guardando…', 'Saving…') : t('Guardar saldo', 'Save balance')}
-              </button>
-            </div>
-            {status === 'error' && (
-              <div className="pad-msg err" role="alert">
-                {t('Escribe solo la cifra en aUEC, sin letras. Por ejemplo: 1250000.', 'Enter just the aUEC amount, no letters. For example: 1250000.')}
-              </div>
-            )}
-            {status === 'failed' && <div className="pad-msg err" role="alert">{t('No se pudo guardar el saldo. Inténtalo de nuevo.', 'Could not save the balance. Try again.')}</div>}
-            {status === 'saved' && <div className="pad-msg" role="status">{t('Saldo guardado.', 'Balance saved.')}</div>}
-          </form>
-          <p className="faint kind-note">
-            {t(
-              'Es una estimación: las ventas de mercancía, los alquileres y las transferencias entre jugadores no aparecen en el registro. Actualiza el saldo de vez en cuando para que no se desvíe.',
-              "It's an estimate: commodity sales, rentals and player-to-player transfers don't show up in the log. Update your balance now and then so it doesn't drift.",
-            )}
-          </p>
-        </section>
+        <BalancePanel />
 
         <section className="panel" aria-label={t('Totales', 'Totals')}>
           <div className="label"><Coins size={14} aria-hidden /> {t('Desde que hay registro', 'Since logging began')}</div>

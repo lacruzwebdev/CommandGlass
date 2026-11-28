@@ -1,12 +1,13 @@
 import http2 from 'node:http2';
 import net from 'node:net';
+import { EventEmitter } from 'node:events';
 
 /**
  * Telemetría local del juego (gRPC, Star Citizen 4.10.2 o posterior). Es de SOLO LECTURA.
  *
  * El juego la sirve en 127.0.0.1:2942 solo si el RSI Launcher se abrió con GRPC_CLIENT_SERVER_ENABLED=true.
  * Solo se llama a `TelemetryStream`; nunca a `TriggerGameAction` ni a nada que actúe en el juego.
- * Además, solo se conecta mientras alguien mira la pestaña Telemetría: sin clientes, el juego no genera fotogramas.
+ * Solo se conecta mientras Trade o Telemetry piden datos: sin clientes, el juego no genera fotogramas.
  *
  * CIG no publica el esquema: los campos se leen por su número, según docs/telemetria-grpc.md
  * (mapa deducido de capturas reales). Los datos llegan de un puerto sin autenticación, así que se tratan como no fiables:
@@ -101,6 +102,14 @@ export class Pb {
     if (typeof v === 'number') return v;
     if (v && !Buffer.isBuffer(v)) return 'f32' in v ? v.f32 : v.f64;
     return 0;
+  }
+
+  /** Para datos opcionales donde ausente o tipo incorrecto no significa cero. */
+  optionalNum(n: number): number | null {
+    const v = this.last(n);
+    if (typeof v === 'number') return v;
+    if (v && !Buffer.isBuffer(v)) return 'f32' in v ? v.f32 : v.f64;
+    return null;
   }
 
   bool(n: number): boolean {
@@ -231,7 +240,7 @@ export function readFrame(buf: Buffer): TelemetryFrame | null {
     const v = a.msg(1);
     const s = a.msg(2);
     const e = a.msg(3);
-    const uec = s?.has(4) ? s.num(4) : null;
+    const uec = s?.optionalNum(4) ?? null;
     actor = {
       health: vital(v?.msg(1) ?? null),
       oxygen: vital(v?.msg(2) ?? null),
@@ -245,7 +254,7 @@ export function readFrame(buf: Buffer): TelemetryFrame | null {
       locomotion: s?.num(1) ?? 0,
       crewRole: s?.num(2) ?? 0,
       seatName: s?.str(3) ?? '',
-      uecBalance: uec != null && Number.isSafeInteger(uec) ? uec : null,
+      uecBalance: uec != null && Number.isSafeInteger(uec) && uec >= 0 ? uec : null,
       externalTemperature: finite(e?.num(1) ?? 0),
       radiation: finite(e?.num(2) ?? 0),
       breathable: e?.bool(3) ?? false,
@@ -333,7 +342,15 @@ export interface TelemetryDebug {
   intervalMs: { last: number | null; min: number | null; max: number | null };
 }
 
-export class GameTelemetry {
+export class GameTelemetry extends EventEmitter<{ frame: [TelemetryFrame]; disconnected: [] }> {
+  private readonly ports: number[];
+  private readonly now: () => number;
+
+  constructor(options: { ports?: number[]; now?: () => number } = {}) {
+    super();
+    this.ports = options.ports ?? PORTS;
+    this.now = options.now ?? Date.now;
+  }
   private session: http2.ClientHttp2Session | null = null;
   private port: number | null = null;
   private connecting = false;
@@ -351,7 +368,7 @@ export class GameTelemetry {
 
   /** La pestaña pide datos: se conecta (si hace falta) y sigue conectada mientras siga pidiendo. */
   touch(): void {
-    this.lastTouch = Date.now();
+    this.lastTouch = this.now();
     if (!this.timer) {
       this.timer = setInterval(() => this.tick(), RETRY_MS);
       this.timer.unref();
@@ -366,7 +383,7 @@ export class GameTelemetry {
   }
 
   private tick(): void {
-    if (Date.now() - this.lastTouch > IDLE_MS) {
+    if (this.now() - this.lastTouch > IDLE_MS) {
       this.stop();
       return;
     }
@@ -377,8 +394,8 @@ export class GameTelemetry {
     this.connecting = true;
     try {
       let port: number | null = null;
-      for (const p of PORTS) if (await portOpen(p)) { port = p; break; }
-      if (port === null) return;
+      for (const p of this.ports) if (await portOpen(p)) { port = p; break; }
+      if (port === null || !this.timer) return;
       this.open(port);
     } finally {
       this.connecting = false;
@@ -389,7 +406,7 @@ export class GameTelemetry {
     const session = http2.connect(`http://127.0.0.1:${port}`);
     this.session = session;
     this.port = port;
-    this.connectedAt = Date.now();
+    this.connectedAt = this.now();
     this.resetCounters();
     session.on('error', () => this.disconnect(session));
     session.on('close', () => this.disconnect(session));
@@ -420,6 +437,7 @@ export class GameTelemetry {
     if (!s || (which && which !== s)) return;
     this.session = null;
     this.port = null;
+    this.emit('disconnected');
     if (!s.destroyed) s.destroy();
     if (this.frames) console.log(`[telemetría] desconectado (${this.frames} fotogramas)`);
   }
@@ -437,8 +455,11 @@ export class GameTelemetry {
 
   private onMessage(buf: Buffer): void {
     const frame = readFrame(buf);
-    if (!frame) return;
-    const now = Date.now();
+    if (!frame) {
+      this.emit('frame', { actor: null, vehicle: null, weapons: null, blocks: [] });
+      return;
+    }
+    const now = this.now();
     if (this.lastFrameAt) {
       const d = now - this.lastFrameAt;
       this.intervals.last = d;
@@ -455,10 +476,11 @@ export class GameTelemetry {
     for (const b of frame.blocks) this.blockSeen.set(b, now);
     this.last = frame;
     this.lastRaw = buf;
+    this.emit('frame', frame);
   }
 
   snapshot(): TelemetrySnapshot {
-    const now = Date.now();
+    const now = this.now();
     const since = this.lastFrameAt ? now - this.lastFrameAt : null;
     let link: TelemetryLink = 'off';
     if (this.session) {
@@ -489,7 +511,7 @@ export class GameTelemetry {
   }
 
   debug(): TelemetryDebug {
-    const sec = Math.floor(Date.now() / 1000);
+    const sec = Math.floor(this.now() / 1000);
     // Últimos 60 segundos completos (el actual aún se está llenando).
     const hzHistory = Array.from({ length: 60 }, (_, i) => this.perSecond.get(sec - 60 + i) ?? 0);
     return {

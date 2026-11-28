@@ -178,7 +178,7 @@ export function bestRoutes(
       if (!best || best.price_sell <= b.price_buy) continue;
       let scu = opts.scu;
       if (b.scu_buy > 0) scu = Math.min(scu, b.scu_buy);
-      if (opts.budget && opts.budget > 0) scu = Math.min(scu, Math.floor(opts.budget / b.price_buy));
+      if (opts.budget != null) scu = Math.min(scu, Math.floor(opts.budget / b.price_buy));
       if (scu <= 0) continue;
       const ts = term.get(best.id_terminal)!;
       out.push({

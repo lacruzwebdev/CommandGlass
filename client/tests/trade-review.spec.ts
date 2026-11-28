@@ -40,12 +40,12 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
 test('personal economy stays alongside long market, routes and selected detail while each scrolls', async ({ page }) => {
   await tradeFixture(page);
   await page.goto('/#comercio');
-  const wallet = page.getByRole('region', { name: 'Wallet', exact: true });
+  const wallet = page.getByRole('region', { name: 'Balance', exact: true });
   const totals = page.getByRole('region', { name: 'Totals', exact: true });
   const market = page.getByRole('region', { name: 'Market here', exact: true });
   const routes = page.getByRole('region', { name: 'Trade routes', exact: true });
   const detail = page.getByRole('region', { name: 'Search commodity', exact: true });
-  const balance = wallet.getByText(/≈/);
+  const balance = wallet.getByText('1,250,000', { exact: false });
   const spent = totals.getByText('5,000', { exact: true }).first();
   await expect(market).toBeVisible();
   await expect(balance).toBeInViewport({ ratio: 1 });
@@ -113,7 +113,7 @@ test('initial economy failure has readable loading, error and retry', async ({ p
   await page.unroute('**/api/economy');
   await tradeFixture(page);
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Wallet', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Balance', exact: true })).toBeVisible();
 });
 
 test('commodity selection stays visible beside readable market lists', async ({ page }, info) => {
@@ -149,30 +149,21 @@ test('commodity failures are explicit and a new selection replaces stale details
 });
 
 for (const lang of ['en', 'es']) {
-  test(`wallet saves localized amounts and distinguishes validation from service errors (${lang})`, async ({ page }, info) => {
+  test(`Balance displays localized game amounts without manual editing (${lang})`, async ({ page }, info) => {
     await tradeFixture(page);
     await page.goto('/#comercio');
     await expect(page.getByRole('button', { name: 'Quantanium expedition grade 1', exact: true })).toBeVisible();
     await setPreferences(page, { lang });
-    const wallet = page.getByRole('region', { name: lang === 'es' ? 'Cartera' : 'Wallet', exact: true });
-    const input = wallet.getByRole('textbox');
-    await input.fill('invalid');
-    await wallet.getByRole('button').click();
-    await expect(wallet.getByRole('alert')).toContainText(lang === 'es' ? 'sin letras' : 'no letters');
-    await input.fill(lang === 'es' ? '2.500.000' : '2,500,000');
-    const request = page.waitForRequest('**/api/economy/wallet');
-    await wallet.getByRole('button').click();
-    expect((await request).postDataJSON()).toEqual({ amount: 2500000 });
-    await expect(wallet.getByText(/≈/)).toContainText(lang === 'es' ? '2.520.000' : '2,520,000');
-    await expect(wallet.getByText(/Es una estimación|It's an estimate/)).toBeVisible();
+    const wallet = page.getByRole('region', { name: 'Balance', exact: true });
+    await expect(wallet.getByRole('textbox')).toHaveCount(0);
+    await expect(wallet).toContainText(lang === 'es' ? '1.250.000' : '1,250,000');
+    await expect(wallet).toContainText(lang === 'es' ? 'Actualizado' : 'Up to date');
     await wallet.scrollIntoViewIfNeeded();
-    expect(await wallet.getByText(/Es una estimación|It's an estimate/).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
+    expect(await wallet.getByText(/Último saldo|Last balance/).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
     await page.screenshot({ path: info.outputPath(`wallet-${lang}.png`) });
-    await page.route('**/api/economy/wallet', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
-    await input.fill('3000000');
-    await wallet.getByRole('button').click();
-    await expect(wallet.getByRole('alert')).toContainText(lang === 'es' ? 'No se pudo guardar' : 'Could not save');
-    await expect(input).toHaveValue('3000000');
+    await page.route('**/api/balance', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+    await expect(wallet).toContainText(lang === 'es' ? 'Desactualizado' : 'Out of date');
+    await expect(wallet).toContainText(lang === 'es' ? '1.250.000' : '1,250,000');
   });
 }
 

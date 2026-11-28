@@ -117,7 +117,7 @@ Para reiniciar la versión del worktree y comprobar el build servido, usa `npm r
 | **Hangar** | Tu equipo personal, tus naves, ficha de cada nave y qué componentes montar | Registro + [api.star-citizen.wiki](https://api.star-citizen.wiki) (precios de UEX a través de la wiki) |
 | **Contratos** | Briefing de lo que tienes en curso, estadísticas por tipo y facción, historial | Registro + api.star-citizen.wiki |
 | **Combate** | Quién te destruye la nave y por qué, lo que más derribas, muertes, delitos (CrimeStat) e historial de combate | Registro del juego |
-| **Comercio** | Precios de mercancías donde estás, mejores rutas para tu nave, dónde comprar o vender cada mercancía, cartera estimada, en qué gastas, compras, recompensas y refinería | [UEX](https://uexcorp.space) (con tu token) + registro (el saldo lo indicas tú una vez) |
+| **Comercio** | Precios de mercancías donde estás, mejores rutas para tu nave, dónde comprar o vender cada mercancía, Balance, en qué gastas, compras, recompensas y refinería | [UEX](https://uexcorp.space) (con tu token) + registro + telemetría local del juego para Balance |
 | **Mapa** | Esquema orbital por sistema con tus sitios, tu última ruta y los saltos entre sistemas | Registro del juego |
 | **Archivo** | Resumen de tu año y todas tus sesiones | Registro del juego |
 
@@ -125,7 +125,11 @@ Para reiniciar la versión del worktree y comprobar el build servido, usa `npm r
 
 **LIVE y PTU:** si tienes las dos versiones instaladas, la ventana del PC deja elegir cuál vigilar. Cada una tiene su propio historial.
 
-Lo que el registro **no** incluye y por eso es estimado o falta: el saldo de aUEC, la reputación con cada facción (se estima con lo que da cada contrato según la wiki), tu posición exacta en el mapa y los componentes que hayas cambiado en tus naves.
+**Balance:** Comercio y Telemetría muestran el último saldo comunicado por la API local del juego, con fecha y estado. Abrir cualquiera de las dos vistas mantiene la lectura activa. No hay edición manual ni estimación a partir de compras o recompensas; el historial sigue disponible por separado. Sin lecturas aparece «No disponible». El último importe y su fecha sobreviven al reinicio, pero quedan desactualizados hasta recibir una lectura nueva.
+
+Una desconexión, un fotograma sin saldo válido o más de tres segundos sin una lectura válida dejan el Balance desactualizado. «Con mi cartera» exige un Balance actualizado: cero significa cero presupuesto; al cambiar el importe o perder vigencia se retiran las rutas anteriores y se actualizan las recomendaciones. Un cambio detectado de jugador o entorno descarta el saldo anterior. La telemetría no identifica al jugador: si las señales disponibles no detectan un cambio, el dato representa solo la última lectura del juego, no un saldo autenticado de cuenta.
+
+Lo que el registro **no** incluye y por eso es estimado o falta: la reputación con cada facción (se estima con lo que da cada contrato según la wiki), tu posición exacta en el mapa y los componentes que hayas cambiado en tus naves. El saldo de aUEC tampoco está en el registro; Balance procede exclusivamente de la telemetría.
 
 Los datos de la wiki se descargan en segundo plano y se guardan en `data/game/` (misiones: renovación semanal; fichas de naves y componentes: 7 días). La wiki pide que se la cite: la interfaz lo hace junto a esos datos.
 

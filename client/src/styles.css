@@ -2143,6 +2143,9 @@ kbd {
 .tl { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; }
 .tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tl-body > * { flex: 1; min-height: 0; }
+.tl-body > .balance-panel { flex: none; margin-bottom: 12px; padding: 12px 18px; }
+.tl .balance-panel .wallet-big { font-size: 28px; }
+.tl .balance-panel .kind-note { margin-bottom: 0; }
 .tl.stale .tl-body { opacity: 0.55; transition: opacity var(--t-state) var(--ease-out); }
 .tl-grow { flex: 1; min-width: 0; }
 .tl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

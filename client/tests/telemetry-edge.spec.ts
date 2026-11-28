@@ -21,7 +21,7 @@ test('ship instruments remain readable while the weapons list scrolls independen
   const power = page.getByRole('region', { name: 'Power', exact: true });
   await readable(character.getByText('Body temp.', { exact: true }));
   await readable(character.getByText('ANVL_Carrack_Expedition_Command_Pilot_Seat', { exact: true }));
-  await expect(character.getByText('1,234,567', { exact: false })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('region', { name: 'Balance', exact: true }).getByText('1,234,567', { exact: false })).toBeInViewport({ ratio: 1 });
   await readable(ship.getByText('Outside the atmosphere', { exact: true }));
   await readable(power.getByText('Shield emit.', { exact: true }));
   const first = page.getByText('Behring_Experimental_Long_Range_Laser_Cannon_Size_5_Mark_1', { exact: true });

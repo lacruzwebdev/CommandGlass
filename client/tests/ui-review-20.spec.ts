@@ -70,7 +70,7 @@ test('reported zeros remain measurements while missing values and unknown states
   await expect(ship.getByText('0m', { exact: true })).toBeInViewport();
   await expect(ship.getByText('0.0%', { exact: true })).toBeInViewport();
   await expect(ship.getByText('No data in space', { exact: true })).toHaveCount(1);
-  await expect(page.getByRole('region', { name: 'Character', exact: true }).getByText('0aUEC', { exact: true })).toBeInViewport();
+  await expect(page.getByRole('region', { name: 'Balance', exact: true }).getByText('0 aUEC', { exact: true })).toBeInViewport();
   await page.route('**/api/telemetry*', route => route.fulfill({ json: {
     ...value, vehicle: { ...value.vehicle, annunciators: [1, 3, 5, 1, 1, 99, 1, 1, 1, 1] },
   } }));

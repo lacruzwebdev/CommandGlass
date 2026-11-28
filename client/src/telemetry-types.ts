@@ -54,6 +54,7 @@ export interface Weapons {
 export type Link = 'off' | 'waiting' | 'live' | 'stale';
 
 export interface TelemetrySnapshot {
+  balance: import('../../shared/balance.ts').Balance;
   link: Link;
   port: number | null;
   hz: number;
