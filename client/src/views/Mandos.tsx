@@ -10,6 +10,7 @@ import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import { AlertSoundButton } from '../components/AlertCenter.tsx';
 import { Mfd } from '../components/Mfd.tsx';
+import { MfdPages } from '../components/MfdPages.tsx';
 import { MfdLeft } from '../components/MfdLeft.tsx';
 import { MfdRight } from '../components/MfdRight.tsx';
 
@@ -232,6 +233,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
   const [saved, setSaved] = useState<Saved>(loadSaved);
+  const [mfdContext, setMfdContext] = useState(0);
   const [overlay, setOverlay] = useState<'none' | 'emergency' | 'search'>('none');
   const [searchMissing, setSearchMissing] = useState(false);
   const [toast, setToast] = useState<{ kind: 'warn' | 'err' | 'ok'; text: string } | null>(null);
@@ -327,7 +329,9 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
         </div>}
 
         <div className="mx-body">
-          {integrated ? <Mfd key={modeId} action={Pad} left={<MfdLeft action={Pad} />} right={<MfdRight action={Pad} />} /> : <>
+          {integrated ? <Mfd key={modeId} action={Pad} left={<MfdLeft key={mfdContext} action={Pad} />} right={<MfdRight key={mfdContext} action={Pad} />}>
+            <MfdPages action={Pad} onContextChange={() => setMfdContext((value) => value + 1)} />
+          </Mfd> : <>
           <div className="mx-side left">{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero">
             <Hero mode={mode} />

@@ -1,0 +1,208 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const groups = {
+  Flight: [
+    ['Coupled mode', 'spaceship_movement.v_ifcs_vector_decoupling_toggle'],
+    ['Cruise', 'spaceship_movement.v_ifcs_throttle_swap_mode'],
+    ['Master mode', 'spaceship_movement.v_master_mode_cycle_long'],
+    ['Speed limiter', 'spaceship_movement.v_ifcs_speed_limiter_toggle'],
+    ['Gravity compensation', 'spaceship_movement.v_ifcs_gravity_compensation_toggle'],
+    ['G-safe', 'spaceship_movement.v_ifcs_toggle_gforce_safety'],
+    ['ESP', 'spaceship_movement.v_ifcs_toggle_esp'],
+    ['Proximity assist', 'spaceship_movement.v_ifcs_proximity_assist_toggle'],
+  ],
+  Weapons: [
+    ['Gimbals', 'spaceship_weapons.v_weapon_gimbals_state_toggle'],
+    ['Aim mode', 'spaceship_weapons.v_weapon_aim_type_cycle'],
+    ['Staggered fire', 'spaceship_weapons.v_weapon_staggered_fire_toggle'],
+    ['Lead/lag PIP', 'spaceship_weapons.v_weapon_pip_toggle_lead_lag'],
+  ],
+  HUD: [
+    ['Light amplification', 'seat_general.v_light_amplification_toggle'],
+    ['Look Ahead', 'spaceship_targeting.v_look_ahead_enable'],
+    ['Advanced HUD', 'spaceship_movement.v_flight_advanced_hud_toggle'],
+  ],
+};
+
+async function setup(page: Page, options: { hold?: boolean; bindings?: boolean } = {}) {
+  const requests: unknown[] = [];
+  await page.setViewportSize({ width: 2560, height: 720 });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('cg-mandos')) localStorage.setItem('cg-mandos', JSON.stringify({ mode: 'nave', auto: false }));
+  });
+  await page.route('**/api/**', (route) => route.fulfill({ json: {} }));
+  await page.route('**/api/settings', (route) => route.fulfill({ json: { lang: 'en', theme: 'Anvil' } }));
+  await page.route('**/api/stream', (route) => route.fulfill({
+    contentType: 'text/event-stream', body: 'retry: 100\nevent: settings\ndata: {"lang":"en","theme":"Anvil"}\n\n',
+  }));
+  await page.route('**/api/controls', (route) => route.fulfill({ json: {
+    available: true, catalog: { maps: [{ actions: [...Object.values(groups).flat(),
+      ['Main power', 'spaceship_power.v_power_toggle'], ['Ejection', 'seat_general.v_eject']]
+      .filter(([label]) => !options.bindings || label !== 'Gravity compensation')
+      .map(([label, id]) => ({
+        id, label, keys: options.bindings && label === 'G-safe' ? null : ['f1'],
+        sendable: !(options.bindings && label === 'ESP'), mode: options.hold ? 'hold' : 'press', plan: { holdMs: 50 },
+      })) }] },
+  } }));
+  await page.route('**/api/controls/focus', (route) => route.fulfill({ json: { focused: true } }));
+  await page.route('**/api/telemetry', (route) => route.fulfill({ json: {
+    link: 'live', blocks: { vehicle: 0 },
+    vehicle: { name: 'Test ship', speed: 42, hydrogen: 0.5, power: [true], ifcs: Array(20).fill(true) },
+  } }));
+  await page.route('**/api/controls/send', (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto('/#mandos');
+  return requests;
+}
+
+test('local circular pages persist across sections, reload and Ship/Combat without sending game inputs', async ({ page }) => {
+  const requests = await setup(page);
+  const next = page.getByRole('button', { name: 'Next MFD page' });
+  const previous = page.getByRole('button', { name: 'Previous MFD page' });
+  await next.click();
+  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await next.click();
+  await expect(page.getByRole('heading', { name: 'Energy', exact: true })).toBeVisible();
+  await previous.click();
+  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await previous.click();
+  await expect(page.getByRole('heading', { name: 'Energy', exact: true })).toBeVisible();
+  await next.click();
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Archive', exact: true }).click();
+  await page.goto('/#mandos');
+  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Ship', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Ship summary' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button')).toHaveCount(10);
+  expect(requests).toEqual([]);
+});
+
+test('Configuration groups send catalog actions without inventing state from IFCS', async ({ page }) => {
+  const requests = await setup(page);
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  const configuration = page.getByRole('region', { name: 'Configuration MFD page' });
+  const expected: unknown[] = [];
+  await expect(page.getByRole('complementary', { name: 'Game shortcuts' }).getByText('State unknown', { exact: true })).toBeVisible();
+  for (const [tab, actions] of Object.entries(groups)) {
+    await configuration.getByRole('tab', { name: tab, exact: true }).click();
+    await expect(configuration.getByText('State unknown', { exact: true })).toHaveCount(actions.length);
+    for (const [label, id] of actions) {
+      const button = configuration.getByRole('button', { name: label, exact: true });
+      await button.click();
+      expected.push({ id, phase: 'tap', confirm: false });
+      await expect.poll(() => requests).toEqual(expected);
+      await expect(page.getByRole('status')).toContainText('Input sent');
+      await expect(configuration.getByText('State unknown', { exact: true })).toHaveCount(actions.length);
+      await expect(button).not.toHaveAttribute('aria-pressed');
+    }
+  }
+});
+
+test('missing, unbound and mouse-only settings stay visible with reasons', async ({ page }) => {
+  const requests = await setup(page, { bindings: true });
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  const configuration = page.getByRole('region', { name: 'Configuration MFD page' });
+  for (const [label, reason] of [['Gravity compensation', 'Unavailable'], ['G-safe', 'Unbound'], ['ESP', 'Mouse only']]) {
+    const button = configuration.getByRole('button', { name: `${label}, ${reason}`, exact: true });
+    await expect(button).toBeDisabled();
+    await expect(button).toContainText(reason);
+  }
+  await configuration.getByRole('button', { name: 'Coupled mode', exact: true }).click();
+  await expect.poll(() => requests).toEqual([
+    { id: 'spaceship_movement.v_ifcs_vector_decoupling_toggle', phase: 'tap', confirm: false },
+  ]);
+});
+
+test('held settings release on tab, page, mode and section changes', async ({ page }) => {
+  const requests = await setup(page, { hold: true });
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  const configuration = page.getByRole('region', { name: 'Configuration MFD page' });
+  const expected: unknown[] = [];
+  const cases = [
+    { label: 'Coupled mode', id: 'spaceship_movement.v_ifcs_vector_decoupling_toggle', leave: () => configuration.getByRole('tab', { name: 'Weapons', exact: true }).click() },
+    { label: 'Gimbals', id: 'spaceship_weapons.v_weapon_gimbals_state_toggle', leave: () => page.getByRole('button', { name: 'Next MFD page' }).click() },
+    { label: 'Coupled mode', id: 'spaceship_movement.v_ifcs_vector_decoupling_toggle', leave: () => page.getByRole('tab', { name: 'Combat', exact: true }).click() },
+    { label: 'Coupled mode', id: 'spaceship_movement.v_ifcs_vector_decoupling_toggle', leave: () => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Archive', exact: true }).click() },
+  ];
+  for (const [index, entry] of cases.entries()) {
+    if (index === 2) await page.getByRole('button', { name: 'Next MFD page' }).click();
+    await configuration.getByRole('button', { name: `${entry.label}, While held`, exact: true }).dispatchEvent('pointerdown');
+    expected.push({ id: entry.id, phase: 'down', confirm: false });
+    await expect.poll(() => requests).toEqual(expected);
+    await entry.leave();
+    expected.push({ id: entry.id, phase: 'up', confirm: false });
+    await expect.poll(() => requests).toEqual(expected);
+  }
+});
+
+test('Configuration keeps themed touch targets, summary and ten sections within the 2560×720 viewport', async ({ page }) => {
+  await setup(page, { bindings: true });
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  const configuration = page.getByRole('region', { name: 'Configuration MFD page' });
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+  for (const tab of ['Flight', 'Weapons', 'HUD']) {
+    await configuration.getByRole('tab', { name: tab, exact: true }).click();
+    const targets = [
+      ...await configuration.getByRole('button').all(), ...await configuration.getByRole('tab').all(),
+      ...await page.getByRole('navigation', { name: 'MFD pages' }).getByRole('button').all(),
+      ...await page.getByRole('navigation', { name: 'Sections' }).getByRole('button').all(),
+    ];
+    for (const target of targets) {
+      const box = (await target.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(48);
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(720);
+      expect(box.x + box.width).toBeLessThanOrEqual(2560);
+    }
+    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('42 m/s');
+    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('50%');
+    await expect(configuration.getByText('State unknown', { exact: true }).first()).toHaveCSS('font-size', '18px');
+  }
+});
+
+test('page and tab navigation release held inputs in permanent side controls', async ({ page }) => {
+  const requests = await setup(page, { hold: true });
+  const side = page.getByRole('complementary', { name: 'Game shortcuts' });
+  const id = 'spaceship_movement.v_ifcs_vector_decoupling_toggle';
+  await side.getByRole('button', { name: 'Coupled mode, While held', exact: true }).dispatchEvent('pointerdown');
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  await expect.poll(() => requests).toEqual([
+    { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+  ]);
+  await side.getByRole('button', { name: 'Coupled mode, While held', exact: true }).dispatchEvent('pointerdown');
+  await page.getByRole('region', { name: 'Configuration MFD page' }).getByRole('tab', { name: 'HUD', exact: true }).click();
+  await expect.poll(() => requests).toEqual([
+    { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+    { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+  ]);
+  await expect(side.getByText('State unknown', { exact: true })).toBeVisible();
+});
+
+test('page and tab navigation cancel side emergency confirmations and release startup holds', async ({ page }) => {
+  const requests = await setup(page, { hold: true });
+  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const id = 'spaceship_power.v_power_toggle';
+  for (const change of [
+    () => page.getByRole('button', { name: 'Next MFD page' }).click(),
+    () => page.getByRole('region', { name: 'Configuration MFD page' }).getByRole('tab', { name: 'HUD', exact: true }).click(),
+  ]) {
+    await left.getByRole('button', { name: 'Ejection: lift the cover', exact: true }).click();
+    await left.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true }).dispatchEvent('pointerdown');
+    await left.getByRole('button', { name: 'Main power, While held', exact: true }).dispatchEvent('pointerdown');
+    await change();
+    await expect(left.getByRole('button', { name: 'Ejection: lift the cover', exact: true })).toBeVisible();
+    await page.waitForTimeout(1700);
+    expect(requests).toEqual([
+      { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+    ]);
+    requests.length = 0;
+  }
+});
