@@ -242,7 +242,11 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   la medida de #25 fue 65,1%. La proyección esquemática adapta el eje horizontal
   de posiciones, órbitas y rutas, sin estirar símbolos, etiquetas ni objetivos.
   Los ángulos no son rumbos de navegación. Fuera de Edge se conserva la proyección
-  cuadrada. Detalle/ruta/saltos quedan contiguos; en Edge los saltos son enlaces
+  cuadrada. El selector Detalle / Ruta / Saltos mantiene un único panel lateral
+  contiguo al mapa, con desplazamiento local y las tres opciones siempre accesibles.
+  Seleccionar un lugar o volver a la ubicación actual muestra Detalle. Es la
+  excepción aprobada en #16 a la simultaneidad y a no añadir pulsaciones para
+  compactar; se conserva toda la información. En Edge los saltos son enlaces
   de sistema con visitas/ausencia de datos. La ayuda distingue lugar registrado
   de posición exacta. En estrés, ayuda y detalle desplazan localmente y los
   controles de zoom pasan a una fila; se mantienen pan y pellizco.

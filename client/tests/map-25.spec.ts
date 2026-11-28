@@ -68,7 +68,9 @@ test('drawn cartography occupies a useful dominant rectangle', async ({ page }, 
     const size = await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize) * (el as unknown as SVGGraphicsElement).getScreenCTM()!.a);
     expect(size).toBeGreaterThanOrEqual(17.99);
   }
+  await page.getByRole('button', { name: 'Route', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Route', exact: true })).toBeInViewport();
+  await page.getByRole('button', { name: 'Jumps', exact: true }).click();
   const jumps = page.getByRole('region', { name: 'Jumps between systems', exact: true });
   await expect(jumps.getByRole('button', { name: 'Pyro', exact: true })).toBeInViewport({ ratio: 1 });
   await jumps.getByRole('button', { name: 'Pyro', exact: true }).click();
@@ -87,16 +89,27 @@ test('selection, breadcrumbs, current place, system changes and local scrolling 
   await expect(detail).toHaveCSS('outline-style', 'solid');
   await expect(detail.getByText(places[34].name, { exact: false })).toBeInViewport();
   expect(await map.boundingBox()).toEqual(bounds);
+  await page.getByRole('button', { name: 'Route', exact: true }).press('Enter');
   const route = page.getByRole('region', { name: 'Route', exact: true });
+  await expect(detail).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Route', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Route', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await route.focus();
   await page.keyboard.press('End');
+  await expect(route).toHaveCSS('outline-style', 'solid');
   await expect(route.getByText(places[34].name, { exact: true })).toBeInViewport();
   expect(await map.boundingBox()).toEqual(bounds);
   await map.getByRole('button', { name: /ArcCorp/ }).click();
+  await expect(page.getByRole('button', { name: 'Details', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(route).toHaveCount(0);
+  await expect(detail).toBeVisible();
   const close = page.getByRole('img', { name: 'Map of ArcCorp', exact: true });
   await expect(close).toBeVisible();
   const moon = close.getByRole('button', { name: moonName });
+  await page.getByRole('button', { name: 'Jumps', exact: true }).tap();
   await moon.press('Enter');
+  await expect(page.getByRole('button', { name: 'Details', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'Jumps between systems', exact: true })).toHaveCount(0);
   await expect(page.getByRole('region', { name: moonName, exact: true })).toBeVisible();
   const label = moon.locator('text');
   const labelBox = (await label.boundingBox())!, mapBox = (await close.boundingBox())!;
@@ -106,7 +119,9 @@ test('selection, breadcrumbs, current place, system changes and local scrolling 
   await expect(map).toBeVisible();
   await page.getByRole('button', { name: /^Pyro 0$/ }).click();
   await expect(page.getByRole('img', { name: 'Pyro system map', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Route', exact: true }).tap();
   await page.getByRole('button', { name: /You're at/ }).click();
+  await expect(page.getByRole('button', { name: 'Details', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(map).toBeVisible();
   await expect(page.getByRole('region', { name: 'ArcCorp', exact: true })).toBeVisible();
   await expect(page.getByText(/Recorded places, not your exact position/)).toBeVisible();
@@ -160,16 +175,29 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
       if (viewport.width >= 1600) {
         await expect(map).toBeInViewport({ ratio: 1 });
-        for (const name of lang === 'EN' ? ['Places', 'Route', 'Jumps between systems'] : ['Lugares', 'Ruta', 'Saltos entre sistemas']) {
+        const panels = lang === 'EN'
+          ? [['Details', 'Places'], ['Route', 'Route'], ['Jumps', 'Jumps between systems']]
+          : [['Detalle', 'Lugares'], ['Ruta', 'Ruta'], ['Saltos', 'Saltos entre sistemas']];
+        for (const [selector, name] of panels) {
+          const button = page.getByRole('group', { name: /Map information|Información del mapa/ }).getByRole('button', { name: selector, exact: true });
+          await expect(button).toBeInViewport({ ratio: 1 });
+          const b = (await button.boundingBox())!;
+          expect(b.width).toBeGreaterThanOrEqual(48);
+          expect(b.height).toBeGreaterThanOrEqual(48);
+          await button.tap();
+          await expect(button).toHaveAttribute('aria-pressed', 'true');
           const panel = page.getByRole('region', { name, exact: true });
-          if (viewport.height <= 600) await panel.scrollIntoViewIfNeeded();
           await expect(panel).toBeInViewport({ ratio: 1 });
           expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+          for (const [, other] of panels.filter(([, other]) => other !== name)) {
+            await expect(page.getByRole('region', { name: other, exact: true })).toHaveCount(0);
+          }
+          await expect(map).toBeInViewport({ ratio: 1 });
+          const small = await main.evaluate(el => Array.from(el.querySelectorAll('*'))
+            .filter(n => n.children.length === 0 && n.textContent?.trim() && n.getBoundingClientRect().width && !(n instanceof SVGElement))
+            .filter(n => parseFloat(getComputedStyle(n).fontSize) < 18).map(n => n.textContent));
+          expect(small).toEqual([]);
         }
-        const small = await main.evaluate(el => Array.from(el.querySelectorAll('*'))
-          .filter(n => n.children.length === 0 && n.textContent?.trim() && n.getBoundingClientRect().width && !(n instanceof SVGElement))
-          .filter(n => parseFloat(getComputedStyle(n).fontSize) < 18).map(n => n.textContent));
-        expect(small).toEqual([]);
         for (const name of lang === 'EN' ? ['Zoom in', 'Zoom out', 'Reset view'] : ['Acercar', 'Alejar', 'Vista completa']) {
           const button = page.getByRole('button', { name, exact: true });
           await expect(button).toBeInViewport({ ratio: 1 });
@@ -210,9 +238,54 @@ test('loading, request failure/retry and missing cartography keep understandable
   } }));
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.getByText(/Couldn't download the game's starmap/)).toBeVisible();
+  await page.getByRole('button', { name: 'Route', exact: true }).click();
   await expect(page.getByText('No travel in your last session.')).toBeVisible();
+  await page.getByRole('button', { name: 'Jumps', exact: true }).click();
   await expect(page.getByText('No jump data yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Places', exact: true }).getByText(places[0].name, { exact: true })).toBeVisible();
+});
+
+test('long jump lists scroll locally and unavailable destinations remain explained', async ({ page }) => {
+  await fixture(page, { ...data, jumps: [
+    ...Array.from({ length: 25 }, (_, i) => ({ a: 'Stanton', b: `Uncharted system ${i + 1}`, visits: i + 1 })),
+    ...data.jumps,
+  ] });
+  const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
+  const bounds = await map.boundingBox();
+  const selector = page.getByRole('group', { name: 'Map information' });
+  await selector.getByRole('button', { name: 'Jumps', exact: true }).tap();
+  const jumps = page.getByRole('region', { name: 'Jumps between systems', exact: true });
+  await expect(jumps.getByRole('button', { name: 'Uncharted system 1 · no data', exact: true })).toBeDisabled();
+  const pyro = jumps.getByRole('button', { name: 'Pyro', exact: true });
+  await expect(pyro).not.toBeInViewport();
+  await jumps.focus();
+  await page.keyboard.press('End');
+  await expect(jumps).toHaveCSS('outline-style', 'solid');
+  await expect(pyro).toBeInViewport({ ratio: 1 });
+  await expect(selector).toBeInViewport({ ratio: 1 });
+  expect(await map.boundingBox()).toEqual(bounds);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await pyro.press('Enter');
+  await expect(page.getByRole('img', { name: 'Pyro system map', exact: true })).toBeVisible();
+  await expect(selector.getByRole('button', { name: 'Jumps', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('waiting for cartography keeps places and selector states available', async ({ page }) => {
+  await isolate(page);
+  await liveFixture(page);
+  await page.route('**/api/map', route => route.fulfill({ json: {
+    ...data, systems: [{ name: 'Stanton', bodies: [], belts: [] }],
+    starmap: { ...data.starmap, build: null }, places: [], current: null, route: [], jumps: [],
+  } }));
+  await page.goto('/#mapa');
+  await expect(page.getByText("Downloading the game's starmap…")).toBeVisible();
+  await expect(page.getByText("You haven't been anywhere in this system yet.")).toBeVisible();
+  await page.getByRole('button', { name: 'Route', exact: true }).tap();
+  await expect(page.getByText('No travel in your last session.')).toBeVisible();
+  await page.getByRole('button', { name: 'Jumps', exact: true }).tap();
+  await expect(page.getByText('No jump data yet.')).toBeVisible();
+  await expect(page.getByText("Downloading the game's starmap…")).toBeVisible();
 });
 
 test('the drawn route still joins the visited planets when the viewport is panned', async ({ page }) => {
