@@ -5,7 +5,8 @@ import '@fontsource/saira-semi-condensed/400.css';
 import '@fontsource/saira-semi-condensed/500.css';
 import './styles.css';
 import './desktop.css';
-import { Activity, CheckCircle2, Download, ExternalLink, FolderOpen, FolderSearch, KeyRound, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
+import { Activity, CheckCircle2, Coffee, Download, ExternalLink, FolderOpen, FolderSearch, KeyRound, MessagesSquare, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
+import madeByCommunity from './assets/made-by-the-community.png';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { THEMES, type ManufacturerTheme, type ThemePreference } from './theme.ts';
@@ -73,6 +74,8 @@ declare global {
 }
 
 const bridge = window.commandglass;
+const DONATE_URL = 'https://paypal.me/robertogeek';
+const DISCORD_URL = 'https://robertogeek.com/CommandGlass/discord';
 /** Donde UEX enseña el token de cada usuario («Bearer Token»): no hay que crear ninguna aplicación. */
 const UEX_TOKEN_URL = 'https://uexcorp.space/api/apps';
 
@@ -280,6 +283,7 @@ function Desktop() {
           <UpdateNotice />
           <LangSwitch />
           <ThemeSwitch preference={preference} theme={theme} onThemeChange={chooseTheme} />
+          <MadeByCommunity />
         </div>
       </header>
 
@@ -355,6 +359,7 @@ function Desktop() {
 
         {info?.gameDirFound && <TelemetryLaunch />}
 
+        <div className="desk-side">
         {bridge && (
           <section className="panel desk-settings" aria-label={t('Ajustes', 'Settings')}>
             <div className="label"><Power size={16} aria-hidden /> {t('Ajustes', 'Settings')}</div>
@@ -384,6 +389,24 @@ function Desktop() {
             </div>
           </section>
         )}
+          <section className="panel desk-community" aria-label={t('Comunidad', 'Community')}>
+            <div className="label"><MessagesSquare size={16} aria-hidden /> {t('Comunidad', 'Community')}</div>
+            <div className="sub">
+              {t(
+                'Ideas, fallos y dudas, en el Discord de la comunidad: con este enlace ves el chat y el foro de CommandGlass. Y si te ayuda en tus partidas, puedes invitar a robertogeek a un café.',
+                'Ideas, bugs and questions go on the community Discord: this link gives you the CommandGlass chat and forum. And if it helps your sessions, you can buy robertogeek a coffee.',
+              )}
+            </div>
+            <div className="desk-community-actions">
+              <a className="chip" href={DISCORD_URL} target="_blank" rel="noreferrer">
+                <MessagesSquare size={15} aria-hidden /> {t('Abrir el Discord', 'Open Discord')} <ExternalLink size={13} aria-hidden />
+              </a>
+              <a className="chip" href={DONATE_URL} target="_blank" rel="noreferrer">
+                <Coffee size={15} aria-hidden /> {t('Donaciones con PayPal', 'Donate with PayPal')} <ExternalLink size={13} aria-hidden />
+              </a>
+            </div>
+          </section>
+        </div>
       </main>
 
       <DesktopFooter>
@@ -539,6 +562,10 @@ function GameDirHint() {
   );
 }
 
+function MadeByCommunity() {
+  return <img className="desk-mbtc" src={madeByCommunity} alt="Made by the Community" width={56} height={56} />;
+}
+
 /**
  * Pie con los avisos que pide CIG en su Fankit and Fandom FAQ
  * (support.robertsspaceindustries.com/hc/en-us/articles/360006895793). Los textos van tal cual los da CIG.
@@ -595,6 +622,7 @@ function Setup({ info, chooseDir, choosing, dirMsg, theme, preference, onThemeCh
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
           <LangSwitch />
           <ThemeSwitch preference={preference} theme={theme} onThemeChange={onThemeChange} />
+          <MadeByCommunity />
         </div>
       </header>
 
