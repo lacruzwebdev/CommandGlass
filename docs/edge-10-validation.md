@@ -67,8 +67,13 @@ Nueva observación humana: distancia aproximada de un brazo, **60–70 cm**;
 **las listas de Ahora funcionan bien**; ligero desplazamiento de la barra derecha
 al entrar en Mandos. No constituye aprobación de idioma/tema ni de todos los accesos.
 
-Pendientes de confirmación final mediante la sesión coordinadora: revisión física
-de la corrección de ese desplazamiento, los diez accesos de navegación y preferencias.
+Revisión humana posterior: **la barra derecha ya permanece estable; funcionan bien
+los diez accesos y la persistencia de idioma/tema**. El usuario detecta aún un salto
+del reloj al entrar en Mandos y diferencias visuales entre «HORA LOCAL» y «JUEGO
+LISTO», y pide unificar esos estilos.
+
+Pendiente de confirmación final mediante la sesión coordinadora: revisión física
+de la corrección del reloj y sus etiquetas descrita abajo.
 No se infieren postura ni comprobaciones adicionales de cancelación
 por cambio de contexto a partir de la aprobación de mantener/soltar.
 El feedback de Salud **no certifica el conjunto de #10**; la incidencia sigue abierta.
@@ -108,6 +113,41 @@ Los JSON de geometría quedan adjuntos al resultado Playwright.
 La preview sigue en el mismo worktree y sirve el CSS actualizado mediante HMR;
 no se cambió la pantalla del usuario, no se reinició Electron y no se enviaron
 acciones al juego. #10 permanece abierto.
+
+### Reloj y etiquetas de cabecera unificados — 2026-11-28
+
+Base integrada: `d52afc9cdcac91345f65d8145555dfff42bb0e93`. Reproducción con UI
+completa, fixtures españolas, hora fija 11:11 y capturas inspeccionadas:
+
+```powershell
+$env:CG_UI_PORT='4198'
+npm.cmd --prefix client run test:ui -- header-clock.spec.ts --reporter=line
+```
+
+Rojo: `1 failed`, `expect(after).toEqual(baseline)`. Ahora muestra caja de reloj
+`145,265625×44`, x=2196,734375, y=17; Mandos `111,109375×45,6875`,
+x=2230,890625, y=17,15625. «Hora local» usa peso 500, espaciado 3,24 px,
+interlineado 18 px; «Juego listo», 600, 0,54 px y 20,7 px.
+La cifra cambia además de 22 a 21 px, y el punto de disponibilidad participa en
+su ancho. Son reglas independientes con ancho intrínseco y alineación centrada en
+cabeceras de distinta altura.
+
+Se comparten reglas CSS Edge para ambos relojes, sin nuevo componente:
+caja fija **200×48 px**, alineación superior/derecha, cifra de 22 px y caja de
+80 px con números tabulares, etiquetas de 18 px, peso 500, mayúsculas,
+espaciado 0,03 em e interlineado 20 px. El punto de disponibilidad se posiciona
+sin desplazar la cifra; conserva sus colores semánticos, al igual que el aviso
+ámbar «Juego sin foco». Las etiquetas y estados mantienen su información.
+
+Verde: geometría y estilos coinciden al entrar/salir de Mandos; se comprueban
+40 frames por transición y ticks de minuto en ambas vistas. También se comprueban
+«Juego sin foco» (incluido color ámbar) y «Envío no disponible», sin recorte.
+**46/46 UI aprobadas**, tipos raíz/cliente y build correctos. Incluyen regresión
+de barra estable; Mapa #16 no se modifica.
+
+La muestra recibe el CSS mediante HMR en los procesos existentes, sin cambiar
+la vista del usuario ni enviar acciones. Esta corrección aún requiere revisión
+física; la aprobación previa de navegación/preferencias no la sustituye.
 
 ## Sesión preparada de nuevo — 2026-11-28
 
