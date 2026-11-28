@@ -48,8 +48,25 @@ etiquetas y cifras legibles a su distancia habitual, listas desplazables sin
 perder contexto, sin recortes ni dificultad táctil. No se proporcionó una distancia
 medida; esta respuesta no aprueba foco, Mandos ni mantener/liberar acciones.
 
-Pendientes: tacto y listas de Ahora, lectura/tacto de Mandos y demás superficies,
-distancia medida/postura no proporcionadas, foco, overlays, emergencias y mantener/liberar/cancelar.
+Revisión física de **Mandos**, recibida mediante la sesión coordinadora: el usuario
+respondió exactamente **«Que los he probado y esta´ok»** a la aclaración que enumeraba
+los cinco modos, buscador/foco, mantener/soltar y emergencias. Confirma haber probado
+esas comprobaciones y que están bien **en la muestra aislada**. No acredita inyección
+real de acciones ni retorno nativo al juego ausente, que sigue sin verificarse.
+
+Corroboración de solo lectura, separada del testimonio: el registro simulado consultado
+contiene **19 acciones `tap`**, todas con `confirm: false`, entre 07:09:23.447 y
+07:09:40.338 UTC del 2026-11-28; no contiene pares `down/up` ni confirmaciones de
+emergencia en esta consulta. Por tanto, esos aspectos constan por confirmación humana,
+no por corroboración del registro disponible. `events.jsonl` registra el puente real
+de teclado activado a 06:54:15.005 UTC (`focusable=true`, `focused=true`) y desactivado
+a 06:54:48.084 UTC (`focusable=false`, `focused=false`). No se generaron acciones ni
+se cambió la muestra para obtener estos datos.
+
+Pendientes de confirmación final mediante la sesión coordinadora: tacto/listas
+independientes de Ahora, los diez accesos de navegación, preferencias y distancia
+aproximada. No se infieren postura ni comprobaciones adicionales de cancelación
+por cambio de contexto a partir de la aprobación de mantener/soltar.
 El feedback de Salud **no certifica el conjunto de #10**; la incidencia sigue abierta.
 Las listas de comprobación históricas sobre Salud quedan sustituidas por esta decisión.
 
