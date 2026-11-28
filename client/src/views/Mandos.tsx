@@ -11,6 +11,7 @@ import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import { AlertSoundButton } from '../components/AlertCenter.tsx';
 import { Mfd } from '../components/Mfd.tsx';
 import { MfdPages } from '../components/MfdPages.tsx';
+import { MfdLeft } from '../components/MfdLeft.tsx';
 import { MfdRight } from '../components/MfdRight.tsx';
 
 /**
@@ -328,7 +329,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
         </div>}
 
         <div className="mx-body">
-          {integrated ? <Mfd key={modeId} action={Pad} right={<MfdRight key={mfdContext} action={Pad} />}>
+          {integrated ? <Mfd key={modeId} action={Pad} left={<MfdLeft key={mfdContext} action={Pad} />} right={<MfdRight key={mfdContext} action={Pad} />}>
             <MfdPages action={Pad} onContextChange={() => setMfdContext((value) => value + 1)} />
           </Mfd> : <>
           <div className="mx-side left">{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>

@@ -36,7 +36,8 @@ async function setup(page: Page, options: { hold?: boolean; bindings?: boolean }
     contentType: 'text/event-stream', body: 'retry: 100\nevent: settings\ndata: {"lang":"en","theme":"Anvil"}\n\n',
   }));
   await page.route('**/api/controls', (route) => route.fulfill({ json: {
-    available: true, catalog: { maps: [{ actions: Object.values(groups).flat()
+    available: true, catalog: { maps: [{ actions: [...Object.values(groups).flat(),
+      ['Main power', 'spaceship_power.v_power_toggle'], ['Ejection', 'seat_general.v_eject']]
       .filter(([label]) => !options.bindings || label !== 'Gravity compensation')
       .map(([label, id]) => ({
         id, label, keys: options.bindings && label === 'G-safe' ? null : ['f1'],
@@ -88,6 +89,7 @@ test('Configuration groups send catalog actions without inventing state from IFC
   await page.getByRole('button', { name: 'Next MFD page' }).click();
   const configuration = page.getByRole('region', { name: 'Configuration MFD page' });
   const expected: unknown[] = [];
+  await expect(page.getByRole('complementary', { name: 'Game shortcuts' }).getByText('State unknown', { exact: true })).toBeVisible();
   for (const [tab, actions] of Object.entries(groups)) {
     await configuration.getByRole('tab', { name: tab, exact: true }).click();
     await expect(configuration.getByText('State unknown', { exact: true })).toHaveCount(actions.length);
@@ -182,4 +184,25 @@ test('page and tab navigation release held inputs in permanent side controls', a
     { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
   ]);
   await expect(side.getByText('State unknown', { exact: true })).toBeVisible();
+});
+
+test('page and tab navigation cancel side emergency confirmations and release startup holds', async ({ page }) => {
+  const requests = await setup(page, { hold: true });
+  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const id = 'spaceship_power.v_power_toggle';
+  for (const change of [
+    () => page.getByRole('button', { name: 'Next MFD page' }).click(),
+    () => page.getByRole('region', { name: 'Configuration MFD page' }).getByRole('tab', { name: 'HUD', exact: true }).click(),
+  ]) {
+    await left.getByRole('button', { name: 'Ejection: lift the cover', exact: true }).click();
+    await left.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true }).dispatchEvent('pointerdown');
+    await left.getByRole('button', { name: 'Main power, While held', exact: true }).dispatchEvent('pointerdown');
+    await change();
+    await expect(left.getByRole('button', { name: 'Ejection: lift the cover', exact: true })).toBeVisible();
+    await page.waitForTimeout(1700);
+    expect(requests).toEqual([
+      { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+    ]);
+    requests.length = 0;
+  }
 });
