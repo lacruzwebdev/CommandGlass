@@ -54,6 +54,9 @@ Antes del informe se incorporó mediante fast-forward el último tip de
 `integration/edge-spec-5`, `742249420a87c7f9eca0f1f6a02193f5ba0d4f7f`.
 Solo actualizó `docs/edge-10-validation.md` con la evidencia final humana;
 no cambió código ni pruebas, por lo que no requirió repetir las comprobaciones.
+La comprobación final incorporó además el tip
+`69ab101591a5d602a316b29dbdf7ede4ac9add98` mediante merge `c31256d`;
+solo añadió `docs/edge-11-completion.md`. `git diff --check` correcto.
 
 ## Alcance de la evidencia
 
