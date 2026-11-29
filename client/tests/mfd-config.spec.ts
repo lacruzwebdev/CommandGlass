@@ -265,7 +265,7 @@ test('Configuration keeps themed touch targets, summary and ten sections within 
       expect(box.y + box.height).toBeLessThanOrEqual(720);
       expect(box.x + box.width).toBeLessThanOrEqual(2560);
     }
-    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('42 m/s');
+    await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
     await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('50%');
     await expect(configuration.getByText('State unknown', { exact: true }).first()).toHaveCSS('font-size', '18px');
   }

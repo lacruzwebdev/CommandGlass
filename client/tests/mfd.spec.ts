@@ -111,7 +111,7 @@ test('block age, interrupted reads and recovery keep observations honest', async
   await expect(summary).toContainText('Outdated');
   await expect(left.getByText('Outdated', { exact: true })).toHaveCount(2);
   await expect(engines).toContainText('Outdated');
-  await expect(summary).toContainText('123 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
   state.telemetry = { link: 'off', blocks: { vehicle: 0 }, vehicle: null };
   const reads = state.reads;
   await expect.poll(() => state.reads).toBeGreaterThan(reads + 1);
@@ -120,7 +120,7 @@ test('block age, interrupted reads and recovery keep observations honest', async
   await page.getByRole('button', { name: 'Increase Weapons', exact: true }).click();
   await expect.poll(() => state.requests.length).toBe(1);
   state.telemetry = { link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 42 } };
-  await expect(summary).toContainText('42 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
   await expect(summary).toContainText('Live');
   state.telemetry.vehicle!.power = Array(9).fill(true);
   await expect(left.getByText('Powered', { exact: true })).toHaveCount(2);
@@ -129,7 +129,7 @@ test('block age, interrupted reads and recovery keep observations honest', async
   await expect(engines.getByText('Outdated', { exact: true })).toHaveCount(0);
   state.failed = true;
   await expect(summary).toContainText('Outdated');
-  await expect(summary).toContainText('42 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
   state.failed = false;
   state.telemetry.vehicle = null;
   await expect(summary).toContainText('No ship data');
@@ -143,34 +143,34 @@ test('block age, interrupted reads and recovery keep observations honest', async
 test('expired vehicle blocks retain stale values while the global link is still live', async ({ page }) => {
   const state = await setup(page);
   const summary = page.getByRole('region', { name: 'Ship summary' });
-  await expect(summary).toContainText('123 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
   state.telemetry = { link: 'live', blocks: { vehicle: 1700 }, vehicle: null };
   await expect(summary).toContainText('Outdated');
-  await expect(summary).toContainText('123 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
   await expect(page.getByRole('region', { name: 'Engines', exact: true })).toContainText('Unpowered');
   await page.reload();
   await expect(summary).toContainText('No data');
   state.telemetry = { link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 42 } };
-  await expect(summary).toContainText('42 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
   await expect(summary).toContainText('Live');
 });
 
 test('hung telemetry ages, retries, recovers and aborts on navigation', async ({ page }) => {
   await setup(page);
   const summary = page.getByRole('region', { name: 'Ship summary' });
-  await expect(summary).toContainText('123 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
   let reads = 0;
   await page.route('**/api/telemetry', () => { reads++; });
   await expect.poll(() => reads).toBe(1);
   // Freshness expires before the 2 s request timeout; it cannot depend on a response.
   await expect(summary).toContainText('Outdated', { timeout: 1800 });
   expect(reads).toBe(1);
-  await expect(summary).toContainText('123 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
   await expect.poll(() => reads).toBeGreaterThan(1);
   await page.route('**/api/telemetry', route => route.fulfill({ json: {
     link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 42 },
   } }));
-  await expect(summary).toContainText('42 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
   await expect(summary).toContainText('Live');
   let started = false;
   let aborted = false;
@@ -276,7 +276,7 @@ for (const size of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, 
           await button.click({ trial: true, timeout: 5000 });
         }
         const summary = page.getByRole('region', { name: 'Ship summary' });
-        await expect(summary).toContainText('123 m/s');
+        await expect(mode === 'Ship' ? page.getByRole('region', { name: 'Flight instruments' }) : summary).toContainText('123 m/s');
         const panels = [
           page.getByRole('complementary', { name: 'Ship systems' }),
           page.getByRole('complementary', { name: 'Game shortcuts' }),

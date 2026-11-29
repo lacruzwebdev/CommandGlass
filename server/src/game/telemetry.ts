@@ -194,8 +194,9 @@ export interface TelemetryVehicle {
   /** 1 recogido, 2 bajando, 3 fuera, 4 subiendo. */
   gear: number;
   vtol: number;
-  speed: number;
-  hydrogen: number;
+  /** null when the instruments block is absent or the reading is invalid; omitted scalars in a present block are zero. */
+  speed: number | null;
+  hydrogen: number | null;
   quantum: number | null;
   gForce: number;
   gForceMax: number;
@@ -204,9 +205,10 @@ export interface TelemetryVehicle {
   radarAltitude: number | null;
   verticalSpeed: number;
   atmosphericDensity: number | null;
-  heading: number;
-  /** powerplants, engines, weapons, coolers, life_support, gravity_generators, sensors, shield_generators, shield_emitters. */
-  power: boolean[];
+  heading: number | null;
+  /** powerplants, engines, weapons, coolers, life_support, gravity_generators, sensors, shield_generators, shield_emitters.
+   * null = no observation; false = observed off (including omitted scalars in a present power block). */
+  power: (boolean | null)[];
   /** Ajustes de vuelo (IFCS) por posición: aún sin saber cuál es cuál. */
   ifcs: boolean[];
 }
@@ -227,6 +229,9 @@ export interface TelemetryFrame {
 
 const finite = (x: number): number => (Number.isFinite(x) ? x : 0);
 const maybe = (x: number): number | null => (!Number.isFinite(x) || Math.abs(x) >= NO_DATA ? null : x);
+// A missing message has no observation; omitted scalars in a present message use protobuf defaults.
+const instrument = (m: Pb | null | undefined, field: number): number | null =>
+  !m ? null : maybe(m.has(field) ? (m.optionalNum(field) ?? NaN) : 0);
 const vital = (m: Pb | null): Vital => ({ current: finite(m?.num(1) ?? 0), max: finite(m?.num(2) ?? 0) });
 
 export function readFrame(buf: Buffer): TelemetryFrame | null {
@@ -289,19 +294,22 @@ export function readFrame(buf: Buffer): TelemetryFrame | null {
       landed: fs?.bool(1) ?? false,
       gear: fs?.num(2) ?? 0,
       vtol: fs?.num(3) ?? 0,
-      speed: finite(ins?.num(1) ?? 0),
-      hydrogen: finite(ins?.num(2) ?? 0),
+      speed: instrument(ins, 1),
+      hydrogen: instrument(ins, 2),
       quantum: ins?.has(3) ? maybe(ins.num(3)) : null,
       gForce: finite(g?.num(1) ?? 0),
       gForceMax: finite(g?.num(2) ?? 0),
       boost: { engaged: boost?.bool(1) ?? false, output: finite(boost?.num(2) ?? 0), reserves: finite(boost?.num(3) ?? 0) },
-      altitude: maybe(ins?.num(6) ?? 0),
-      radarAltitude: maybe(ins?.num(7) ?? 0),
+      altitude: instrument(ins, 6),
+      radarAltitude: instrument(ins, 7),
       verticalSpeed: finite(ins?.num(8) ?? 0),
       // En el espacio el campo desaparece (vale 0): «fuera de la atmósfera».
       atmosphericDensity: density > 0 ? density : null,
-      heading: finite(ins?.num(10) ?? 0),
-      power: Array.from({ length: 9 }, (_, i) => power?.bool(i + 1) ?? false),
+      heading: instrument(ins, 10),
+      power: Array.from({ length: 9 }, (_, i) => {
+        const value = instrument(power, i + 1);
+        return value == null ? null : value !== 0;
+      }),
       ifcs,
     };
   }
