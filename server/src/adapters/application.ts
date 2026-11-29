@@ -4,12 +4,15 @@ import { validTradeRequest, type ApplicationResult } from '../../../shared/appli
 import { tx } from '../i18n.ts';
 import type { Archive } from '../../../modules/archive/index.ts';
 import { validArchiveSession, validArchiveYear } from '../../../shared/archive-ipc.ts';
+import type { Contacts } from '../../../modules/contacts/index.ts';
+import { contactOperation } from './contacts/application.ts';
 
 export interface ApplicationDependencies {
   balance: GameBalance;
   trade: Trade;
   telemetry: { touch(): void };
   archive?: Archive;
+  contacts?: Contacts;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
 export function applicationOperations({ balance, trade, telemetry, archive }: ApplicationDependencies) {
@@ -55,6 +58,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       else if (m.operation === 'archiveHistory' && m.request === undefined) result = operations.archiveHistory();
       else if (m.operation === 'archiveSummary' && validArchiveSession(m.request)) result = operations.archiveSummary(m.request);
       else if (m.operation === 'archiveYear' && validArchiveYear(m.request)) result = await operations.archiveYear(m.request);
+      else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {
       result = { status: 500, body: { error: tx('Error interno', 'Internal error') } };

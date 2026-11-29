@@ -18,6 +18,8 @@ import { Trade, type UexTerminal, type UexPrice } from '../../modules/trade/inde
 import { sqliteBalance } from '../../server/src/adapters/balance/sqlite.ts';
 import { serveApplication, type ApplicationPort } from '../../server/src/adapters/application.ts';
 import { fixtureArchive } from './archive.ts';
+import { Contacts } from '../../modules/contacts/index.ts';
+import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
@@ -65,14 +67,15 @@ const trade = new Trade({
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
 const archive = fixtureArchive(store);
+const contacts = new Contacts(sqliteContacts(store), () => null);
 const { server } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: 0 }, store, tailer,
-  telemetry, balance, trade, archive, uex: market,
+  telemetry, balance, trade, contacts, archive, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
   wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
   community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
 });
-serveApplication(parent, { telemetry, balance, trade, archive });
+serveApplication(parent, { telemetry, balance, trade, contacts, archive });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -81,6 +84,13 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'contacts-seed') {
+    const session = store.openSession('contacts', null, 1);
+    store.insertEvents(session.id, [{
+      ts: '2026-11-20T10:00:00Z', type: 'social.party_member_joined', category: 'social',
+      importance: 1, summary: 'Pilot joined', data: { name: 'Pilot' }, mentions: [{ name: 'Pilot', role: 'party' }],
+    }]);
+  }
   if (command === 'balance') {
     balance.login({ accountId: 'pilot' });
     telemetry.touch();

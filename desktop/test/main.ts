@@ -16,10 +16,11 @@ function boot() {
     'cg:get-open-at-login': false, 'cg:get-channels': { current: 'LIVE', available: ['LIVE'] },
     'cg:can-launch-telemetry': false,
   })) ipcMain.handle(channel, () => value);
-  const worker = utilityProcess.fork(join(import.meta.dirname, 'worker.mjs'), [], {
+  const spawnWorker = () => utilityProcess.fork(join(import.meta.dirname, 'worker.mjs'), [], {
     env: { ...process.env, CG_DATA_DIR: directory, CG_SHARED_DIR: directory, CG_LOCALE: 'en' },
     stdio: 'pipe',
   });
+  let worker = spawnWorker();
   worker.stdout?.on('data', data => process.stdout.write(data));
   worker.stderr?.on('data', data => process.stderr.write(data));
   const requests = new WorkerRequests();
@@ -38,6 +39,21 @@ function boot() {
       worker.postMessage({ type: 'fixture', id, args });
     }),
     fixtureKill: () => worker.kill(),
+    fixtureRestart: async () => {
+      requests.detach();
+      await new Promise<void>(resolve => { worker.once('exit', () => resolve()); worker.kill(); });
+      worker = spawnWorker();
+      requests.attach(worker);
+      await new Promise<void>(resolve => worker.on('message', async message => {
+        if (message.type !== 'ready') return;
+        origin = `http://127.0.0.1:${message.port}`;
+        for (const window of BrowserWindow.getAllWindows()) {
+          const url = new URL(window.webContents.getURL());
+          await window.loadURL(origin + url.pathname + url.hash);
+        }
+        resolve();
+      }));
+    },
   });
   worker.on('message', async message => {
     if (message.type === 'fixture:done') {

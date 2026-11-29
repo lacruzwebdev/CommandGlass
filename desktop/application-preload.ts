@@ -7,5 +7,8 @@ const application: ApplicationBridge = {
   archiveHistory: () => ipcRenderer.invoke('cg:archive-history'),
   archiveSummary: id => ipcRenderer.invoke('cg:archive-summary', id),
   archiveYear: year => ipcRenderer.invoke('cg:archive-year', year),
+  contacts: () => ipcRenderer.invoke('cg:contacts'),
+  contact: name => ipcRenderer.invoke('cg:contact', name),
+  contactNote: request => ipcRenderer.invoke('cg:contactNote', request),
 };
 contextBridge.exposeInMainWorld('commandglassApplication', application);
