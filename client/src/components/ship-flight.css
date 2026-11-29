@@ -1,0 +1,9 @@
+.ship-flight { display: flex; flex-direction: column; gap: 10px; }
+.ship-flight-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ship-flight-tabs button { min-height: 48px; padding: 6px; border: 1px solid var(--seam); background: var(--panel); color: var(--text); font-size: 22px; }
+.ship-flight-tabs button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.ship-flight-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ship-flight-actions > div { min-width: 0; }
+.ship-console .ship-flight .mpad { min-height: 64px; padding: 4px; gap: 4px; }
+.ship-flight .mpad-label { font-size: 20px; line-height: 1.1; }
+.ship-flight .mpad-badge, .ship-flight .mfd-right-state { font-size: 18px; line-height: 1.1; }
