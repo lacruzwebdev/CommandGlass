@@ -5,7 +5,9 @@ import { APP_VERSION, CLIENT_DIST, DATA_DIR, SHARED_DIR, type AppConfig } from '
 import type { LiveTailer } from '../ingest/tailer.ts';
 import type { BindingsService, GameLang } from '../game/bindings.ts';
 import { runAsAdminMarked, type KeySender, type SendResult } from '../game/keysender.ts';
-import { getContact, listContacts, setContactNote } from '../store/contacts.ts';
+import { Contacts } from '../../../modules/contacts/index.ts';
+import { sqliteContacts } from '../adapters/contacts/sqlite.ts';
+import { contactOperation } from '../adapters/contacts/application.ts';
 import { briefingFor, factionStats, kindStats, loadMissions } from '../store/missions.ts';
 import type { WikiMissions } from '../game/wiki.ts';
 import type { CommunityContracts } from '../game/starstrings.ts';
@@ -58,6 +60,7 @@ export interface ServerDeps {
   telemetry: GameTelemetry;
   balance: GameBalance;
   trade: Trade;
+  contacts?: Contacts;
 }
 
 /** Acciones que no se envían sin una confirmación explícita desde la interfaz. */
@@ -83,7 +86,7 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade }: ServerDeps) {
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry });
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
@@ -498,7 +501,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/contacts') {
-        return json(res, 200, listContacts(store, tailer.status().sessionId));
+        const result = contactOperation(contacts, 'contacts');
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/settings') {
@@ -570,10 +574,11 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
           }
           const body = (await readJson(req)) as { mark?: unknown; note?: unknown } | null;
           if (!body) return json(res, 400, { error: tx('JSON no válido', 'Invalid JSON') });
-          return json(res, 200, setContactNote(store, name, body.mark, body.note));
+          const result = contactOperation(contacts, 'contactNote', { name, mark: body.mark, note: body.note });
+          return json(res, result.status, result.body);
         }
-        const contact = getContact(store, name, tailer.status().sessionId);
-        return contact ? json(res, 200, contact) : json(res, 404, { error: tx('No hay registros de este jugador', 'No records for this player') });
+        const result = contactOperation(contacts, 'contact', name);
+        return json(res, result.status, result.body);
       }
 
       // Telemetría del juego: cada petición la mantiene conectada; ?debug=1 añade el fotograma en crudo.

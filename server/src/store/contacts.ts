@@ -1,4 +1,5 @@
 import type { Store } from './db.ts';
+import { Contacts, type ContactNote } from '../../../modules/contacts/index.ts';
 
 /**
  * Contactos: los jugadores que aparecen en tus eventos (tabla `mentions`), agregados por nombre.
@@ -12,7 +13,6 @@ import type { Store } from './db.ts';
  */
 
 export type Mark = 'ally' | 'neutral' | 'hostile';
-const MARKS: readonly Mark[] = ['ally', 'neutral', 'hostile'];
 
 export interface ContactCounts {
   party: number;
@@ -151,8 +151,14 @@ export function getContact(store: Store, name: string, currentSessionId: number 
 }
 
 export function setContactNote(store: Store, name: string, mark: unknown, note: unknown): { mark: Mark | null; note: string | null } {
-  const cleanMark = typeof mark === 'string' && (MARKS as readonly string[]).includes(mark) ? (mark as Mark) : null;
-  const cleanNote = typeof note === 'string' && note.trim() ? note.trim().slice(0, 2000) : null;
+  return new Contacts({
+    list: session => listContacts(store, session),
+    detail: (name, session) => getContact(store, name, session),
+    saveNote: (name, note) => writeContactNote(store, name, note),
+  }, () => null).saveNote(name, mark, note);
+}
+
+export function writeContactNote(store: Store, name: string, { mark: cleanMark, note: cleanNote }: ContactNote): void {
   if (!cleanMark && !cleanNote) {
     store.db.prepare('DELETE FROM contact_notes WHERE name = ?').run(name);
   } else {
@@ -163,7 +169,6 @@ export function setContactNote(store: Store, name: string, mark: unknown, note: 
       )
       .run(name, cleanMark, cleanNote, new Date().toISOString());
   }
-  return { mark: cleanMark, note: cleanNote };
 }
 
 /** Jugadores que has marcado como hostiles (en minúsculas), para las alertas. */
