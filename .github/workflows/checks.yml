@@ -35,6 +35,8 @@ jobs:
         run: npx playwright install chromium
       - name: Tipos
         run: npm run typecheck
+      - name: Herramientas del agente
+        run: npm run test:tooling
       - name: Servidor
         run: npm test
       - name: Build
@@ -44,6 +46,18 @@ jobs:
         env:
           CI: 'true'
           CG_UI_PORT: '4187'
+      - name: Capturas del MFD integrado
+        run: npm --prefix client run evidence:mfd
+        env:
+          CI: 'true'
+          CG_UI_PORT: '4188'
+      - name: Evidencia integrada
+        uses: actions/upload-artifact@v7
+        with:
+          name: mfd-integrated-evidence
+          path: client/playwright-evidence/captures/
+          retention-days: 14
+          if-no-files-found: error
       - name: Evidencia de interfaz
         if: failure()
         uses: actions/upload-artifact@v7
@@ -52,5 +66,6 @@ jobs:
           path: |
             client/test-results/
             client/playwright-report/
+            client/playwright-evidence/
           retention-days: 14
           if-no-files-found: ignore

@@ -25,12 +25,16 @@ async function setup(page: Page, bindings = false, hold = false) {
   return state;
 }
 
-test('action feedback does not move or resize MFD panels', async ({ page }) => {
+for (const mode of ['Ship', 'Combat']) test(`action feedback does not move or resize ${mode} panels`, async ({ page }) => {
   const state = await setup(page);
+  await page.getByRole('tab', { name: mode, exact: true }).click();
+  await page.evaluate(() => document.fonts.ready);
   const panels = [
     page.getByRole('complementary', { name: 'Ship systems' }),
     page.getByRole('region', { name: 'Energy MFD page' }),
     page.getByRole('button', { name: 'Increase Engines', exact: true }),
+    page.getByRole('complementary', { name: 'Game shortcuts' }),
+    page.getByRole('navigation', { name: 'Sections' }),
   ];
   await expect(panels[2]).toBeVisible();
   const before = await Promise.all(panels.map(panel => panel.boundingBox()));
@@ -40,6 +44,9 @@ test('action feedback does not move or resize MFD panels', async ({ page }) => {
   state.error = 'Input could not be sent';
   await panels[2].click();
   await expect(page.getByRole('status')).toContainText(state.error);
+  expect(await Promise.all(panels.map(panel => panel.boundingBox()))).toEqual(before);
+  await page.getByRole('button', { name: 'Dismiss message', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveCount(0);
   expect(await Promise.all(panels.map(panel => panel.boundingBox()))).toEqual(before);
 });
 

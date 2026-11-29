@@ -1,0 +1,6 @@
+#!/bin/sh
+# Local protection: only the configured project fork is an allowed push target.
+case "$2" in
+  git@github.com:lacruzwebdev/CommandGlass.git|https://github.com/lacruzwebdev/CommandGlass.git|https://github.com/lacruzwebdev/CommandGlass|ssh://git@github.com/lacruzwebdev/CommandGlass.git) exit 0 ;;
+  *) echo "Push bloqueado: destino permitido lacruzwebdev/CommandGlass. Otro destino requiere autorizacion expresa y revision del hook." >&2; exit 1 ;;
+esac

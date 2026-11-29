@@ -22,7 +22,8 @@ test('Ship and Combat show legible actions and separated touch targets', async (
       const a = boxes[i], b = boxes[j];
       expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);
     }
-    const label = page.getByText('Increase Engines', { exact: true });
+    await expect(page.getByRole('button', { name: 'Increase Engines, While held', exact: true })).toBeVisible();
+    const label = page.getByRole('heading', { name: 'Thrusters', exact: true });
     expect(await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
     expect(await label.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await expect(page.getByText('Game ready', { exact: true })).toHaveCSS('font-size', '18px');
@@ -49,12 +50,15 @@ test('tap, hold/release and emergency confirmation preserve the action protocol'
   await page.getByRole('button', { name: 'Ejection: lift the cover' }).tap();
   const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
   const count = sent.length;
+  const energy = page.getByRole('region', { name: 'Energy MFD page' });
+  const beforeWarning = await energy.boundingBox();
   await eject.dispatchEvent('pointerdown');
   await page.clock.runFor(1000);
   await eject.dispatchEvent('pointercancel');
   await page.clock.runFor(600);
   expect(sent).toHaveLength(count);
   await expect(page.getByRole('status')).toHaveText('Released too early: nothing was sent.');
+  expect(await energy.boundingBox()).toEqual(beforeWarning);
   await eject.dispatchEvent('pointerdown');
   await page.clock.runFor(1500);
   await expect.poll(() => sent.at(-1)).toEqual({ id: 'seat_general.v_eject', phase: 'tap', confirm: true });

@@ -3,6 +3,7 @@ client/node_modules/
 client/dist/
 client/test-results/
 client/playwright-report/
+client/playwright-evidence/
 data/
 desktop/dist/
 release/

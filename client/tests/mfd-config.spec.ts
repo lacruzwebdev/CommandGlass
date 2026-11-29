@@ -48,6 +48,8 @@ async function setup(page: Page, options: { hold?: boolean; bindings?: boolean }
 }
 
 test('local circular pages persist across sections, reload and Ship/Combat without sending game inputs', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
   const requests = await setup(page);
   const next = page.getByRole('button', { name: 'Next MFD page' });
   const previous = page.getByRole('button', { name: 'Previous MFD page' });
@@ -65,6 +67,7 @@ test('local circular pages persist across sections, reload and Ship/Combat witho
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Recent sessions', exact: true })).toBeVisible();
   await page.goto('/#mandos');
   await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Ship', exact: true }).click();
@@ -72,6 +75,7 @@ test('local circular pages persist across sections, reload and Ship/Combat witho
   await expect(page.getByRole('region', { name: 'Ship summary' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button')).toHaveCount(10);
   expect(requests).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test('MFD uses catalog-localized names and official English fallback without clipping', async ({ page }) => {

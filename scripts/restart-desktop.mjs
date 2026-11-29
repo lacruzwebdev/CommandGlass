@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, openSync, closeSync, readFileSync, realpathSync 
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { desktopReadiness } from './desktop-readiness.mjs';
 
 // Resolve the requested tree before stopping anything. Build failures leave the app running.
 const args = process.argv.slice(2);
@@ -46,6 +47,14 @@ console.log(`Worktree: ${root}\nVersión: ${branch} @ ${commit}${dirty ? ' + cam
 console.log(`Datos LIVE/compartidos: ${existsSync(data) ? realpathSync(data) : data}`);
 console.log(`Canal configurado: ${existsSync(channelFile) ? readFileSync(channelFile, 'utf8').trim() : 'LIVE'}`);
 console.log(`Datos de otros canales: ${data}-<canal>\nConfiguración de pantallas: ${join(env.APPDATA, 'CommandGlass', 'screens.json')}`);
+const configuredChannel = existsSync(channelFile) ? JSON.parse(readFileSync(channelFile, 'utf8')) : 'LIVE';
+const channel = typeof configuredChannel === 'string' ? configuredChannel : configuredChannel.channel ?? 'LIVE';
+const readiness = desktopReadiness(root, channel);
+for (const item of readiness.data) console.log(`${item.name} resuelto: ${item.target ?? 'NO DISPONIBLE'}`);
+if (!readiness.ready) {
+  console.error(`No listo para arrancar:\n${readiness.issues.join('\n')}`);
+  process.exit(1);
+}
 
 const raw = powershell("Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'electron.exe' -and $_.CommandLine -notmatch '--type=' } | Select-Object ProcessId,ExecutablePath,CommandLine | ConvertTo-Json -Compress");
 const processes = raw ? JSON.parse(raw) : [];
@@ -66,13 +75,26 @@ const targets = (Array.isArray(processes) ? processes : [processes]).filter((pro
 });
 console.log(`Instancias de desarrollo identificadas: ${targets.map((p) => p.ProcessId).join(', ') || 'ninguna'}`);
 if (checkOnly) {
-  console.log('Diagnóstico completado; aplicación sin modificar.');
+  console.log('Listo para compilar y arrancar; aplicación sin modificar.');
   process.exit(0);
 }
 
 // Invoke npm through Node: avoids PowerShell execution policy and npm.cmd quoting.
 const npm = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-run(process.execPath, [npm, 'run', 'desktop:build'], { stdio: 'inherit' });
+// desktop:build recreates dist; logs must live outside its output directory.
+const logDir = join(root, 'desktop', 'logs');
+mkdirSync(logDir, { recursive: true });
+const buildLog = join(logDir, 'restart.build.log');
+const buildOutput = openSync(buildLog, 'w');
+try {
+  run(process.execPath, [npm, 'run', 'desktop:build'], { stdio: ['ignore', buildOutput, buildOutput] });
+  console.log(`Build correcto. Log: ${buildLog}`);
+} catch {
+  console.error(readFileSync(buildLog, 'utf8').split(/\r?\n/).slice(-25).join('\n'));
+  throw new Error(`Build fallido. Log completo: ${buildLog}`);
+} finally {
+  closeSync(buildOutput);
+}
 const electron = join(root, 'node_modules', 'electron', 'dist', 'electron.exe');
 if (!existsSync(electron)) {
   run(process.execPath, [join(root, 'node_modules', 'electron', 'install.js')], { stdio: 'inherit' });
@@ -89,8 +111,6 @@ try {
 } catch (error) {
   if (error.message.includes('sigue ocupado')) throw error;
 }
-const logDir = join(root, 'desktop', 'dist');
-mkdirSync(logDir, { recursive: true });
 const stdout = openSync(join(logDir, 'restart.stdout.log'), 'a');
 const stderr = openSync(join(logDir, 'restart.stderr.log'), 'a');
 const app = spawn(electron, [root], { cwd: root, env, detached: true, stdio: ['ignore', stdout, stderr] });
