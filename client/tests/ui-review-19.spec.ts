@@ -12,13 +12,14 @@ const history: GameEvent[] = [
   })),
 ];
 
-async function logbookFixture(page: Page) {
+async function logbookFixture(page: Page, historyDelay = 0) {
   await isolate(page);
   await liveFixture(page);
   await page.route('**/api/sessions?**', route => route.fulfill({ json: [
     { id: 2, key: 'Archived expedition', started_at: null, ended_at: null },
   ] }));
-  await page.route('**/api/events?**', route => {
+  await page.route('**/api/events?**', async route => {
+    if (historyDelay) await new Promise(resolve => setTimeout(resolve, historyDelay));
     const p = new URL(route.request().url()).searchParams;
     const result = history.filter(e =>
       (!p.has('session') || e.sessionId === (p.get('session') === 'current' ? 1 : Number(p.get('session')))) &&
@@ -63,6 +64,7 @@ test('long history scrolls locally while search, categories, sessions, details a
   const search = page.getByRole('searchbox', { name: 'Search the logbook' });
   const hud = page.getByRole('contentinfo', { name: 'Status' });
   const before = await hud.boundingBox();
+  await expect(list.getByText(/^Record /)).toHaveCount(120);
   await list.focus();
   await expect(list).toBeFocused();
   await expect(list).toHaveCSS('outline-style', 'solid');
@@ -147,7 +149,9 @@ test('failed pagination keeps its retry visible beside the retained history', as
 for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 900 }]) {
   test(`logbook languages, themes and stable controls at ${viewport.width}×${viewport.height}`, async ({ page }, info) => {
     await page.setViewportSize(viewport);
-    await logbookFixture(page);
+    // Language changes remount the view. Exercise history loading rather than
+    // relying on an immediate mock response winning the race with End.
+    await logbookFixture(page, 250);
     await page.goto('/#bitacora');
     for (const theme of ['RSI', 'Anvil']) {
       await setPreferences(page, { theme });
@@ -155,11 +159,13 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         await setPreferences(page, { lang });
         const main = page.getByRole('main');
         const search = main.getByRole('searchbox');
+        const list = main.getByRole('region');
+        await expect(list.getByText(/^Record /)).toHaveCount(120);
         await expect(search).toBeInViewport({ ratio: 1 });
         await expect(main.getByRole('combobox')).toBeInViewport({ ratio: 1 });
         if (viewport.width >= 1600) {
-          const list = main.getByRole('region');
           await list.focus();
+          await expect(list).toBeFocused();
           await page.keyboard.press('End');
           await expect(list.getByText(/^Record 81 —/)).toBeInViewport();
           await expect(search).toBeInViewport({ ratio: 1 });
