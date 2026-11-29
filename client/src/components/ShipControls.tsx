@@ -18,7 +18,7 @@ export function ShipControls({ action, inert }: { action: MfdAction; inert?: boo
       summary={<ShipSummary compact />}
       zones={<div className="ship-console">
         <ShipColumn title={t('Energía', 'Power')} icon={Zap}><ShipPower key={context} action={action} /></ShipColumn>
-        <ShipColumn title={t('Vuelo', 'Flight')} icon={Navigation}><ShipFlightInstruments /><ShipFlight key={context} action={action} /></ShipColumn>
+        <ShipColumn title={t('Vuelo', 'Flight')} icon={Navigation}><ShipFlightInstruments /><ShipFlight context={context} action={action} onContextChange={() => setContext(value => value + 1)} /></ShipColumn>
         <ShipColumn title={t('Sistemas de nave', 'Ship Systems')} icon={PanelsTopLeft}><ShipSystems key={context} action={action} /></ShipColumn>
         <ShipColumn title="MFD" icon={Monitor}><ShipPages action={action} onContextChange={() => setContext(value => value + 1)} /></ShipColumn>
         <ShipColumn title={t('Emergencia', 'Emergency')} icon={TriangleAlert} emergency>
