@@ -32,14 +32,15 @@ async function setup(page: Page, unavailable = false, hold = false) {
     })) }] },
   } }));
   await page.goto('/#mandos');
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
   return state;
 }
 
-test('twelve permanent game shortcuts send catalog actions in Ship and Combat', async ({ page }) => {
+test('Combat retains twelve permanent game shortcuts after the Ship Systems redesign', async ({ page }) => {
   const state = await setup(page);
   const panel = page.getByRole('complementary', { name: 'Game shortcuts' });
   await expect(panel.getByRole('button')).toHaveCount(12);
-  for (const mode of ['Ship', 'Combat']) {
+  for (const mode of ['Combat']) {
     await page.getByRole('tab', { name: mode, exact: true }).click();
     for (const [label, id] of shortcuts) {
       const button = panel.getByRole('button', { name: label, exact: true });
@@ -50,7 +51,7 @@ test('twelve permanent game shortcuts send catalog actions in Ship and Combat', 
       expect(box.y + box.height).toBeLessThanOrEqual(720);
     }
   }
-  expect(state.requests).toHaveLength(24);
+  expect(state.requests).toHaveLength(12);
   await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('ANVL Arrow');
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button')).toHaveCount(10);
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
@@ -127,9 +128,10 @@ test('held Decoys use down/up and release on mode or section navigation', async 
     { id: 'spaceship_defensive.v_weapon_countermeasure_decoy_launch', phase: 'up', confirm: false },
   ]);
   await decoys.dispatchEvent('pointerdown');
-  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+  await page.getByRole('tab', { name: 'Ship', exact: true }).click();
   await expect.poll(() => state.requests.length).toBe(4);
   expect(state.requests.at(-1)).toEqual({ id: 'spaceship_defensive.v_weapon_countermeasure_decoy_launch', phase: 'up', confirm: false });
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
   await decoys.dispatchEvent('pointerdown');
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Archive', exact: true }).click();
   await expect.poll(() => state.requests.length).toBe(6);
