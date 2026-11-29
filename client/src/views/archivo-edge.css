@@ -41,6 +41,12 @@
     padding: 8px 0;
     align-items: center;
   }
+  .archive-layout .headed-panel > .block-header-row {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--hull-solid);
+  }
   .archive-layout :is(.label, .brief-h, .sub, .kv, .brief-list, .session-row) { font-size: 20px; }
   .archive-layout :is(.stat .k, .faint, .kind-note, .badge, .empty, .summary-text, .row.head) { font-size: 18px; }
   .archive-layout .stat .v { font-size: 32px; }

@@ -267,8 +267,9 @@ function ShipBody({ t, actor, vehicle, weapons }: { t: T; actor: Actor; vehicle:
 
 function CharacterPanel({ t, a }: { t: T; a: Actor }) {
   return (
-    <section className="panel tl-pj" aria-label={t('Personaje', 'Character')} tabIndex={0}>
+    <section className="panel headed-panel tl-pj" aria-label={t('Personaje', 'Character')} tabIndex={0}>
       <PanelHead icon={UserRound} title={t('Personaje', 'Character')} extra={<span className="badge">{bi(t, LOCOMOTION[a.locomotion], String(a.locomotion))}</span>} />
+      <div className="panel-body">
       <div className="tl-vitals">
         {vitalsOf(a, t).map((r) => (
           <div key={r.k} className="tl-vital">
@@ -291,6 +292,7 @@ function CharacterPanel({ t, a }: { t: T; a: Actor }) {
         <Cell k={t('Puesto', 'Seat')} v={a.crewRole ? bi(t, ROLE[a.crewRole], String(a.crewRole)) : '—'} />
       </div>
       {a.seatName && <div className="tl-mono tl-seat">{a.seatName}</div>}
+      </div>
     </section>
   );
 }
@@ -313,7 +315,8 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
   if (VTOL[v.vtol]) chips.push(bi(t, VTOL[v.vtol], ''));
 
   return (
-    <section className="panel tl-nave" aria-label={t('Nave', 'Ship')} tabIndex={0}>
+    <section className="panel headed-panel tl-nave" aria-label={t('Nave', 'Ship')} tabIndex={0}>
+      <header className="block-header-row">
       <PanelHead icon={Rocket} title={t('Nave', 'Ship')} extra={<span className="badge green">{t('Encendida', 'Powered')}</span>} />
       <div className="tl-id">
         <div className="tl-id-name">
@@ -328,6 +331,8 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
           ))}
         </div>
       </div>
+      </header>
+      <div className="panel-body">
       <WarningLights t={t} v={v} />
       <div className="tl-hero">
         <SpeedReading t={t} speed={v.speed} />
@@ -335,6 +340,7 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
         <VerticalReading t={t} speed={v.verticalSpeed} />
       </div>
       <FlightReadings t={t} v={v} />
+      </div>
     </section>
   );
 }
@@ -386,8 +392,9 @@ export function Heading({ t, deg }: { t: T; deg: number | null }) {
 function PowerPanel({ t, v }: { t: T; v: Vehicle }) {
   const on = v.power.filter(Boolean).length;
   return (
-    <section className="panel tl-power" aria-label={t('Energía', 'Power')} tabIndex={0}>
+    <section className="panel headed-panel tl-power" aria-label={t('Energía', 'Power')} tabIndex={0}>
       <PanelHead icon={Zap} title={t('Energía', 'Power')} extra={<span className="tl-count">{v.power.some(value => value == null) ? t('Sin datos', 'No data') : t(`${on} de ${v.power.length}`, `${on} of ${v.power.length}`)}</span>} />
+      <div className="panel-body">
       <div className="tl-power-grid">
         {POWER.map((label, i) => (
           <div key={label[0]} className={`tl-sysbox ${v.power[i] ? 'on' : ''}`}>
@@ -397,6 +404,7 @@ function PowerPanel({ t, v }: { t: T; v: Vehicle }) {
           </div>
         ))}
       </div>
+      </div>
     </section>
   );
 }
@@ -405,12 +413,13 @@ function WeaponsPanel({ t, w }: { t: T; w: Weapons | null }) {
   const list = w?.weapons ?? [];
   const ready = list.filter((x) => x.ready).length;
   return (
-    <section className="panel tl-weapons" aria-label={t('Armas', 'Weapons')}>
+    <section className="panel headed-panel tl-weapons" aria-label={t('Armas', 'Weapons')}>
       <PanelHead
         icon={Crosshair}
         title={t('Armas', 'Weapons')}
         extra={list.length ? <span className="tl-count">{t(`${ready} de ${list.length} listas`, `${ready} of ${list.length} ready`)}</span> : undefined}
       />
+      <div className="panel-body">
       {list.length ? (
         <div className="tl-wlist" role="region" aria-label={t('Lista de armas', 'Weapon list')} tabIndex={0}>
           <div className="tl-wrow head" aria-hidden>
@@ -447,6 +456,7 @@ function WeaponsPanel({ t, w }: { t: T; w: Weapons | null }) {
           ))}
         </div>
       )}
+      </div>
     </section>
   );
 }
@@ -457,8 +467,9 @@ function FootBody({ t, actor: a }: { t: T; actor: Actor }) {
   const tiles = vitalsOf(a, t);
   return (
     <div className="tl-foot">
-      <section className="panel tl-phys" aria-label={t('Estado físico', 'Physical status')}>
+      <section className="panel headed-panel tl-phys" aria-label={t('Estado físico', 'Physical status')}>
         <PanelHead icon={HeartPulse} title={t('Estado físico', 'Physical status')} extra={<span className="badge">{bi(t, LOCOMOTION[a.locomotion], String(a.locomotion))}</span>} />
+        <div className="panel-body">
         <div className="tl-tiles">
           {tiles.map((r) => (
             <div key={r.k} className={`tl-tile ${r.warn ? 'tl-attention' : ''}`}>
@@ -482,14 +493,17 @@ function FootBody({ t, actor: a }: { t: T; actor: Actor }) {
             <span className="tl-track hidden" aria-hidden />
           </div>
         </div>
+        </div>
       </section>
       <div className="tl-envcol">
-        <section className="panel tl-suit" aria-label={t('Traje y entorno', 'Suit and environment')}>
+        <section className="panel headed-panel tl-suit" aria-label={t('Traje y entorno', 'Suit and environment')}>
           <PanelHead icon={Thermometer} title={t('Traje y entorno', 'Suit and environment')} />
+          <div className="panel-body">
           <Row k={t('Temperatura exterior', 'Outside temperature')} v={fx(a.externalTemperature, 0)} u="°C" />
           <Row k={t('Radiación', 'Radiation')} v={fx(a.radiation, a.radiation > 0 && a.radiation < 10 ? 1 : 0)} u="R/s" tone={a.radiation > 0 ? 'warn' : undefined} />
           <Row k={t('Atmósfera', 'Atmosphere')} v={a.breathable ? t('Respirable', 'Breathable') : t('No respirable', 'Not breathable')} tone={a.breathable ? 'ok' : 'bad'} />
           <Row k={t('Presión', 'Pressure')} v={hpa(a.pressure)} u="hPa" />
+          </div>
         </section>
       </div>
       <div className="tl-noship">
@@ -520,7 +534,7 @@ function Row({ k, v, u, tone }: { k: string; v: string; u?: string; tone?: 'ok' 
 function HelpBody({ t, onBack }: { t: T; onBack?: () => void }) {
   return (
     <div className="tl-help">
-      <section className="panel tl-steps" aria-label={t('Activar la telemetría', 'Turn on telemetry')} tabIndex={0}>
+      <section className="panel headed-panel tl-steps" aria-label={t('Activar la telemetría', 'Turn on telemetry')} tabIndex={0}>
         <PanelHead
           icon={Power}
           title={t('Activar la telemetría del juego', "Turn on the game's telemetry")}
@@ -532,6 +546,7 @@ function HelpBody({ t, onBack }: { t: T; onBack?: () => void }) {
             )
           }
         />
+        <div className="panel-body">
         <p>
           {t(
             'Star Citizen puede enviar a CommandGlass el estado de tu personaje y de tu nave unas 18 veces por segundo. Viene apagado: se enciende al abrir el RSI Launcher de una forma concreta, y solo para esa vez.',
@@ -580,10 +595,12 @@ function HelpBody({ t, onBack }: { t: T; onBack?: () => void }) {
             {t('No cambia nada en tu PC ni en el juego. Al cerrar el launcher, todo queda como estaba.', 'Nothing changes on your PC or in the game. When you close the launcher, everything goes back to how it was.')}
           </span>
         </div>
+        </div>
       </section>
       <div className="tl-helpcol">
-        <section className="panel" aria-label={t('Qué llega y cuándo', 'What arrives and when')}>
+        <section className="panel headed-panel" aria-label={t('Qué llega y cuándo', 'What arrives and when')}>
           <BlockHeader icon={Terminal}>{t('Qué llega y cuándo', 'What arrives and when')}</BlockHeader>
+          <div className="panel-body">
           <div className="tl-when">
             <span className="d ok" aria-hidden />
             <span>
@@ -601,9 +618,11 @@ function HelpBody({ t, onBack }: { t: T; onBack?: () => void }) {
               {t(' en el menú, en las pantallas de carga ni al cambiar de personaje. No es un error.', " in the menu, on loading screens or while switching characters. It's not an error.")}
             </span>
           </div>
+          </div>
         </section>
-        <section className="panel warn tl-exp-panel" aria-label={t('Función experimental', 'Experimental feature')}>
+        <section className="panel headed-panel warn tl-exp-panel" aria-label={t('Función experimental', 'Experimental feature')}>
           <PanelHead icon={TriangleAlert} title={t('Función experimental', 'Experimental feature')} />
+          <div className="panel-body">
           <p>
             {t(
               'CIG no ha documentado esta telemetría. Puede cambiar o dejar de llegar con cualquier parche, y algunos datos se interpretan a partir de lo que se ha observado.',
@@ -611,6 +630,7 @@ function HelpBody({ t, onBack }: { t: T; onBack?: () => void }) {
             )}
           </p>
           <p>{t('CommandGlass solo la lee: nunca la usa para pulsar teclas ni para actuar en el juego.', 'CommandGlass only reads it: it never uses it to press keys or act in the game.')}</p>
+          </div>
         </section>
       </div>
     </div>
@@ -709,8 +729,9 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
   return (
     <div className="tl-debug">
       <div className="tl-debugcol">
-        <section className="panel" aria-label={t('Flujo', 'Stream')}>
+        <section className="panel headed-panel" aria-label={t('Flujo', 'Stream')}>
           <BlockHeader icon={Terminal}>{t('Flujo', 'Stream')}</BlockHeader>
+          <div className="panel-body">
           <div className="tl-flow">
             <div><span className="k">{t('Frecuencia', 'Rate')}</span><strong>{fx(snap.hz, 1)}<Unit>Hz</Unit></strong></div>
             <div><span className="k">{t('Fotogramas', 'Frames')}</span><strong>{n(snap.frames)}</strong></div>
@@ -727,9 +748,11 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
               `Last 60 s · interval min ${iv?.min ?? '—'} ms, max ${iv?.max ?? '—'} ms`,
             )}
           </small>
+          </div>
         </section>
-        <section className="panel" aria-label={t('Bloques', 'Blocks')}>
+        <section className="panel headed-panel" aria-label={t('Bloques', 'Blocks')}>
           <BlockHeader icon={Terminal}>{t('Bloques', 'Blocks')}</BlockHeader>
+          <div className="panel-body">
           {blockRows.map(([num, names]) => {
             const seen = names.map((k) => snap.blocks[k]).filter((x): x is number => x != null);
             const ago = seen.length ? Math.min(...seen) : null;
@@ -744,9 +767,11 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
               </div>
             );
           })}
+          </div>
         </section>
-        <section className="panel tl-ifcs-panel" aria-label={t('IFCS sin interpretar', 'Uninterpreted IFCS')}>
+        <section className="panel headed-panel tl-ifcs-panel" aria-label={t('IFCS sin interpretar', 'Uninterpreted IFCS')}>
           <BlockHeader icon={Terminal}>{t('IFCS sin interpretar', 'Uninterpreted IFCS')}</BlockHeader>
+          <div className="panel-body">
           {snap.vehicle?.ifcs.length ? (
             <div className="tl-ifcs">
               {snap.vehicle.ifcs.map((on, i) => (
@@ -759,9 +784,10 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
             <div className="empty">{t('Llega con la nave encendida.', 'Arrives with the ship powered on.')}</div>
           )}
           <small className="sub">{t('Campo 3.2.8.2. Encendido: relleno; apagado: solo borde.', 'Field 3.2.8.2. On: filled; off: outline only.')}</small>
+          </div>
         </section>
       </div>
-      <section className="panel tl-frame" aria-label={t('Fotograma', 'Frame')}>
+      <section className="panel headed-panel tl-frame" aria-label={t('Fotograma', 'Frame')}>
         <BlockHeaderNavigation>
           <Terminal size={24} aria-hidden />
           <span>{t('Fotograma', 'Frame')}</span>
@@ -775,6 +801,7 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
             <span>{copied ? t('Copiado', 'Copied') : t('Copiar', 'Copy')}</span>
           </button>
         </BlockHeaderNavigation>
+        <div className="panel-body">
         <div className="tl-rows" role="table" aria-label={t('Campos del fotograma', 'Frame fields')} tabIndex={0}>
           <div className="tl-frow head" role="row">
             <span role="columnheader">{t('Campo', 'Field')}</span>
@@ -789,6 +816,7 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
             </div>
           ))}
           {!rows.length && <div className="empty">{t('Aún no ha llegado ningún fotograma.', 'No frame has arrived yet.')}</div>}
+        </div>
         </div>
       </section>
     </div>

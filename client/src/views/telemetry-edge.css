@@ -109,7 +109,7 @@
   .tl .tl-nave > * { grid-column: 1 / -1; }
   .tl .tl-nave > :is(.label, .block-header) { grid-row: 1; grid-column: 1; }
   .tl .tl-nave > .tl-id { grid-row: 1; grid-column: 2; }
-  .tl .tl-nave > .tl-hero { grid-row: 2; grid-column: 1 / -1; padding: 8px 12px; background: var(--accent-dim); border: 1px solid var(--accent-edge); }
+  .tl .tl-nave > .panel-body > .tl-hero { grid-row: 2; grid-column: 1 / -1; padding: 4px 12px; background: var(--accent-dim); border: 1px solid var(--accent-edge); }
   .tl .tl-hero .tl-speed { font-size: 40px; }
   .tl .tl-hero .tl-vs, .tl .tl-heading strong { font-size: 28px; }
   .tl .tl-tape { height: 34px; }
@@ -158,6 +158,6 @@
   .tl .tl-power :is(.label, .block-header), .tl .tl-weapons :is(.label, .block-header) { flex-wrap: wrap; }
   .tl .tl-weapons { overflow: auto; }
   .tl .tl-wlist { min-height: 140px; }
-  .tl .tl-nave > .tl-hero { grid-column: 1 / -1; grid-row: auto; }
+  .tl .tl-nave > .panel-body > .tl-hero { grid-column: 1 / -1; grid-row: auto; }
   .tl .tl-instr, .tl .tl-ann-head, .tl .tl-ann { grid-row: auto; }
 }

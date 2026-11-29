@@ -165,7 +165,7 @@ export function Mapa() {
       </div>
 
       <div className="map-layout">
-        <section className="panel map-panel" aria-label={t('Starmap', 'Starmap')}>
+        <section className="panel headed-panel map-panel" aria-label={t('Starmap', 'Starmap')}>
           <BlockHeaderNavigation className="sm-head">
             <MapPin size={24} aria-hidden />
             {focus ? (
@@ -182,6 +182,7 @@ export function Mapa() {
               ))}
             </nav>
           </BlockHeaderNavigation>
+          <div className="panel-body">
           {sys && sys.bodies.length ? (
             <StarMap
               sys={sys}
@@ -214,6 +215,7 @@ export function Mapa() {
           </p>
           <SourceNote data={data} />
           </div>
+          </div>
         </section>
 
         <div className="map-sidebar">
@@ -242,8 +244,9 @@ export function Mapa() {
             onFocus={focusPlace}
           />}
 
-          {sidebar === 'route' && <section className="panel" tabIndex={0} aria-label={t('Ruta', 'Route')}>
+          {sidebar === 'route' && <section className="panel headed-panel" tabIndex={0} aria-label={t('Ruta', 'Route')}>
             <BlockHeader icon={Route}>{t('Tu última ruta', 'Your last route')}</BlockHeader>
+            <div className="panel-body">
             {data.route.length === 0 ? (
               <div className="empty">{t('Sin viajes en la última sesión.', 'No travel in your last session.')}</div>
             ) : (
@@ -257,11 +260,14 @@ export function Mapa() {
                 ))}
               </ol>
             )}
+            </div>
           </section>}
 
-          {sidebar === 'jumps' && <section className="panel" tabIndex={0} aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
+          {sidebar === 'jumps' && <section className="panel headed-panel" tabIndex={0} aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
             <BlockHeader icon={Navigation}>{t('Saltos entre sistemas', 'Jumps between systems')}</BlockHeader>
+            <div className="panel-body">
             <JumpGraph data={data} system={system} onPick={chooseSystem} />
+            </div>
           </section>}
         </div>
       </div>
@@ -350,11 +356,13 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
     if (belt) {
       const list = sysPlaces.filter((p) => p.belt === belt.name || (p.at && isInBelt(byId.get(p.at), belt)));
       return (
-        <section className="panel" tabIndex={0} aria-label={belt.name ?? kindLabel(t, 'belt')}>
+        <section className="panel headed-panel" tabIndex={0} aria-label={belt.name ?? kindLabel(t, 'belt')}>
           <BlockHeader icon={MapPin}>{kindLabel(t, 'belt')}</BlockHeader>
+          <div className="panel-body">
           <h3 className="sm-title">{belt.name ?? kindLabel(t, 'belt')}</h3>
           <p className="faint sm-meta">{t(`De ${dist(belt.inner)} a ${dist(belt.outer)} de ${star?.name ?? sys.name}`, `${dist(belt.inner)} to ${dist(belt.outer)} from ${star?.name ?? sys.name}`)}</p>
           <PlaceList list={list} empty={t('Aún no has estado en este cinturón.', "You haven't been to this belt yet.")} />
+          </div>
         </section>
       );
     }
@@ -372,8 +380,9 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
     for (const c of ch) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
     const v = visits.get(b.id) ?? 0;
     return (
-      <section className="panel" tabIndex={0} aria-label={b.name}>
+      <section className="panel headed-panel" tabIndex={0} aria-label={b.name}>
         <BlockHeader icon={MapPin}>{kindLabel(t, b.kind)}{parent && parent.kind !== 'star' ? ` · ${parent.name}` : ''}</BlockHeader>
+        <div className="panel-body">
         <h3 className="sm-title">
           {b.name} {hereAt && inside(hereAt, b.id) && <span className="badge green">{hereAt === b.id ? t('Estás aquí', "You're here") : t('Estás dentro', "You're in here")}</span>}
         </h3>
@@ -389,6 +398,7 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
           </button>
         )}
         <PlaceList list={list} empty={t('Aún no has estado aquí.', "You haven't been here yet.")} />
+        </div>
       </section>
     );
   }
@@ -397,8 +407,9 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
   const unplaced = sysPlaces.filter((p) => !p.at && !p.belt);
   const planets = (sys?.bodies ?? []).filter((x) => x.kind === 'planet').length;
   return (
-    <section className="panel" tabIndex={0} aria-label={t('Lugares', 'Places')}>
+    <section className="panel headed-panel" tabIndex={0} aria-label={t('Lugares', 'Places')}>
       <BlockHeader icon={MapPin}>{t(`Sistema ${sys?.name ?? ''}`, `${sys?.name ?? ''} system`)}</BlockHeader>
+      <div className="panel-body">
       {sys && sys.bodies.length > 0 && (
         <p className="faint sm-meta">
           {kindCount(t, 'planet', planets)}
@@ -412,6 +423,7 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
           {t(`Sin posición en el starmap del juego: ${unplaced.map((p) => p.name).join(', ')}.`, `No position in the game's starmap: ${unplaced.map((p) => p.name).join(', ')}.`)}
         </p>
       )}
+      </div>
     </section>
   );
 }

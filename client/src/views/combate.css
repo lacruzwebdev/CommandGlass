@@ -52,7 +52,7 @@
     grid-template-rows: auto minmax(0, 1fr);
     gap: 10px;
   }
-  .combat-layout .panel { padding: 8px 10px; }
+  .combat-layout .panel:not(.headed-panel), .combat-layout .panel-body { padding: 8px 10px; }
   .combat-layout .combat-history { grid-column: 5; grid-row: 2; }
   .combat-layout .label { margin: -2px -10px 8px; padding: 0 10px 8px; }
   .combat-layout .stat .v { font-size: 32px; }

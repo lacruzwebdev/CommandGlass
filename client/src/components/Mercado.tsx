@@ -246,8 +246,9 @@ export function Mercado() {
 
   if (!data.configured) {
     return (
-      <section className="panel" aria-label={t('Mercado', 'Market')}>
+      <section className="panel headed-panel" aria-label={t('Mercado', 'Market')}>
         <BlockHeader icon={TrendingUp}>{t('Mercado', 'Market')}</BlockHeader>
+        <div className="panel-body">
         <div className="sub">
           {t(
             'Falta tu token de UEX, que se pide al configurar CommandGlass en el PC. Con él verás qué se compra y vende donde estás, las mejores rutas para la nave que llevas y dónde comprar o vender cada mercancía.',
@@ -268,6 +269,7 @@ export function Mercado() {
           <li>{t('Pulsa el ojo para verlo, cópialo y pégalo aquí. Es siempre el mismo y se guarda solo en tu PC.', "Click the eye to show it, copy it and paste it here. It never changes and it's stored only on your PC.")}</li>
         </ol>
         <TokenForm onSaved={load} />
+        </div>
       </section>
     );
   }
@@ -301,10 +303,11 @@ export function Mercado() {
       </div>}
 
       <div className="grid g2 trade-market-lists">
-        <section className="panel" tabIndex={0} aria-label={t('Mercado aquí', 'Market here')}>
+        <section className="panel headed-panel" tabIndex={0} aria-label={t('Mercado aquí', 'Market here')}>
           <BlockHeader icon={MapPin}>
             {data.place ? t(`Mercado en ${data.place.name}`, `Market at ${data.place.name}`) : t('Mercado aquí', 'Market here')}
           </BlockHeader>
+          <div className="panel-body">
           {!data.place && (
             <div className="empty">
               {t(
@@ -358,10 +361,12 @@ export function Mercado() {
               </button>
             </div>
           )}
+          </div>
         </section>
 
-        <section className="panel" tabIndex={0} aria-label={t('Rutas de comercio', 'Trade routes')}>
+        <section className="panel headed-panel" tabIndex={0} aria-label={t('Rutas de comercio', 'Trade routes')}>
           <BlockHeader icon={RouteIcon}>{t('Mejores rutas', 'Best Trade Routes')}</BlockHeader>
+          <div className="panel-body">
           <div className="sub">
             {data.ship
               ? shipScu
@@ -416,11 +421,13 @@ export function Mercado() {
               "Travel isn't factored in: check the distance before loading up. Routes within the same system.",
             )}
           </p>
+          </div>
         </section>
       </div>
 
-      <section ref={detailRef} className="panel trade-detail" tabIndex={0} aria-label={t('Buscar mercancía', 'Search commodity')}>
+      <section ref={detailRef} className="panel headed-panel trade-detail" tabIndex={0} aria-label={t('Buscar mercancía', 'Search commodity')}>
         <BlockHeader icon={Search}>{t('Dónde comprar o vender', 'Where to buy or sell')}</BlockHeader>
+        <div className="panel-body">
         <div className="toolbar">
           <div className="search-wrap">
             <Search size={16} aria-hidden />
@@ -482,6 +489,7 @@ export function Mercado() {
           </button>
         </div>
         {editToken && <TokenForm onSaved={() => (setEditToken(false), load())} />}
+        </div>
       </section>
     </div>
   );

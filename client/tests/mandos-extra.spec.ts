@@ -57,7 +57,9 @@ test('keyboard holds release on keyup, focus loss and navigation; emergency rema
   await page.clock.runFor(600);
   expect(sent).toHaveLength(4);
   await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('Released too early');
-  await page.getByRole('button', { name: 'Dismiss alert' }).click();
+  // The open emergency cover deliberately paints above the notice.
+  await page.getByRole('button', { name: 'Dismiss alert' }).focus();
+  await page.keyboard.press('Enter');
   await eject.focus();
   await page.keyboard.down('Enter');
   await page.clock.runFor(1500);

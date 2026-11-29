@@ -40,7 +40,7 @@
     overflow: auto;
     scrollbar-gutter: stable;
   }
-  .trade-detail > .grid { grid-template-columns: minmax(0, 1fr); }
+  .trade-detail > .panel-body > .grid { grid-template-columns: minmax(0, 1fr); }
   .trade-view :is(.kv, .sub, .link-btn, .route-main, .steps, .empty, .pad-msg) {
     font-size: 20px;
     line-height: 1.4;

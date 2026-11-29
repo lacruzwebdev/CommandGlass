@@ -12,8 +12,10 @@ export function BlockHeader({ children, icon: Icon, actions, className = '' }: {
   return actions ? <header className="block-header-row">{heading}{actions}</header> : heading;
 }
 
-export function BlockHeaderButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button {...props} className={`block-header ${className}`} />;
+export function BlockHeaderButton({ className = '', decoration = 'striped', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  decoration?: 'striped' | 'plain';
+}) {
+  return <button {...props} className={`block-header ${decoration === 'plain' ? 'block-header-plain' : ''} ${className}`} />;
 }
 
 export function BlockHeaderNavigation({ className = '', ...props }: HTMLAttributes<HTMLElement>) {

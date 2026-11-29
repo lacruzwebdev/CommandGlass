@@ -84,8 +84,9 @@ export function Contratos() {
             {[...activeIds].map((id) => <BriefingCard key={`${id}-${lastMissionEvent}`} id={id} />)}
           </div>
         ) : (
-          <div className="panel">
+          <div className="panel headed-panel">
             <BlockHeader icon={ClipboardList}>{t('En curso', 'In progress')}</BlockHeader>
+            <div className="panel-body">
             <div className="empty">
               {live
                 ? t(
@@ -97,14 +98,16 @@ export function Contratos() {
                     "While you're playing, you'll see the briefing for your active contracts here.",
                   )}
             </div>
+            </div>
           </div>
         )}
       </section>
 
       <div className="stack contracts-overview">
       <div className="grid g2 contracts-statistics" role="region" aria-label={t('Estadísticas', 'Statistics')} tabIndex={0}>
-        <section className="panel" aria-label={t('Resumen', 'Summary')}>
+        <section className="panel headed-panel" aria-label={t('Resumen', 'Summary')}>
           <BlockHeader icon={History}>{t('Tu historial', 'Your history')}</BlockHeader>
+          <div className="panel-body">
           <div className="stat-grid">
             <div className="stat"><div className="v">{n(tot.total)}</div><div className="k">{t('aceptados', 'accepted')}</div></div>
             <div className="stat good"><div className="v">{n(tot.completed)}</div><div className="k">{t('completados', 'completed')}</div></div>
@@ -119,10 +122,12 @@ export function Contratos() {
               '“Unresolved”: the game closed mid-contract and the log doesn’t say how it ended.',
             )}
           </p>
+          </div>
         </section>
 
-        <section className="panel" aria-label={t('Por tipo', 'By type')}>
+        <section className="panel headed-panel" aria-label={t('Por tipo', 'By type')}>
           <BlockHeader icon={Crosshair}>{t('Por tipo', 'By type')}</BlockHeader>
+          <div className="panel-body">
           {data.kinds.map((k) => (
             <button key={k.kind} className={`kind-row ${kind === k.kind ? 'on' : ''}`} onClick={() => setKind(kind === k.kind ? 'all' : k.kind)}>
               <span className="kind-name">{t(MISSION_KIND[k.kind] ?? { en: k.label, es: k.label })}</span>
@@ -144,12 +149,14 @@ export function Contratos() {
               'Green: completed · red: failed · amber: abandoned. Minutes are the median time to complete. Tap a type to filter.',
             )}
           </p>
+          </div>
         </section>
       </div>
 
       {data.factions.length > 0 && (
-        <section className="panel contracts-factions" aria-label={t('Facciones', 'Factions')} tabIndex={0}>
+        <section className="panel headed-panel contracts-factions" aria-label={t('Facciones', 'Factions')} tabIndex={0}>
           <BlockHeader icon={Users}>{t('Reputación estimada por facción', 'Estimated Reputation by faction')}</BlockHeader>
+          <div className="panel-body">
           <div className="faction-grid">
             {data.factions.slice(0, 12).map((f) => (
               <div key={f.faction} className="faction">
@@ -171,6 +178,7 @@ export function Contratos() {
             )}{' '}
             <a href="https://api.star-citizen.wiki" target="_blank" rel="noreferrer">api.star-citizen.wiki</a>.
           </p>
+          </div>
         </section>
       )}
 
@@ -217,7 +225,7 @@ function MissionRow({ m, active, open, onToggle }: { m: Mission & { faction?: st
   const took = m.acceptedAt && m.endedAt ? duration(m.acceptedAt, m.endedAt) : null;
   return (
     <div className={`mission-row ${open ? 'open' : ''}`}>
-      <BlockHeaderButton className="mission-head" onClick={onToggle} aria-expanded={open}>
+      <BlockHeaderButton decoration="plain" className="mission-head" onClick={onToggle} aria-expanded={open}>
         {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
         <span className="mission-title">{m.title ?? t('Contrato sin título', 'Untitled contract')}</span>
         <span className={`badge ${o.tone}`}>{o.label}</span>
@@ -371,8 +379,9 @@ function BriefingCard({ id }: { id: string }) {
       : '';
 
   return (
-    <article className="panel brief" aria-label={`Briefing: ${m.title ?? t('contrato', 'contract')}`}>
+    <article className="panel headed-panel brief" aria-label={`Briefing: ${m.title ?? t('contrato', 'contract')}`}>
       <BlockHeader icon={ClipboardList}>Briefing · {t(MISSION_KIND[b.kind] ?? { en: b.label, es: b.label })}</BlockHeader>
+      <div className="panel-body">
       <div className="big">{m.title ?? t('Contrato en curso', 'Active contract')}</div>
       <div className="sub">
         {accepted}
@@ -438,6 +447,7 @@ function BriefingCard({ id }: { id: string }) {
           <h3 className="brief-h"><Lightbulb size={14} aria-hidden /> {t('Consejos', 'Tips')}</h3>
           <ul className="brief-list">{b.tips.map((g) => <li key={g}>{g}</li>)}</ul>
         </div>
+      </div>
       </div>
     </article>
   );

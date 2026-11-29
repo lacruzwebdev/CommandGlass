@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { day, n } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { useReplacementJson } from '../useReplacementJson.ts';
+import { BlockHeader } from './BlockHeader.tsx';
 
 /** Resumen de una sesión (la última si no se indica), con texto listo para copiar. */
 
@@ -74,16 +75,16 @@ export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
   const dur = h ? `${h} h ${s.minutes % 60} min` : `${s.minutes} min`;
 
   return (
-    <section className="panel session-summary" aria-label={t('Resumen de la sesión', 'Session summary')} tabIndex={0}>
-      <div className="toolbar">
-        <div className="label wrap-title">
-          <Flag size={14} aria-hidden /> {id === 'last' ? t('Tu última sesión', 'Your last session') : t('Resumen de la sesión', 'Session summary')}
-          {s.startedAt ? ` · ${day(s.startedAt)}` : ''}
-        </div>
+    <section className="panel headed-panel session-summary" aria-label={t('Resumen de la sesión', 'Session summary')} tabIndex={0}>
+      <BlockHeader icon={Flag} actions={
         <button className="chip" onClick={() => setCopied(copyText(d.text) ? 'ok' : 'error')}>
           <Copy size={15} aria-hidden /> {copied === 'ok' ? t('Copiado', 'Copied') : t('Copiar resumen', 'Copy summary')}
         </button>
-      </div>
+      }>
+        {id === 'last' ? t('Tu última sesión', 'Your last session') : t('Resumen de la sesión', 'Session summary')}
+        {s.startedAt ? ` · ${day(s.startedAt)}` : ''}
+      </BlockHeader>
+      <div className="panel-body">
       {copied === 'error' && (
         <div className="pad-msg err" role="alert">
           {t(
@@ -134,6 +135,7 @@ export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
         </div>
       </div>
       <pre className="summary-text">{d.text}</pre>
+      </div>
     </section>
   );
 }

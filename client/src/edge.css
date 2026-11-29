@@ -127,8 +127,6 @@
   /* Task overlays take precedence over passive notices. The emergency dock
      stays reachable even before its cover is opened. */
   .app:has(.mx-overlay) { z-index: 46; }
-  body:has(.app.immersive) .alerts { max-height: calc(100dvh - 220px); }
-  body:has(.app.immersive) .toast { bottom: 136px; max-height: calc(100dvh - 220px); }
   :is(.toast, .alerts) :is(button, a):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;

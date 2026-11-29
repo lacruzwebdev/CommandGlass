@@ -8,9 +8,11 @@ import { tradeFixture } from '../tests/trade-review-fixture';
 import { archiveFixture } from '../tests/archive-24-fixture';
 import { telemetryFixture } from '../tests/telemetry-fixture';
 import { isolate, liveFixture, setPreferences, snapshot } from '../tests/edge-fixture';
+import { controlsFixture } from '../tests/mandos-fixture';
 
 const output = resolve(process.env.CG_EVIDENCE ?? 'playwright-evidence/captures');
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+test.use({ reducedMotion: 'reduce' });
 const map = {
   starmap: { source: 'fixture', build: 'test', fetchedAt: '2026-11-27T12:00:00Z', error: null },
   gameBuild: 'test', systems: [{ name: 'Stanton', belts: [], bodies: [
@@ -45,11 +47,22 @@ for (const theme of ['Anvil', 'RSI']) for (const section of ['telemetria', 'cont
       files.push(name);
     };
     await capture('panels');
+    const cards = await page.locator('.headed-panel').evaluateAll(elements => elements.map(card => {
+      const header = card.querySelector(':scope > .block-header, :scope > .block-header-row');
+      const body = card.querySelector(':scope > .panel-body');
+      return {
+        title: header?.textContent, card: card.getBoundingClientRect().toJSON(),
+        header: header?.getBoundingClientRect().toJSON(), body: body?.getBoundingClientRect().toJSON(),
+        cardCut: getComputedStyle(card).clipPath,
+        headerCut: header && getComputedStyle(header.matches('.block-header') ? header : header.querySelector('.block-header')!).clipPath,
+      };
+    }));
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: {
       type: 'alerts', data: [{ id: 'evidence-warning', level: 'warn', kind: 'crime',
         title: 'Navigation remains available', body: 'A shared warning above the useful area.', href: '#combate' }],
     } })));
     await expect(page.getByRole('alert', { name: 'Notice' })).toBeVisible();
+    const warningGeometry = await page.getByRole('alert', { name: 'Notice' }).boundingBox();
     await capture('warning');
     const next = structuredClone(snapshot);
     if (section === 'contratos') next.state!.missions = Array.from({ length: 3 }, (_, i) => ({
@@ -61,16 +74,74 @@ for (const theme of ['Anvil', 'RSI']) for (const section of ['telemetria', 'cont
     }) }));
     await page.evaluate(data => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: { type: 'state', data } })), next);
     await expect(page.getByRole('status', { name: 'Notice' })).toContainText('Expedition rescue briefing');
+    const contractGeometry = await page.getByRole('status', { name: 'Notice' }).boundingBox();
     await capture('contract-over-warning');
     await page.getByRole('button', { name: 'Dismiss alert' }).click();
     await expect(page.getByRole('alert', { name: 'Notice' })).toBeVisible();
     await capture('warning-restored');
+    await page.getByRole('button', { name: 'Dismiss alert' }).click();
+    // Include cards below the first screen, notably Archive's historical totals.
+    for (const [index, card] of (await page.locator('.headed-panel').all()).entries()) {
+      const name = `${theme}-${section}-card-${index + 1}-2560x720.png`;
+      await card.screenshot({ path: resolve(output, name), animations: 'disabled' });
+      files.push(name);
+    }
     writeFileSync(resolve(output, `${theme}-${section}.json`), JSON.stringify({
       commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
       viewport: { width: 2560, height: 720 }, theme, lang: 'en', simulated: true,
       fixtures: ['client/tests/edge-fixture.ts', `client/evidence/unification.spec.ts (${section})`],
-      snapshot, ...(section === 'mapa' ? { map } : {}), files,
-      reference: 'Issue #49 / existing ShipColumn POWER and ship-console.css; no external image.',
+      snapshot, ...(section === 'mapa' ? { map } : {}), files, cards, warningGeometry, contractGeometry,
+      reference: 'Issue #50 textual specification and existing POWER component. User explicitly waived the original image.',
+    }, null, 2));
+  });
+}
+
+for (const theme of ['Anvil', 'RSI']) for (const lang of ['en', 'es']) {
+  test(`notice geometry and emergency layering ${theme}/${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 2560, height: 720 });
+    await controlsFixture(page);
+    await page.goto('/#mandos');
+    await setPreferences(page, { lang, theme });
+    await page.evaluate(() => document.fonts.ready);
+    const power = page.getByRole('region', { name: lang === 'en' ? 'Power' : 'Energía', exact: true });
+    await expect(power).toBeVisible();
+    const original = await power.boundingBox();
+    // Accessible cover labels follow the selected application language.
+    const emergency = page.locator('.ship-emergency');
+    const covers = emergency.locator('button[aria-expanded]');
+    await expect(covers).toHaveCount(2);
+    await covers.first().click();
+    await covers.last().click();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: {
+      type: 'alerts', data: [{ id: 'evidence-emergency', level: 'danger', kind: 'crime',
+        title: 'Emergency / Emergencia', body: 'Open covers remain operable above this warning. '.repeat(30) }],
+    } })));
+    const notice = page.locator('.unified-notice');
+    await expect(notice).toBeVisible();
+    const noticeGeometry = await notice.boundingBox();
+    const hitTests = [];
+    for (const cover of await covers.all()) {
+      const reachable = await cover.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      });
+      expect(reachable).toBe(true);
+      hitTests.push({ label: await cover.getAttribute('aria-label'), box: await cover.boundingBox(), reachable });
+    }
+    expect(await power.boundingBox()).toEqual(original);
+    mkdirSync(output, { recursive: true });
+    const files = [`${theme}-${lang}-emergency-over-notice.png`, `${theme}-${lang}-notice-covers-closed.png`];
+    await page.screenshot({ path: resolve(output, files[0]), animations: 'disabled' });
+    await covers.first().click();
+    await covers.last().click();
+    expect(await notice.boundingBox()).toEqual(noticeGeometry);
+    await page.screenshot({ path: resolve(output, files[1]), animations: 'disabled' });
+    writeFileSync(resolve(output, `${theme}-${lang}-emergency-geometry.json`), JSON.stringify({
+      commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
+      viewport: { width: 2560, height: 720 }, theme, lang, simulated: true,
+      fixtures: ['client/tests/mandos-fixture.ts', 'client/tests/edge-fixture.ts'],
+      powerBefore: original, powerAfter: await power.boundingBox(), noticeGeometry, hitTests, files,
+      reference: 'Issue #50 textual specification; original image waived by user.',
     }, null, 2));
   });
 }

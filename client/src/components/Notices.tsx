@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { useLang } from '../lang.tsx';
 import './notices.css';
 
@@ -54,7 +55,9 @@ function VisibleNotice({ notice, dismiss }: { notice: Notice; dismiss: () => voi
       notice.remaining = Math.max(0, notice.remaining - (performance.now() - start));
     };
   }, [notice, hovered, focused]);
-  return <div ref={ref} className={`toast unified-notice ${notice.level}`}
+  // Share the shell's stacking context with SHIP's raised emergency covers.
+  // The provider (and remaining-time state) stays outside navigable views.
+  return createPortal(<div ref={ref} className={`toast unified-notice ${notice.level}`}
     role={notice.level === 'danger' || notice.level === 'warn' ? 'alert' : 'status'}
     aria-label={t('Aviso', 'Notice')}
     onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
@@ -62,5 +65,5 @@ function VisibleNotice({ notice, dismiss }: { notice: Notice; dismiss: () => voi
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     <button className="toast-close" onClick={dismiss} aria-label={t('Cerrar aviso', 'Dismiss alert')}><X size={20} aria-hidden /></button>
     {notice.content(dismiss)}
-  </div>;
+  </div>, document.querySelector('.app') ?? document.body);
 }
