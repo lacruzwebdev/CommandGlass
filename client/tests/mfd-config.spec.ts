@@ -44,10 +44,11 @@ async function setup(page: Page, options: { hold?: boolean; bindings?: boolean }
       })) }] },
   } }));
   await page.goto('/#mandos');
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
   return requests;
 }
 
-test('local circular pages persist across sections, reload and Ship/Combat without sending game inputs', async ({ page }) => {
+test('Combat circular pages persist across sections and reload independently of Ship without game inputs', async ({ page }) => {
   const requests = await setup(page);
   const next = page.getByRole('button', { name: 'Next MFD page' });
   const previous = page.getByRole('button', { name: 'Previous MFD page' });
@@ -152,11 +153,12 @@ test('held settings release on tab, page, mode and section changes', async ({ pa
   const cases = [
     { label: 'Coupled mode', id: 'spaceship_movement.v_ifcs_vector_decoupling_toggle', leave: () => configuration.getByRole('tab', { name: 'Weapons', exact: true }).click() },
     { label: 'Gimbals', id: 'spaceship_weapons.v_weapon_gimbals_state_toggle', leave: () => page.getByRole('button', { name: 'Next MFD page' }).click() },
-    { label: 'Coupled mode', id: 'spaceship_movement.v_ifcs_vector_decoupling_toggle', leave: () => page.getByRole('tab', { name: 'Combat', exact: true }).click() },
+    { label: 'Coupled mode', id: 'spaceship_movement.v_ifcs_vector_decoupling_toggle', leave: () => page.getByRole('tab', { name: 'Ship', exact: true }).click() },
     { label: 'Coupled mode', id: 'spaceship_movement.v_ifcs_vector_decoupling_toggle', leave: () => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Archive', exact: true }).click() },
   ];
   for (const [index, entry] of cases.entries()) {
     if (index === 2) await page.getByRole('button', { name: 'Next MFD page' }).click();
+    if (index === 3) await page.getByRole('tab', { name: 'Combat', exact: true }).click();
     await configuration.getByRole('button', { name: `${entry.label}, While held`, exact: true }).dispatchEvent('pointerdown');
     expected.push({ id: entry.id, phase: 'down', confirm: false });
     await expect.poll(() => requests).toEqual(expected);
@@ -265,7 +267,7 @@ test('Configuration keeps themed touch targets, summary and ten sections within 
       expect(box.y + box.height).toBeLessThanOrEqual(720);
       expect(box.x + box.width).toBeLessThanOrEqual(2560);
     }
-    await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
+    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('42 m/s');
     await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('50%');
     await expect(configuration.getByText('State unknown', { exact: true }).first()).toHaveCSS('font-size', '18px');
   }
