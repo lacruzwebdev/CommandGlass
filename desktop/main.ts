@@ -7,6 +7,8 @@ import { startUpdater, updateState } from './updater.ts';
 import { createScreens, MAX_SCREENS } from './screens.ts';
 import { WorkerRequests } from './worker-requests.ts';
 import { registerApplicationIpc } from './application-ipc.ts';
+import { WorkerLive } from './worker-live.ts';
+import { registerLiveIpc } from './live-ipc.ts';
 
 /**
  * App de escritorio de CommandGlass.
@@ -43,6 +45,7 @@ let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let server: UtilityProcess | null = null;
 const applicationRequests = new WorkerRequests();
+const applicationLive = new WorkerLive();
 let serverReady = false;
 let quitting = false;
 let restarts = 0;
@@ -192,6 +195,7 @@ function startServer() {
   const child = utilityProcess.fork(paths.server, [], { env, stdio: 'pipe', serviceName: 'CommandGlass · servidor' });
   server = child;
   applicationRequests.attach(child);
+  applicationLive.attach(child);
   const log = (chunk: Buffer) => {
     try {
       appendFileSync(logFile, chunk);
@@ -202,16 +206,17 @@ function startServer() {
   child.stdout?.on('data', log);
   child.stderr?.on('data', log);
   child.on('message', (m: ServerError | { type?: string }) => {
+    if (server !== child) return;
     if (m?.type === 'ready') {
       serverReady = true;
       restarts = 0;
       loadUi();
       void syncLang();
-      // Pantallas de este PC: la primera vez se abren las de la última sesión; después, se recargan.
+      // Restore screens once. Live IPC recovers without resetting each window's presentation.
       if (!screensRestored) {
         screensRestored = true;
         screens?.restore();
-      } else screens?.reload();
+      }
     } else if (m?.type === 'error') {
       serverError = errorText(m as ServerError);
       showError(serverError);
@@ -267,11 +272,11 @@ function logsDir(): string {
 
 function restartServer() {
   applicationRequests.detach();
+  applicationLive.detach();
   const old = server;
   server = null;
   old?.kill();
   setTimeout(startServer, 600);
-  if (win) win.loadURL(loadingPage(T('Reiniciando CommandGlass…', 'Restarting CommandGlass…')));
 }
 
 function readInstallGameDir(): string | null {
@@ -377,7 +382,7 @@ function showWindow() {
 }
 
 function loadUi() {
-  if (win) win.loadURL(uiUrl());
+  if (win && !win.webContents.getURL().startsWith(`http://localhost:${PORT}/`)) win.loadURL(uiUrl());
 }
 
 function showError(message: string) {
@@ -497,6 +502,9 @@ function fromOurPage(e: Electron.IpcMainInvokeEvent): boolean {
 }
 
 function registerIpc() {
+  registerLiveIpc(applicationLive, e =>
+    fromOurPage(e) && e.senderFrame === e.sender.mainFrame
+    && BrowserWindow.fromWebContents(e.sender) !== null);
   registerApplicationIpc(applicationRequests, e =>
     fromOurPage(e) && e.senderFrame === e.sender.mainFrame
     && BrowserWindow.fromWebContents(e.sender) !== null);

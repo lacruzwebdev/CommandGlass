@@ -23,6 +23,7 @@ import { sqliteBalance } from './adapters/balance/sqlite.ts';
 import { Trade } from '../../modules/trade/index.ts';
 import { tradeContext } from './adapters/trade/context.ts';
 import { serveApplication, type ApplicationPort } from './adapters/application.ts';
+import { serveLive } from './adapters/live-ipc.ts';
 
 // Registro en data/logs/commandglass.log (va en el informe de diagnóstico).
 setupLog(DATA_DIR);
@@ -108,8 +109,9 @@ const trade = new Trade({
   context: () => tradeContext(tailer, store),
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
-const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade });
+const { server, live } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade });
 if (parent) serveApplication(parent, { balance, trade, telemetry });
+if (parent) serveLive(parent, live);
 
 server.on('listening', () => {
   started = true;
@@ -129,6 +131,7 @@ server.on('error', (err: NodeJS.ErrnoException) => {
 console.log(`\nEn este PC:   http://localhost:${config.port}`);
 
 const shutdown = () => {
+  live.dispose();
   tailer.stop();
   keys.stop();
   telemetry.stop();

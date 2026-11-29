@@ -1,4 +1,5 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
+import type { LiveMessage } from '../modules/live/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
 export type ApplicationOperation = 'balance' | 'trade';
@@ -6,6 +7,7 @@ export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
+  subscribeLive(listener: (message: LiveMessage) => void): () => void;
 }
 export const unavailable = (): ApplicationResult => ({
   status: 503, body: { code: 'worker_unavailable', error: 'Application worker unavailable. Retry the request.' },
