@@ -130,5 +130,9 @@ Integrar telemetría junto a sus controles. La cuarta columna contiene páginas 
 - Esta decisión sustituye para Ship la composición previa de tres zonas, páginas Energy/Configuration y selección compartida con Combat. La prioridad Edge, temas, navegación, contratos de acciones y vigencia se mantienen.
 - La imagen original y el HTML fueron aportados en la conversación; no constan como archivos versionados. La especificación registra las decisiones funcionales, pero esos originales deben conservarse o adjuntarse a la incidencia para contrastar la fidelidad visual durante implementación.
 - No se encontraron ADRs aplicables. Se utiliza «Página del MFD» para las vistas locales de CommandGlass; no confundirlas con las pantallas del juego.
-- La viabilidad geométrica exacta está pendiente de implementación y comprobación. La paginación local secundaria está aprobada para resolverla sin degradar legibilidad.
+- Implementación integrada y evidencia geométrica automatizada: `../validation/ship-48.md`.
+  La paginación local secundaria resuelve la densidad sin reducir los tamaños.
+  La imagen original no está adjunta al repositorio ni a esta sesión de integración:
+  se ha utilizado su descripción de composición y formas, sin afirmar comparación
+  píxel a píxel. La aprobación física de esta consola permanece pendiente.
 - Publicar como `ready-for-agent` expresa que la especificación está lista; no constituye una orden de comenzar la implementación en esta sesión.

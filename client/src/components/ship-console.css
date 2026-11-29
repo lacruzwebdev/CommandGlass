@@ -7,13 +7,13 @@
 .ship-console .mpad:not(.danger) { --tone: var(--accent-rgb); }
 .ship-power { display: flex; flex-direction: column; gap: 8px; min-height: min-content; flex: 1; }
 .ship-power-tracks { display: grid; gap: 6px; flex: none; }
-.ship-power-track { display: grid; grid-template-columns: minmax(0, 1fr) 128px 128px; align-items: center; gap: 8px; }
+.ship-power-track { display: grid; grid-template-columns: minmax(0, 1fr) 152px 152px; align-items: center; gap: 8px; }
 .ship-power-track > span { display: flex; align-items: center; gap: 10px; font-size: 22px; }
 .ship-power-step { position: relative; }
-.ship-power-step > svg { pointer-events: none; position: absolute; top: 4px; left: calc(50% - 12px); }
+.ship-power-step > svg { pointer-events: none; position: absolute; top: calc(50% - 12px); left: 4px; }
 .ship-power-step .mpad-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-.ship-power-step .mpad { justify-content: flex-end; height: 52px; padding: 0 2px 3px; }
-.ship-power-step:has(.mpad:not(.off)) > svg { top: 14px; }
+.ship-power-step .mpad { justify-content: center; height: 52px; padding: 2px 4px 2px 34px; }
+.ship-power-step:not(:has(.mpad-badge)) > svg { left: calc(50% - 12px); }
 .ship-power-step .mpad-badge { font-size: 18px; line-height: 1.1; }
 .ship-power-supply { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ship-power-supply section { display: flex; flex-direction: column; gap: 6px; }
@@ -36,3 +36,8 @@
 .ship-emergency > h2::after { display: none; }
 .ship-emergencies { display: flex; flex-direction: column; gap: 24px; }
 .ship-emergencies .mfd-left-cover { min-height: 80px; flex-direction: column; font-size: 20px; overflow-wrap: anywhere; }
+.ship-summary-row { display: flex; gap: 12px; flex: none; }
+.ship-summary-row > .mfd-summary { flex: 1; min-width: 0; }
+.ship-summary-row > .mx-error { display: flex; align-items: center; max-width: 35%; }
+.ship-summary-row > .mx-toast { position: static; transform: none; max-width: 45%; min-width: 0; flex: none; }
+.mx[data-mode] .ship-summary-row > .mx-toast { padding: 0 8px; font-size: 18px; }

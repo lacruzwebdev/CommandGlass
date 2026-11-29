@@ -58,7 +58,7 @@ test('Ship distinguishes missing observations, zero/off, interruption and recove
   state.failed = true;
   await expect(summary).toContainText('Outdated');
   await expect(flight).toContainText('42 m/s');
-  await page.getByRole('tab', { name: 'Weapons', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining', exact: true }).click();
   await expect(flight).toContainText('42 m/s');
   await expect(summary).toContainText('RSI Aurora');
   state.failed = false;
