@@ -12,8 +12,10 @@ test('Ship presents four permanent columns and native Power controls beside obse
     'spaceship_power.v_engineering_assignment_reset', 'spaceship_power.v_power_toggle',
     'spaceship_power.v_power_toggle_thrusters', 'spaceship_general.v_flightready',
   ];
-  await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: ids.map(id => ({
-    id, label: id, keys: 'a', sendable: true, mode: 'tap', plan: { holdMs: 50 },
+  const labels = ['Increase Weapons', 'Decrease Weapons', 'Increase Engines', 'Decrease Engines', 'Increase Shields', 'Decrease Shields',
+    'Increase Cooling', 'Decrease Cooling', 'Reset allocation', 'Main power', 'Engine power', 'Flight Ready'];
+  await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: ids.map((id, index) => ({
+    id, label: labels[index], keys: 'a', sendable: true, mode: 'tap', plan: { holdMs: 50 },
   })) }] } } }));
   await page.goto('/#mandos');
   const columns = ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency'];
@@ -27,8 +29,6 @@ test('Ship presents four permanent columns and native Power controls beside obse
     right = box.x + box.width;
   }
   const power = page.getByRole('region', { name: 'Power', exact: true });
-  const labels = ['Increase Weapons', 'Decrease Weapons', 'Increase Engines', 'Decrease Engines', 'Increase Shields', 'Decrease Shields',
-    'Increase Cooling', 'Decrease Cooling', 'Reset allocation', 'Main power', 'Engine power', 'Flight Ready'];
   for (const label of labels) {
     const button = power.getByRole('button', { name: label, exact: true });
     const box = (await button.boundingBox())!;
@@ -45,10 +45,10 @@ test('Ship unavailable Power remains legible and emergency covers retain native 
   const state = { requests: [] as unknown[], telemetry: { link: 'off', blocks: { vehicle: 0 }, vehicle: null } };
   await mockMfd(page, state);
   await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: [
-    { id: 'spaceship_power.v_power_toggle', keys: null, sendable: false },
-    { id: 'spaceship_power.v_power_toggle_thrusters', keys: ['mouse1'], sendable: false },
-    ...['seat_general.v_eject', 'spaceship_general.v_self_destruct'].map(id => ({ id, keys: ['a'], sendable: true })),
-  ].map(action => ({ ...action, label: action.id, mode: 'press', plan: { holdMs: 50 } })) }] } } }));
+    { id: 'spaceship_power.v_power_toggle', label: 'Main power', keys: null, sendable: false },
+    { id: 'spaceship_power.v_power_toggle_thrusters', label: 'Engine power', keys: ['mouse1'], sendable: false },
+    ...['seat_general.v_eject', 'spaceship_general.v_self_destruct'].map(id => ({ id, label: id, keys: ['a'], sendable: true })),
+  ].map(action => ({ ...action, mode: 'press', plan: { holdMs: 50 } })) }] } } }));
   await page.goto('/#mandos');
   const power = page.getByRole('region', { name: 'Power', exact: true });
   for (const name of ['Main power, Unbound', 'Engine power, Mouse only', 'Flight Ready, Unavailable']) {

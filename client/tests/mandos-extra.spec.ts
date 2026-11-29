@@ -142,7 +142,7 @@ test('loading controls is explicit until the catalogue arrives', async ({ page }
   await expect(page.getByText('Loading controls…', { exact: true })).toHaveCSS('font-size', '18px');
   resume();
   await expect(page.getByText('Loading controls…', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Request hangar / ATC', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'atc request', exact: true })).toBeVisible();
 });
 
 test('send failures remain readable and dismissible without covering actions', async ({ page }, info) => {

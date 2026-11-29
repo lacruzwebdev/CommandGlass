@@ -20,17 +20,17 @@ export function ShipPower({ action: Action }: { action: MfdAction }) {
         <div className="ship-power-step"><Action btn={{ id: plus }} label={t(`Aumentar ${label}`, `Increase ${label}`)} /><Plus aria-hidden /></div>
       </div>)}
     </div>
-    <Action btn={{ id: 'spaceship_power.v_engineering_assignment_reset' }} label={t('Restablecer reparto', 'Reset allocation')} />
+    <Action btn={{ id: 'spaceship_power.v_engineering_assignment_reset' }} fallbackLabel={t('Restablecer reparto', 'Reset allocation')} />
     <div className="ship-power-supply">
       <section aria-label={t('Alimentación general', 'Main power')}>
-        <Action btn={{ id: 'spaceship_power.v_power_toggle' }} label={t('Alimentación general', 'Main power')} />
+        <Action btn={{ id: 'spaceship_power.v_power_toggle' }} fallbackLabel={t('Alimentación general', 'Main power')} />
         <ElectricalState index={POWER_INDEX.plant} label={t('Central observada', 'Observed plant')} />
       </section>
       <section aria-label={t('Alimentación de motores', 'Engine power')}>
-        <Action btn={{ id: 'spaceship_power.v_power_toggle_thrusters' }} label={t('Alimentación de motores', 'Engine power')} />
+        <Action btn={{ id: 'spaceship_power.v_power_toggle_thrusters' }} fallbackLabel={t('Alimentación de motores', 'Engine power')} />
         <ElectricalState index={POWER_INDEX.engines} label={t('Motores observados', 'Observed engines')} />
       </section>
     </div>
-    <div className="ship-flight-ready"><Power size={28} aria-hidden /><Action btn={{ id: 'spaceship_general.v_flightready' }} label="Flight Ready" /></div>
+    <div className="ship-flight-ready"><Power size={28} aria-hidden /><Action btn={{ id: 'spaceship_general.v_flightready' }} fallbackLabel="Flight Ready" /></div>
   </div>;
 }

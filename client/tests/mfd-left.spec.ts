@@ -16,7 +16,7 @@ async function setup(page: Page, unavailable = false, hold = false) {
   await mockMfd(page, state);
   await page.route('**/api/controls', route => route.fulfill({ json: {
     available: true, catalog: { maps: [{ actions: ids.filter((_, i) => !unavailable || i !== 2).map((id, i) => ({
-      id, label: id, keys: unavailable && i === 0 ? null : ['f1'],
+      id, label: ['Main power', 'Engine power', 'Flight Ready', 'Ejection', 'Self-destruct'][ids.indexOf(id)], keys: unavailable && i === 0 ? null : ['f1'],
       sendable: !(unavailable && i === 1), mode: hold ? 'hold' : 'press', plan: { holdMs: 650, taps: 1 },
     })) }] },
   } }));
