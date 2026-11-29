@@ -1,9 +1,11 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { WorkerRequests } from './worker-requests.ts';
 import { validTradeRequest } from '../shared/application-ipc.ts';
+import { registerShipsIpc } from './ships-ipc.ts';
 
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
 export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean) {
+  registerShipsIpc(requests, allowed);
   ipcMain.handle('cg:balance', e => {
     if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
     return requests.request('balance');
