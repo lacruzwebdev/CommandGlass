@@ -33,6 +33,9 @@ for (const layout of [
     await page.goto(`/#${section}`);
     await setPreferences(page, { lang: layout.lang, theme: layout.theme });
     await expect(page.locator('.panel .block-header').first()).toBeVisible();
+    if (section === 'comercio') {
+      await expect(page.getByRole('region', { name: layout.lang === 'en' ? 'Search commodity' : 'Buscar mercancía' })).toBeVisible();
+    }
     if (section === 'archivo' && layout.lang === 'en') {
       await expect(page.getByRole('region', { name: 'Session summary' }).getByRole('heading', { name: /Your last session/ })).toBeVisible();
     }

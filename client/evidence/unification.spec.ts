@@ -6,7 +6,7 @@ import { contractsFixture, detail, missions } from '../tests/contracts-fixture';
 import { combatFixture } from '../tests/combat-review-fixture';
 import { tradeFixture } from '../tests/trade-review-fixture';
 import { archiveFixture } from '../tests/archive-24-fixture';
-import { telemetryFixture } from '../tests/telemetry-fixture';
+import { telemetry, telemetryFixture } from '../tests/telemetry-fixture';
 import { isolate, liveFixture, setPreferences, snapshot } from '../tests/edge-fixture';
 import { controlsFixture } from '../tests/mandos-fixture';
 
@@ -38,6 +38,7 @@ for (const theme of ['Anvil', 'RSI']) for (const section of ['telemetria', 'cont
     await page.goto(`/#${section}`);
     await setPreferences(page, { lang: 'en', theme });
     await expect(page.locator('.block-header').first()).toBeVisible();
+    if (section === 'comercio') await expect(page.getByRole('region', { name: 'Search commodity' })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(output, { recursive: true });
     const files: string[] = [];
@@ -81,10 +82,39 @@ for (const theme of ['Anvil', 'RSI']) for (const section of ['telemetria', 'cont
     await capture('warning-restored');
     await page.getByRole('button', { name: 'Dismiss alert' }).click();
     // Include cards below the first screen, notably Archive's historical totals.
-    for (const [index, card] of (await page.locator('.headed-panel').all()).entries()) {
-      const name = `${theme}-${section}-card-${index + 1}-2560x720.png`;
-      await card.screenshot({ path: resolve(output, name), animations: 'disabled' });
-      files.push(name);
+    const captureCards = async (state = 'card') => {
+      for (const [index, card] of (await page.locator('.headed-panel').all()).entries()) {
+        const name = `${theme}-${section}-${state}-${index + 1}-2560x720.png`;
+        await card.screenshot({ path: resolve(output, name), animations: 'disabled' });
+        files.push(name);
+      }
+    };
+    await captureCards();
+    if (section === 'mapa') {
+      for (const name of ['Route', 'Jumps']) {
+        await page.getByRole('button', { name, exact: true }).click();
+        await capture(name.toLowerCase());
+        await captureCards(name.toLowerCase());
+      }
+    }
+    if (section === 'telemetria') {
+      await page.getByRole('tab', { name: 'Debug', exact: true }).click();
+      await expect(page.getByRole('region', { name: 'Stream', exact: true })).toBeVisible();
+      await capture('debug');
+      await captureCards('debug-card');
+      await page.getByRole('button', { name: 'How to turn on telemetry' }).click();
+      await capture('help');
+      await captureCards('help-card');
+      const foot = telemetry();
+      await page.route('**/api/telemetry*', route => route.fulfill({ json: {
+        ...foot, vehicle: null, weapons: null, actor: { ...foot.actor, locomotion: 1 },
+      } }));
+      await page.reload();
+      await setPreferences(page, { lang: 'en', theme });
+      await page.getByRole('tab', { name: 'Panel', exact: true }).click();
+      await expect(page.getByRole('region', { name: 'Physical status', exact: true })).toBeVisible();
+      await capture('on-foot');
+      await captureCards('on-foot-card');
     }
     writeFileSync(resolve(output, `${theme}-${section}.json`), JSON.stringify({
       commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
