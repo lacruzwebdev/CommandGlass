@@ -1,13 +1,17 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
 import type { LiveMessage } from '../modules/live/index.ts';
+import type { ContactNoteRequest } from './contacts-ipc.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade';
+export type ApplicationOperation = 'balance' | 'trade' | 'contacts' | 'contact' | 'contactNote';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
   subscribeLive(listener: (message: LiveMessage) => void): () => void;
+  contacts(): Promise<ApplicationResult>;
+  contact(name: string): Promise<ApplicationResult>;
+  contactNote(request: ContactNoteRequest): Promise<ApplicationResult>;
 }
 export const unavailable = (): ApplicationResult => ({
   status: 503, body: { code: 'worker_unavailable', error: 'Application worker unavailable. Retry the request.' },

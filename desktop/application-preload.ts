@@ -23,5 +23,8 @@ const application: ApplicationBridge = {
       void ipcRenderer.invoke('cg:live-unsubscribe', token).catch(() => {});
     };
   },
+  contacts: () => ipcRenderer.invoke('cg:contacts'),
+  contact: name => ipcRenderer.invoke('cg:contact', name),
+  contactNote: request => ipcRenderer.invoke('cg:contactNote', request),
 };
 contextBridge.exposeInMainWorld('commandglassApplication', application);
