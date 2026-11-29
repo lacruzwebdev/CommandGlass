@@ -164,6 +164,23 @@ test('a pending down is released when its Ship page disappears before delivery f
   await expect.poll(() => phases).toEqual(['down', 'up']);
 });
 
+test('changing Flight releases an MFD hold while preserving its selected page and subpage', async ({ page }) => {
+  const state = await setup(page, true);
+  const local = page.getByRole('region', { name: 'Ship local MFD', exact: true });
+  await local.getByRole('navigation').getByRole('button', { name: 'Salvage', exact: true }).click();
+  await local.getByRole('button', { name: 'Next settings', exact: true }).click();
+  await local.getByRole('button', { name: 'Spacing axis, While held', exact: true }).dispatchEvent('pointerdown');
+  const id = 'spaceship_salvage.v_salvage_toggle_beam_spacing_axis';
+  await expect.poll(() => state.requests).toEqual([{ id, phase: 'down', confirm: false }]);
+  await page.getByRole('tab', { name: 'Assists', exact: true }).dispatchEvent('click');
+  await expect.poll(() => state.requests).toEqual([
+    { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
+  ]);
+  await expect(local.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
+  await expect(local.getByRole('button', { name: 'Spacing axis, While held', exact: true })).toBeVisible();
+  await expect(local.getByText('2 / 2', { exact: true })).toBeVisible();
+});
+
 test.describe('touch pages', () => {
   test.use({ hasTouch: true });
   test('touch page navigation cancels confirmation and preserves standalone industrial modes', async ({ page }) => {
