@@ -1,0 +1,42 @@
+﻿[
+    {
+        "value":  [
+                      {
+                          "file":  "weapons.png",
+                          "source":  "https://erkul.games/icons/power/weapons.png",
+                          "license":  "Unspecified"
+                      },
+                      {
+                          "file":  "engines.png",
+                          "source":  "https://erkul.games/icons/power/engines.png",
+                          "license":  "Unspecified"
+                      },
+                      {
+                          "file":  "shields.png",
+                          "source":  "https://erkul.games/icons/power/shields.png",
+                          "license":  "Unspecified"
+                      }
+                  ],
+        "Count":  3
+    },
+    {
+        "license":  "Unspecified",
+        "source":  "https://erkul.games/icons/power/coolers.png",
+        "file":  "coolers.png"
+    },
+    {
+        "license":  "Unspecified",
+        "source":  "https://erkul.games/icons/power/life-support.png",
+        "file":  "life-support.png"
+    },
+    {
+        "license":  "Unspecified",
+        "source":  "https://erkul.games/icons/power/radars.png",
+        "file":  "radars.png"
+    },
+    {
+        "license":  "Unspecified",
+        "source":  "https://erkul.games/icons/power/quantum-drives.png",
+        "file":  "quantum-drives.png"
+    }
+]

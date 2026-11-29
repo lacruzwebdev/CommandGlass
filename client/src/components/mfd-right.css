@@ -10,5 +10,6 @@
 .mfd-right-state { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 6px; font-size: 18px; line-height: 1.1; text-align: center; }
 .mfd-right-state.stale { color: var(--amber); }
 @media (min-width: 2200px) {
-  .mfd-right-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(min-content, 1fr)); }
+  .mfd-right-grid { min-height: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .mfd-right-shortcut { min-height: 0; }
 }

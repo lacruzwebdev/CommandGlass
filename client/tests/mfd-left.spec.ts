@@ -16,7 +16,7 @@ async function setup(page: Page, unavailable = false, hold = false) {
   await mockMfd(page, state);
   await page.route('**/api/controls', route => route.fulfill({ json: {
     available: true, catalog: { maps: [{ actions: ids.filter((_, i) => !unavailable || i !== 2).map((id, i) => ({
-      id, label: id, keys: unavailable && i === 0 ? null : ['f1'],
+      id, label: ['Main power', 'Engine power', 'Flight Ready', 'Ejection', 'Self-destruct'][ids.indexOf(id)], keys: unavailable && i === 0 ? null : ['f1'],
       sendable: !(unavailable && i === 1), mode: hold ? 'hold' : 'press', plan: { holdMs: 650, taps: 1 },
     })) }] },
   } }));
@@ -26,17 +26,17 @@ async function setup(page: Page, unavailable = false, hold = false) {
 
 test('left systems operate in Ship and Combat and keep observed power separate from input delivery', async ({ page }) => {
   const state = await setup(page);
-  const left = page.getByRole('complementary', { name: 'Ship systems' });
-  await expect(left).toContainText('Powered');
-  await expect(left).toContainText('Unpowered');
-  for (const label of ['Main power', 'Engine power', 'Flight Ready']) {
+  const left = page.getByRole('region', { name: 'Power', exact: true }).or(page.getByRole('complementary', { name: 'Ship systems' }));
+  const engines = left.getByRole('button', { name: /^Toggle power: Engines/ });
+  await expect(engines).toHaveAccessibleName('Toggle power: Engines · Unpowered');
+  for (const label of ['Main power', 'Toggle power: Engines · Unpowered', 'Flight Ready']) {
     await left.getByRole('button', { name: label, exact: true }).click();
   }
   await expect.poll(() => state.requests).toEqual(ids.slice(0, 3).map(id => ({ id, phase: 'tap', confirm: false })));
-  await expect(left).toContainText('Unpowered');
+  await expect(engines).toHaveAccessibleName('Toggle power: Engines · Unpowered');
   await expect(page.getByRole('status')).toContainText('Input sent');
-  await expect(left.getByRole('button', { name: 'Ejection: lift the cover' })).toBeVisible();
-  await expect(left.getByRole('button', { name: 'Self-destruct: lift the cover' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ejection: lift the cover' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Self-destruct: lift the cover' })).toBeVisible();
   await page.getByRole('tab', { name: 'Combat', exact: true }).click();
   await expect(left.getByRole('button', { name: 'Flight Ready', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('ANVL Arrow');
@@ -52,6 +52,7 @@ test('left systems operate in Ship and Combat and keep observed power separate f
 
 test('startup presents a vertical Engine beside Power, a wide Flight Ready and paired emergencies', async ({ page }) => {
   await setup(page);
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
   const left = page.getByRole('complementary', { name: 'Ship systems' });
   await expect(left.getByRole('heading', { name: 'Ship Startup' })).toBeVisible();
   const engine = left.getByRole('button', { name: 'Engine power', exact: true });
@@ -72,6 +73,7 @@ test('startup presents a vertical Engine beside Power, a wide Flight Ready and p
     expect(box.width).toBeGreaterThanOrEqual(48);
     expect(box.height).toBeGreaterThanOrEqual(48);
   }
+  await page.keyboard.press('Tab');
   await engine.focus();
   await expect(engine).toBeFocused();
   expect(await engine.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
@@ -79,7 +81,7 @@ test('startup presents a vertical Engine beside Power, a wide Flight Ready and p
 
 test('covers require 1.5 seconds, cancel safely and send only the confirmed native emergency', async ({ page }) => {
   const state = await setup(page);
-  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const left = page.getByRole('region', { name: 'Emergency', exact: true });
   for (const [label, id] of [['Ejection', ids[3]!], ['Self-destruct', ids[4]!]]) {
     await left.getByRole('button', { name: `${label}: lift the cover`, exact: true }).click();
     const action = left.getByRole('button', { name: `${label}, Hold 1.5 s`, exact: true });
@@ -107,11 +109,12 @@ test('covers require 1.5 seconds, cancel safely and send only the confirmed nati
 
 test('mode and section changes cancel confirmation and release held startup input', async ({ page }) => {
   const state = await setup(page, false, true);
-  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const left = page;
   for (const target of ['Combat', 'Archive']) {
     await left.getByRole('button', { name: 'Ejection: lift the cover' }).click();
     await left.getByRole('button', { name: 'Ejection, Hold 1.5 s' }).dispatchEvent('pointerdown');
-    await left.getByRole('button', { name: 'Engine power, While held' }).dispatchEvent('pointerdown');
+    const startup = target === 'Combat' ? page.getByRole('region', { name: 'Power', exact: true }) : page.getByRole('complementary', { name: 'Ship systems' });
+    await startup.getByRole('button', { name: target === 'Combat' ? 'Toggle power: Engines · Unpowered, While held' : 'Engine power, While held' }).dispatchEvent('pointerdown');
     await expect.poll(() => state.requests.length).toBe(1);
     if (target === 'Combat') await page.getByRole('tab', { name: target, exact: true }).click();
     else await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: target, exact: true }).click();
@@ -127,44 +130,40 @@ test('mode and section changes cancel confirmation and release held startup inpu
 
 test('bindings retain positions and reasons, and focus rejection is shown independently of observations', async ({ page }) => {
   const state = await setup(page, true);
-  const left = page.getByRole('complementary', { name: 'Ship systems' });
-  for (const name of ['Main power, Unbound', 'Engine power, Mouse only', 'Flight Ready, Unavailable']) {
+  const left = page.getByRole('region', { name: 'Power', exact: true });
+  for (const name of ['Main power, Unbound', 'Toggle power: Engines · Unpowered, Mouse only', 'Flight Ready, Unavailable']) {
     await expect(left.getByRole('button', { name, exact: true })).toBeDisabled();
   }
   expect(state.requests).toEqual([]);
   state.focused = false;
   state.error = 'Star Citizen is not focused';
   await expect(page.getByText('Game not focused', { exact: true })).toBeVisible();
-  await left.getByRole('button', { name: 'Ejection: lift the cover' }).click();
-  await left.getByRole('button', { name: 'Ejection, Hold 1.5 s' }).dispatchEvent('pointerdown');
+  await page.getByRole('button', { name: 'Ejection: lift the cover' }).click();
+  await page.getByRole('button', { name: 'Ejection, Hold 1.5 s' }).dispatchEvent('pointerdown');
   await expect(page.getByRole('status')).toContainText('Star Citizen is not focused');
-  await expect(left).toContainText('Powered');
+  await expect(left.getByRole('button', { name: /^Toggle power: Engines/ })).toHaveAccessibleName(/Unpowered/);
 });
 
 test('missing, partial, outdated and recovered telemetry never invent power or disable startup', async ({ page }) => {
   const state = await setup(page);
-  const main = page.getByRole('region', { name: 'Main power', exact: true });
-  const engines = page.getByRole('region', { name: 'Engine power', exact: true });
-  await expect(main).toContainText('Powered');
+  const engines = page.getByRole('button', { name: /^Toggle power: Engines/ });
+  await expect(engines).toHaveAccessibleName(/Unpowered/);
   state.failed = true;
-  await expect(main).toContainText('Outdated');
-  await expect(engines).toContainText('Unpowered');
+  await expect(engines).toHaveAccessibleName(/Unpowered · Stale reading/);
   await page.getByRole('button', { name: 'Flight Ready', exact: true }).click();
   await expect.poll(() => state.requests.length).toBe(1);
   state.failed = false;
   state.telemetry.vehicle = null;
-  await expect(main).toContainText('No data');
-  await expect(engines).not.toContainText('Unpowered');
+  await expect(engines).toHaveAccessibleName(/No data/);
   state.telemetry.vehicle = { className: 'ANVL Arrow', speed: 20, hydrogen: 0.4, power: [false] };
-  await expect(main).toContainText('Unpowered');
-  await expect(engines).toContainText('No data');
+  await expect(engines).toHaveAccessibleName(/No data/);
   state.telemetry.vehicle.power = [true, true];
-  await expect(engines).toContainText('Powered');
-  await expect(engines).not.toContainText('Outdated');
+  await expect(engines).toHaveAccessibleName('Toggle power: Engines · Powered');
 });
 
 test('keyboard startup and cancelled emergencies preserve observations even after send errors', async ({ page }) => {
   const state = await setup(page);
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
   const left = page.getByRole('complementary', { name: 'Ship systems' });
   state.error = 'Input delivery failed';
   const engine = left.getByRole('button', { name: 'Engine power', exact: true });
@@ -190,6 +189,7 @@ for (const theme of ['Anvil', 'RSI']) {
     await page.route('**/api/settings', route => route.fulfill({ json: { lang: 'en', theme } }));
     await page.route('**/api/stream', route => route.fulfill({ contentType: 'text/event-stream', body: `event: settings\ndata: {"lang":"en","theme":"${theme}"}\n\n` }));
     await page.reload();
+    await page.getByRole('tab', { name: 'Combat', exact: true }).click();
     await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
     const left = page.getByRole('complementary', { name: 'Ship systems' });
     await expect(left.getByRole('heading', { name: 'Ship Startup' })).toBeVisible();

@@ -22,27 +22,33 @@ for (const theme of ['Anvil', 'RSI']) test(`integrated MFD evidence ${theme}`, a
   await page.route('**/api/stream', route => route.fulfill({
     contentType: 'text/event-stream', body: `event: settings\ndata: ${JSON.stringify({ lang: 'en', theme })}\n\n`,
   }));
-  const ids = new Set([...baseActions.map(action => action.id), 'spaceship_power.v_power_toggle_thrusters', 'player.thirdperson']);
+  const ids = new Set([...baseActions.map(action => action.id), 'spaceship_power.v_power_toggle_thrusters', 'player.thirdperson',
+    'spaceship_weapons.v_weapon_staggered_fire_toggle', 'spaceship_weapons.v_weapon_pip_toggle_lead_lag',
+    'spaceship_movement.v_flight_advanced_hud_toggle',
+  ]);
   await page.route('**/api/controls', route => route.fulfill({ json: {
     available: true, catalog: { maps: [{ actions: [...ids].map(id => ({
       id, label: id, keys: ['f1'], sendable: true, mode: 'press', plan: { holdMs: 50 },
     })) }] },
   } }));
   await page.goto('/#mandos');
-  await expect(page.getByRole('heading', { name: 'Energy', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
   await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
-  for (const panel of [
-    page.getByRole('complementary', { name: 'Ship systems', exact: true }),
-    page.getByRole('region', { name: 'Energy MFD page', exact: true }),
-    page.getByRole('complementary', { name: 'Game shortcuts', exact: true }),
-  ]) {
-    await expect(panel).toBeVisible();
-    for (const button of await panel.getByRole('button').all()) await expect(button).toBeEnabled();
-  }
   await page.evaluate(() => document.fonts.ready);
   const files: string[] = [];
   for (const mode of ['Ship', 'Combat']) {
     await page.getByRole('tab', { name: mode, exact: true }).click();
+    const panels = mode === 'Ship'
+      ? ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency'].map(name => page.getByRole('region', { name, exact: true }))
+      : [
+        page.getByRole('complementary', { name: 'Ship systems', exact: true }),
+        page.getByRole('region', { name: 'Energy MFD page', exact: true }),
+        page.getByRole('complementary', { name: 'Game shortcuts', exact: true }),
+      ];
+    for (const panel of panels) {
+      await expect(panel).toBeVisible();
+      for (const button of await panel.getByRole('button').all()) await expect(button).toBeEnabled();
+    }
     for (const covers of ['closed', 'open']) {
       if (covers === 'open') {
         await page.getByRole('button', { name: 'Ejection: lift the cover', exact: true }).click();

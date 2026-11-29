@@ -23,9 +23,16 @@ test('Ship and Combat show legible actions and separated touch targets', async (
       expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);
     }
     await expect(page.getByRole('button', { name: 'Increase Engines, While held', exact: true })).toBeVisible();
-    const label = page.getByRole('heading', { name: 'Thrusters', exact: true });
+    const label = page.getByText(mode === 'Ship' ? 'ATC' : 'Flight Ready', { exact: true });
     expect(await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
-    expect(await label.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await label.evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
+      const button = el.closest('button')!.getBoundingClientRect();
+      return text.left >= button.left && text.right <= button.right
+        && text.top >= button.top && text.bottom <= button.bottom;
+    })).toBe(true);
     await expect(page.getByText('Game ready', { exact: true })).toHaveCSS('font-size', '18px');
     await info.attach(mode, { body: await page.screenshot({ path: info.outputPath(`${mode}.png`) }), contentType: 'image/png' });
   }
@@ -35,7 +42,7 @@ test('tap, hold/release and emergency confirmation preserve the action protocol'
   const sent = await controlsFixture(page);
   await page.clock.install();
   await page.goto('/#mandos');
-  await page.getByRole('button', { name: 'atc request', exact: true }).tap();
+  await page.getByRole('button', { name: 'ATC', exact: true }).tap();
   await expect.poll(() => sent).toEqual([{ id: 'spaceship_movement.v_atc_request', phase: 'tap', confirm: false }]);
   for (const [mode, name, id] of [['Ship', 'Increase Engines', holdId], ['Combat', 'Increase Weapons', combatHoldId]]) {
     await page.getByRole('tab', { name: new RegExp(`^${mode}`) }).tap();

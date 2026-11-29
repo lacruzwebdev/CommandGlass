@@ -10,10 +10,8 @@ import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import './mandos-edge.css';
 import { AlertSoundButton } from '../components/AlertCenter.tsx';
-import { Mfd } from '../components/Mfd.tsx';
-import { MfdPages } from '../components/MfdPages.tsx';
-import { MfdLeft } from '../components/MfdLeft.tsx';
-import { MfdRight } from '../components/MfdRight.tsx';
+import { ShipControls } from '../components/ShipControls.tsx';
+import { CombatControls } from '../components/CombatControls.tsx';
 
 /**
  * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, minería,
@@ -248,9 +246,9 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
   const [saved, setSaved] = useState<Saved>(loadSaved);
-  const [mfdContext, setMfdContext] = useState(0);
   const [overlay, setOverlay] = useState<'none' | 'emergency' | 'search'>('none');
   const [searchMissing, setSearchMissing] = useState(false);
+  const [shipContext, setShipContext] = useState(0);
   const [toast, setToast] = useState<{ kind: 'warn' | 'err' | 'ok'; text: string } | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const focus = useFocus();
@@ -283,7 +281,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
     return recent?.type === 'health.downed' && Date.now() - Date.parse(recent.ts) < 10 * 60_000;
   }, [liveEvents]);
 
-  const releaseContext = JSON.stringify([modeId, overlay, snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused]);
+  const releaseContext = JSON.stringify([modeId, overlay, snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused, shipContext]);
   const ctx: Ctx = useMemo(() => ({
     releaseContext,
     byId,
@@ -303,6 +301,14 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
     setSaved({ mode: id });
     setOverlay('none');
   };
+  const catalogueStatus = !data
+    ? <div className="mx-error" role="status">{t('Cargando controles…', 'Loading controls…')}</div>
+    : data.error ? <div className="mx-error" role="alert">{data.error}</div> : null;
+  const feedback = toast && <div className={`toast command-feedback ${toast.kind}`} role="status">
+    <span className="mx-toast-dot" />
+    <span className="mx-toast-text">{toast.text}</span>
+    <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss message')}><X size={20} aria-hidden /></button>
+  </div>;
 
   return (
     <MandosCtx.Provider value={ctx}>
@@ -330,17 +336,15 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
           </div>
         </header>
 
-        {!data && <div className="mx-error" role="status">{t('Cargando controles…', 'Loading controls…')}</div>}
-        {data?.error && <div className="mx-error" role="alert">{data.error}</div>}
+        {modeId !== 'nave' && catalogueStatus}
 
         {!integrated && <div className="mx-top">
           {mode.top.map((btn, i) => <Pad key={`${mode.id}-top-${i}`} btn={btn} />)}
         </div>}
 
         <div className="mx-body">
-          {integrated ? <Mfd key={modeId} inert={overlay !== 'none'} action={Pad} left={<MfdLeft key={mfdContext} action={Pad} />} right={<MfdRight key={mfdContext} action={Pad} />}>
-            <MfdPages action={Pad} onContextChange={() => setMfdContext((value) => value + 1)} />
-          </Mfd> : <>
+          {modeId === 'nave' ? <ShipControls status={catalogueStatus} inert={overlay !== 'none'} action={Pad} onContextChange={() => setShipContext(value => value + 1)} />
+            : modeId === 'combate' ? <CombatControls inert={overlay !== 'none'} action={Pad} /> : <>
           <div className="mx-side left" inert={overlay !== 'none'}>{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero" inert={overlay !== 'none'}>
             <Hero mode={mode} />
@@ -355,11 +359,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
           {overlay === 'search' && <SearchSheet missingOnly={searchMissing} setMissingOnly={setSearchMissing} onClose={() => setOverlay('none')} />}
         </div>
 
-        {toast && <div className={`mx-toast ${toast.kind}`} role="status">
-          <span className="mx-toast-dot" />
-          <span className="mx-toast-text">{toast.text}</span>
-          <button type="button" className="mx-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss message')}><X size={20} aria-hidden /></button>
-        </div>}
+        {feedback}
 
         {integrated ? navigation : <footer className="mx-dock" aria-label={t('Siempre a mano', 'Always at hand')}>
           {DOCK_LEFT.map((btn, i) => <Pad key={`dl${i}`} btn={btn} className="dock" />)}

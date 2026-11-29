@@ -36,6 +36,16 @@ function enc(fields: Field[]): Buffer {
 const f = (x: number) => ({ f32: x });
 const MAXF = 3.4028234663852886e38;
 
+test('ship observations distinguish missing blocks from protobuf zero and off defaults', () => {
+  const ship = (fields: Field[]) => readFrame(enc([[3, [[2, fields]]]]))!.vehicle!;
+  const missing = ship([[1, 'Ship']]);
+  for (const key of ['speed', 'hydrogen', 'heading', 'altitude'] as const) assert.equal(missing[key], null);
+  assert.deepEqual(missing.power, Array(9).fill(null));
+  const defaults = ship([[8, [[3, []]]], [9, []]]);
+  for (const key of ['speed', 'hydrogen', 'heading', 'altitude'] as const) assert.equal(defaults[key], 0);
+  assert.deepEqual(defaults.power, Array(9).fill(false));
+});
+
 // Fotograma real de la Aurora Mk II a 1230 m/s (LIVE 4.10.201), reducido.
 const shipFrame = enc([
   [3, [[2, [
@@ -76,8 +86,8 @@ test('telemetría: lee la nave, las armas y el personaje de un fotograma real', 
   assert.deepEqual(v.annunciators, [1, 4, 1, 2, 2, 1, 1, 1, 1, 1]);
   assert.equal(v.landed, false);
   assert.equal(v.gear, 1);
-  assert.ok(Math.abs(v.speed - 1229.99) < 0.01);
-  assert.ok(Math.abs(v.hydrogen - 0.9944) < 1e-4);
+  assert.ok(v.speed != null && Math.abs(v.speed - 1229.99) < 0.01);
+  assert.ok(v.hydrogen != null && Math.abs(v.hydrogen - 0.9944) < 1e-4);
   assert.ok(Math.abs(v.gForceMax - 19.08) < 0.01);
   assert.equal(v.boost.engaged, false);
   assert.ok(Math.abs(v.boost.reserves - 0.8994) < 1e-4);

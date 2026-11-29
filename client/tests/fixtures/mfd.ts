@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { telemetry } from '../telemetry-fixture';
 import { archiveDataFixture } from '../archive-24-fixture';
 
 interface MfdState {
@@ -29,6 +30,15 @@ export async function mockMfd(page: Page, state: MfdState) {
   });
   await page.route('**/api/telemetry', route => {
     if (state.reads !== undefined) state.reads++;
-    return state.failed ? route.abort() : route.fulfill({ json: state.telemetry });
+    // Scenarios override fields; the HTTP contract always supplies a complete vehicle.
+    const snapshot = state.telemetry;
+    const json = snapshot && typeof snapshot === 'object' && 'vehicle' in snapshot
+      && snapshot.vehicle && typeof snapshot.vehicle === 'object'
+      ? { ...snapshot, vehicle: {
+        ...telemetry().vehicle, name: '', className: '', gear: 0, vtol: 0,
+        speed: null, hydrogen: null, heading: null, altitude: null, radarAltitude: null,
+        power: Array(9).fill(null), ...snapshot.vehicle,
+      } } : snapshot;
+    return state.failed ? route.abort() : route.fulfill({ json });
   });
 }

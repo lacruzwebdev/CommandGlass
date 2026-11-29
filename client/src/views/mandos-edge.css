@@ -105,3 +105,8 @@
   .mx-head { min-height: 110px; padding-bottom: 58px; }
   .mx-head .mx-tabs { top: auto; bottom: 0; transform: translateX(-50%); }
 }
+
+.command-feedback { display:flex; align-items:center; gap:10px; font-size:20px; }
+.command-feedback.ok .mx-toast-dot {background:var(--green)}
+.command-feedback.warn .mx-toast-dot {background:var(--amber)}
+.command-feedback.err .mx-toast-dot {background:var(--red)}

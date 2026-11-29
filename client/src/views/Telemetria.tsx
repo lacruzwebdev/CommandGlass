@@ -17,7 +17,7 @@ type Bi = [string, string];
 
 // ---------------------------------------------------------------- formato
 
-const fx = (v: number, d = 0) => new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+const fx = (v: number | null, d = 0) => v == null ? '—' : new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 const pct = (v: Vital) => (v.max > 0 ? (100 * v.current) / v.max : v.current);
 const level = (p: number) => (p > 50 ? 'ok' : p > 25 ? 'warn' : 'bad');
 const secs = (ms: number) => fx(ms / 1000, ms < 10_000 ? 1 : 0);
@@ -311,7 +311,7 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
   const chips = [v.landed ? t('Aterrizada', 'Landed') : t('En vuelo', 'Flying')];
   if (GEAR[v.gear]) chips.push(bi(t, GEAR[v.gear], ''));
   if (VTOL[v.vtol]) chips.push(bi(t, VTOL[v.vtol], ''));
-  const noData = t('Sin dato en el espacio', 'No data in space');
+
   return (
     <section className="panel tl-nave" aria-label={t('Nave', 'Ship')} tabIndex={0}>
       <PanelHead icon={Rocket} title={t('Nave', 'Ship')} extra={<span className="badge green">{t('Encendida', 'Powered')}</span>} />
@@ -328,73 +328,28 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
           ))}
         </div>
       </div>
-      <div className="tl-ann-head">
-        <h3 className="tl-sub flat">{t('Luces de aviso', 'Warning lights')}</h3>
-      </div>
-      <div className="tl-ann">
-        {ANN.map((a, i) => {
-          const s = ANN_STATE[v.annunciators[i] ?? 0] ?? UNKNOWN_STATE;
-          return (
-            <div key={a.code} className={`tl-light ${s.tone} ${s.flash ? 'flash' : ''}`} role="img" aria-label={`${a.code} · ${t(a.name[0], a.name[1])} · ${t(s.label[0], s.label[1])}`}>
-              <span className="code">{a.code}</span>
-              <span className="name">{t(a.name[0], a.name[1])}</span>
-              {s === UNKNOWN_STATE && <span className="state">{t(s.label[0], s.label[1])}</span>}
-            </div>
-          );
-        })}
-      </div>
+      <WarningLights t={t} v={v} />
       <div className="tl-hero">
-        <div>
-          <div className="k">{t('Velocidad', 'Speed')}</div>
-          <div className="tl-speed">
-            {fx(v.speed, 0)}
-            <Unit>m/s</Unit>
-          </div>
-        </div>
+        <SpeedReading t={t} speed={v.speed} />
         <Heading t={t} deg={v.heading} />
-        <div className="right">
-          <div className="k">{t('Vertical', 'Vertical')}</div>
-          <div className="tl-vs">
-            {fx(v.verticalSpeed, 1)}
-            <Unit>m/s</Unit>
-          </div>
-        </div>
+        <VerticalReading t={t} speed={v.verticalSpeed} />
       </div>
-      <div className="tl-instr">
-        <Instr k={t('Hidrógeno', 'Hydrogen')} v={fx(v.hydrogen * 100, 1)} u="%" bar={v.hydrogen * 100} tone={v.hydrogen < 0.25 ? 'warn' : 'accent'} />
-        <Instr
-          k={t('Boost', 'Boost')}
-          chip={v.boost.engaged ? t('Activo', 'Active') : undefined}
-          v={fx(v.boost.reserves * 100, 0)}
-          u="%"
-          bar={v.boost.reserves * 100}
-          tone={v.boost.reserves < 0.3 ? 'warn' : 'accent'}
-        />
-        <Instr k={t('Fuerza G', 'G-force')} v={fx(v.gForce, 1)} u="G" note={t(`Máx. ${fx(v.gForceMax, 1)} G`, `Max ${fx(v.gForceMax, 1)} G`)} />
-        <Instr k={t('Altitud', 'Altitude')} v={v.altitude == null ? '—' : n(v.altitude)} u={v.altitude == null ? '' : 'm'} note={v.altitude == null ? noData : undefined} />
-        <Instr k={t('Alt. radar', 'Radar alt.')} v={v.radarAltitude == null ? '—' : n(v.radarAltitude)} u={v.radarAltitude == null ? '' : 'm'} note={v.radarAltitude == null ? noData : undefined} />
-        <Instr
-          k={t('Densidad', 'Density')}
-          v={v.atmosphericDensity == null ? '—' : fx(v.atmosphericDensity, 2)}
-          u={v.atmosphericDensity == null ? '' : 'kg/m³'}
-          note={v.atmosphericDensity == null ? t('Fuera de la atmósfera', 'Outside the atmosphere') : undefined}
-        />
-      </div>
+      <FlightReadings t={t} v={v} />
     </section>
   );
 }
 
-function Instr({ k, v, u, bar, tone, note, chip }: { k: string; v: string; u: string; bar?: number; tone?: 'warn' | 'accent'; note?: string; chip?: string }) {
+export function Instr({ k, v, u, bar, tone, note, chip, active, emptyLabel }: { k: string; v: string; u: string; bar?: number; tone?: 'warn' | 'accent'; note?: string; chip?: string; active?: boolean; emptyLabel?: string }) {
   return (
-    <div className="tl-ins">
+    <div className="tl-ins" data-active={active || undefined}>
       <span className="k">
         {k}
         {chip && <span className="tl-mini">{chip}</span>}
       </span>
-      <span className={`v ${v === '—' ? 'none' : ''}`}>
+      {v === '—' && emptyLabel ? <small className="tl-note">{emptyLabel}</small> : <span className={`v ${v === '—' ? 'none' : ''}`}>
         {v}
         {u && <Unit>{u}</Unit>}
-      </span>
+      </span>}
       {bar != null && <Bar value={bar} tone={tone ?? 'accent'} />}
       {note && <small className="tl-note">{note}</small>}
     </div>
@@ -402,7 +357,8 @@ function Instr({ k, v, u, bar, tone, note, chip }: { k: string; v: string; u: st
 }
 
 /** Cinta de rumbo: ±40° alrededor del actual, con marcas cada 5° y número cada 10°. */
-function Heading({ t, deg }: { t: T; deg: number }) {
+export function Heading({ t, deg }: { t: T; deg: number | null }) {
+  if (deg == null) return <div className="tl-heading"><span className="k">{t('Rumbo', 'Heading')} <strong>—</strong></span></div>;
   const ticks = [];
   for (let d = Math.floor((deg - 40) / 5) * 5; d <= deg + 40; d += 5) {
     const left = 50 + (d - deg) * (50 / 40);
@@ -431,13 +387,13 @@ function PowerPanel({ t, v }: { t: T; v: Vehicle }) {
   const on = v.power.filter(Boolean).length;
   return (
     <section className="panel tl-power" aria-label={t('Energía', 'Power')} tabIndex={0}>
-      <PanelHead icon={Zap} title={t('Energía', 'Power')} extra={<span className="tl-count">{t(`${on} de ${v.power.length}`, `${on} of ${v.power.length}`)}</span>} />
+      <PanelHead icon={Zap} title={t('Energía', 'Power')} extra={<span className="tl-count">{v.power.some(value => value == null) ? t('Sin datos', 'No data') : t(`${on} de ${v.power.length}`, `${on} of ${v.power.length}`)}</span>} />
       <div className="tl-power-grid">
         {POWER.map((label, i) => (
           <div key={label[0]} className={`tl-sysbox ${v.power[i] ? 'on' : ''}`}>
             <span className="sdot" aria-hidden />
             <span className="txt">{t(label[0], label[1])}</span>
-            {!v.power[i] && <span className="tl-sr">{t('apagado', 'off')}</span>}
+            {v.power[i] == null ? <span>{t('Sin datos', 'No data')}</span> : !v.power[i] && <span className="tl-sr">{t('apagado', 'off')}</span>}
           </div>
         ))}
       </div>
@@ -863,4 +819,65 @@ async function copyText(text: string): Promise<boolean> {
   }
   area.remove();
   return ok;
+}
+
+export function SpeedReading({ t, speed }: { t: T; speed: number | null }) { return (<div>
+          <div className="k">{t('Velocidad', 'Speed')}</div>
+          <div className="tl-speed">
+            {fx(speed, 0)}
+            <Unit>m/s</Unit>
+          </div>
+        </div>); }
+export function VerticalReading({ t, speed }: { t: T; speed: number | null }) {
+  return <div className="right">
+    <div className="k">{t('Vertical', 'Vertical')}</div>
+    <div className="tl-vs">{fx(speed, 1)}<Unit>m/s</Unit></div>
+  </div>;
+}
+
+export function FlightReadings({ t, v }: { t: T; v: Vehicle | null }) {
+  const noData = t('Sin dato en el espacio', 'No data in space');
+  return (
+      <div className="tl-instr">
+        <Instr k={t('Hidrógeno', 'Hydrogen')} v={fx(v?.hydrogen == null ? null : v.hydrogen * 100, 1)} u="%" bar={v?.hydrogen == null ? undefined : v.hydrogen * 100} tone={v?.hydrogen != null && v.hydrogen < 0.25 ? 'warn' : 'accent'} />
+        <Instr
+          k={t('Boost', 'Boost')}
+          active={v?.boost.engaged}
+          chip={v?.boost.engaged ? t('Activo', 'Active') : undefined}
+          v={fx(v ? v.boost.reserves * 100 : null, 0)}
+          u="%"
+          bar={v ? v.boost.reserves * 100 : undefined}
+          tone={v && v.boost.reserves < 0.3 ? 'warn' : 'accent'}
+        />
+        <Instr k={t('Fuerza G', 'G-force')} v={fx(v?.gForce ?? null, 1)} u="G" note={t(`Máx. ${fx(v?.gForceMax ?? null, 1)} G`, `Max ${fx(v?.gForceMax ?? null, 1)} G`)} />
+        <Instr k={t('Altitud', 'Altitude')} v={v?.altitude == null ? '—' : n(v.altitude)} u={v?.altitude == null ? '' : 'm'} emptyLabel={v ? noData : undefined} />
+        <Instr k={t('Alt. radar', 'Radar alt.')} v={v?.radarAltitude == null ? '—' : n(v.radarAltitude)} u={v?.radarAltitude == null ? '' : 'm'} emptyLabel={v ? noData : undefined} />
+        <Instr
+          k={t('Densidad', 'Density')}
+          v={v?.atmosphericDensity == null ? '—' : fx(v.atmosphericDensity, 2)}
+          u={v?.atmosphericDensity == null ? '' : 'kg/m³'}
+          note={v && v.atmosphericDensity == null ? t('Fuera de la atmósfera', 'Outside the atmosphere') : undefined}
+        />
+      </div>
+  );
+}
+
+export function WarningLights({ t, v, showTitle = true }: { t: T; v: Vehicle | null; showTitle?: boolean }) {
+  return <>
+      {showTitle && <div className="tl-ann-head">
+        <h3 className="tl-sub flat">{t('Luces de aviso', 'Warning lights')}</h3>
+      </div>}
+      <div className="tl-ann">
+        {ANN.map((a, i) => {
+          const s = ANN_STATE[v?.annunciators[i] ?? 0] ?? UNKNOWN_STATE;
+          return (
+            <div key={a.code} className={`tl-light ${s.tone} ${s.flash ? 'flash' : ''}`} role="img" aria-label={`${a.code} · ${t(a.name[0], a.name[1])} · ${t(s.label[0], s.label[1])}`}>
+              <span className="code">{a.code}</span>
+              <span className="name">{t(a.name[0], a.name[1])}</span>
+              {s === UNKNOWN_STATE && <span className="state">{t(s.label[0], s.label[1])}</span>}
+            </div>
+          );
+        })}
+      </div>
+  </>;
 }

@@ -1,4 +1,6 @@
 .mfd { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 12px; }
+.ship-observations { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ship-observations .mfd-summary { min-width: 0; flex-wrap: wrap; gap: 8px 20px; }
 .mfd-summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 18px; border: 1px solid var(--seam); background: var(--panel); font-size: 20px; }
 .mfd-summary.stale, .mfd-electrical.stale { color: var(--amber); }
 .mfd-zones { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(650px, 2.5fr) minmax(280px, 1.2fr); grid-template-rows: minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }
