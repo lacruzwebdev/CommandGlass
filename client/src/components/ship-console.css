@@ -18,9 +18,11 @@
 .ship-power-supply { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ship-power-supply section { display: flex; flex-direction: column; gap: 6px; }
 .ship-power > .mpad, .ship-power-supply .mpad { flex-direction: row; min-height: 48px; padding: 4px; gap: 4px; }
-.ship-power-supply .mpad { flex-wrap: wrap; }
+.ship-power > .mpad, .ship-power-supply .mpad { flex-wrap: wrap; }
+.ship-power .mpad-label { max-width: 100%; }
 .ship-power-supply .mpad-badge { padding: 0 3px; }
 .ship-power-supply .mfd-electrical { gap: 2px 8px; }
+.ship-power-supply .mfd-electrical > span:first-child { flex-basis: auto; }
 .ship-flight-ready { margin-top: auto; position: relative; }
 .ship-flight-ready > svg { position: absolute; z-index: 1; pointer-events: none; top: calc(50% - 14px); left: 20px; color: var(--accent); }
 .ship-flight-ready .mpad { min-height: 64px; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }

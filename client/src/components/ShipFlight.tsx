@@ -40,7 +40,7 @@ export function ShipFlight({ action: Action, context, onContextChange }: {
     <div className="ship-flight-actions" role="tabpanel" id="ship-flight-panel"
       aria-labelledby={`ship-flight-${selected}`} key={`${selected}-${context}`}>
       {pages.find(page => page.id === selected)!.actions.map(([id, label]) => <div key={id}>
-        <Action btn={{ id: id! }} label={label} />
+        <Action btn={{ id: id! }} fallbackLabel={label} />
         {(id === 'spaceship_movement.v_toggle_landing_system' || id === 'spaceship_movement.v_vtol_toggle')
           && <ShortcutState id={id} />}
       </div>)}

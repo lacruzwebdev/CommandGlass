@@ -34,7 +34,7 @@ test('tap, hold/release and emergency confirmation preserve the action protocol'
   const sent = await controlsFixture(page);
   await page.clock.install();
   await page.goto('/#mandos');
-  await page.getByRole('button', { name: 'Request hangar / ATC', exact: true }).tap();
+  await page.getByRole('button', { name: 'atc request', exact: true }).tap();
   await expect.poll(() => sent).toEqual([{ id: 'spaceship_movement.v_atc_request', phase: 'tap', confirm: false }]);
   for (const [mode, name, id] of [['Ship', 'Increase Engines', holdId], ['Combat', 'Increase Weapons', combatHoldId]]) {
     await page.getByRole('tab', { name: new RegExp(`^${mode}`) }).tap();

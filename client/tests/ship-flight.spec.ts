@@ -104,7 +104,7 @@ test('Flight releases held actions on cancel, blur, local pagination and MFD con
   } } };
   await mockMfd(page, state);
   await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions:
-    [id, powerId].map(id => ({ id, label: id, keys: ['a'], sendable: true, mode: 'hold', plan: { holdMs: 50 } })),
+    [[id, 'Auto land'], [powerId, 'Main power']].map(([id, label]) => ({ id, label, keys: ['a'], sendable: true, mode: 'hold', plan: { holdMs: 50 } })),
   }] } } }));
   await page.goto('/#mandos');
   const flight = page.getByRole('region', { name: 'Flight', exact: true });

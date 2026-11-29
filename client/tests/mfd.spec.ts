@@ -16,7 +16,7 @@ async function setup(page: Page, bindings = false, hold = false) {
   await mockMfd(page, state);
   await page.route('**/api/controls', (route) => route.fulfill({ json: {
     available: true, catalog: { maps: [{ actions: ids.filter((id) => !bindings || id !== 'weapons_increase').map((id) => ({
-      id: prefix + id, label: id, keys: bindings && id === 'engine_increase' ? null : ['f1'],
+      id: prefix + id, label: id === 'reset' ? 'Reset allocation' : id, keys: bindings && id === 'engine_increase' ? null : ['f1'],
       sendable: !(bindings && id === 'shields_increase'), mode: hold ? 'hold' : 'press', plan: { holdMs: 50 },
     })) }] },
   } }));

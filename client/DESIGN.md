@@ -361,7 +361,8 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
   recortados y Power nativo sin indicadores de reparto simulados. La alimentación
   observada acompaña a general/motores; Flight Ready está destacado debajo.
   Flight, Systems y páginas tienen puntos de integración independientes para #45–47.
-  Detalles y pruebas: `../docs/validation/ship-44.md`.
+  Detalles y pruebas: `../docs/validation/ship-44.md`. Revisión de nombres
+  localizados y geometría con catálogo: `../docs/validation/ship-review.md`.
 - **Combate: MFD integrado (#31, entrega Energía #32).** Cabecera de modos, resumen permanente
   (identidad, velocidad, hidrógeno y vigencia), tres zonas y diez accesos de sección:
   navegación derecha compartida en Edge y franja compacta fuera de Edge.
