@@ -1,15 +1,19 @@
 import { app, BrowserWindow, ipcMain, utilityProcess } from 'electron';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WorkerRequests } from '../worker-requests.ts';
 import { registerApplicationIpc } from '../application-ipc.ts';
 
 // Test-only composition: real Electron windows, preloads and isolated worker.
 // Simulation controls exist only in this entry point, never in the renderer bridge.
-const directory = mkdtempSync(join(tmpdir(), 'cg-desktop-'));
+const directory = process.env.CG_DESKTOP_DIRECTORY;
+if (!directory) throw new Error('Desktop fixture requires CG_DESKTOP_DIRECTORY');
 app.setPath('userData', join(directory, 'user'));
-app.whenReady().then(boot);
+app.whenReady().then(async () => {
+  // Exercise launch returning before fixture initialization on fast/loaded hosts.
+  const delay = Number(process.env.CG_DESKTOP_BOOT_DELAY_MS ?? 0);
+  if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+  boot();
+});
 function boot() {
   for (const [channel, value] of Object.entries({
     'cg:get-update': null, 'cg:get-screens': { screens: [], max: 3 },
