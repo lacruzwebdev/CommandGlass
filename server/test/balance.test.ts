@@ -19,6 +19,8 @@ import { LiveTailer } from '../src/ingest/tailer.ts';
 import { Store } from '../src/store/db.ts';
 import { setSetting } from '../src/store/economy.ts';
 import { emptyState } from '../src/state/reducer.ts';
+import { GameBalance } from '../../modules/balance/index.ts';
+import { sqliteBalance } from '../src/adapters/balance/sqlite.ts';
 
 async function fixture(t: TestContext, directory?: string, options: { market?: boolean; gameDir?: string; tailerFirst?: boolean } = {}) {
   const dir = directory ?? mkdtempSync(join(tmpdir(), 'commandglass-balance-'));
@@ -65,7 +67,8 @@ async function fixture(t: TestContext, directory?: string, options: { market?: b
     bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
     wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
     community: new CommunityContracts(dir, dir), uex,
-    starmap: new GameStarmap(dir), telemetry, now: () => now,
+    starmap: new GameStarmap(dir), telemetry,
+    balance: new GameBalance(sqliteBalance(store), () => now, options.gameDir ?? dir),
   });
   await once(server, 'listening');
   if (!options.tailerFirst) tailer.start();

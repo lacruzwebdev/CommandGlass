@@ -1,21 +1,26 @@
-import { balanceFreshnessRemaining, type Balance } from '../../../shared/balance.ts';
-import type { Store } from './db.ts';
-import { getSetting, setSetting } from './economy.ts';
+import { balanceFreshnessRemaining, type Balance } from './contract.ts';
 
-type Context = { gameDir?: string; build?: string; accountId?: string; geid?: string; name?: string };
+export type Context = { gameDir?: string; build?: string; accountId?: string; geid?: string; name?: string };
+export type Reading = { amount: number; receivedAt: string };
+export interface BalancePersistence {
+  load(): { last: Reading | null; context: Context };
+  save(last: Reading | null, context: Context): void;
+  loginForSession(sessionId: number): Record<string, unknown> | null;
+}
 
 export class GameBalance {
   private last: { amount: number; receivedAt: string } | null = null;
   private live = false;
   private readonly now: () => number;
-  private readonly store: Store;
+  private readonly persistence: BalancePersistence;
   private context: Context;
 
-  constructor(store: Store, now: () => number, gameDir: string) {
-    this.store = store;
+  constructor(persistence: BalancePersistence, now: () => number, gameDir: string) {
+    this.persistence = persistence;
     this.now = now;
-    this.last = getSetting(store, 'gameBalance');
-    this.context = getSetting(store, 'gameBalanceContext') ?? {};
+    const saved = persistence.load();
+    this.last = saved.last;
+    this.context = saved.context;
     this.observe({ gameDir: gameDir.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase() });
   }
 
@@ -23,9 +28,8 @@ export class GameBalance {
   session(sessionId: number | null, build: string | null): void {
     this.observe({ build: build ?? undefined });
     if (sessionId === null) return;
-    const row = this.store.db.prepare("SELECT data FROM events WHERE session_id = ? AND type = 'session.login' ORDER BY id DESC LIMIT 1")
-      .get(sessionId) as { data: string } | undefined;
-    if (row) this.login(JSON.parse(row.data) as Record<string, unknown>);
+    const login = this.persistence.loginForSession(sessionId);
+    if (login) this.login(login);
   }
 
   /** Solo el login verifica la identidad: LiveState puede heredar el jugador anterior. */
@@ -41,10 +45,7 @@ export class GameBalance {
       this.last = null;
       this.live = false;
       Object.assign(this.context, Object.fromEntries(entries));
-      this.store.transaction(() => {
-        setSetting(this.store, 'gameBalance', null);
-        setSetting(this.store, 'gameBalanceContext', this.context);
-      });
+      this.persistence.save(null, this.context);
     }
   }
 
@@ -52,7 +53,7 @@ export class GameBalance {
     this.live = amount !== null && Number.isSafeInteger(amount) && amount >= 0;
     if (this.live) {
       this.last = { amount: amount!, receivedAt: new Date(this.now()).toISOString() };
-      setSetting(this.store, 'gameBalance', this.last);
+      this.persistence.save(this.last, this.context);
     }
   }
 

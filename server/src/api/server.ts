@@ -19,7 +19,7 @@ import type { GameStarmap } from '../game/starmap.ts';
 import type { GameTelemetry, TelemetryFrame } from '../game/telemetry.ts';
 import { addClientReport, buildDiagnostics } from '../diagnostics.ts';
 import { getSetting, loadEconomy, setSetting, type Purchase } from '../store/economy.ts';
-import { GameBalance } from '../store/balance.ts';
+import type { GameBalance } from '../../../modules/balance/index.ts';
 import { saveUexToken } from '../store/uexToken.ts';
 import { buildWrapped } from '../store/wrapped.ts';
 import { alertsFor } from '../alerts.ts';
@@ -55,7 +55,7 @@ export interface ServerDeps {
   uex: UexMarket;
   starmap: GameStarmap;
   telemetry: GameTelemetry;
-  now?: () => number;
+  balance: GameBalance;
 }
 
 /** Acciones que no se envían sin una confirmación explícita desde la interfaz. */
@@ -81,8 +81,7 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, now = Date.now }: ServerDeps) {
-  const balance = new GameBalance(store, now, config.gameDir);
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance }: ServerDeps) {
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();

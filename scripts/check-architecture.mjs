@@ -1,0 +1,84 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import ts from 'typescript';
+
+const root = resolve(process.argv[2] ?? '.');
+const paths = [];
+function walk(dir) {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', 'dist', 'build'].includes(entry.name)) continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) walk(path);
+    else if (/\.(?:ts|tsx|mjs|js)$/.test(path)) paths.push(path);
+  }
+}
+for (const scope of ['modules', 'server/src', 'client/src', 'desktop', 'shared']) walk(join(root, scope));
+const name = path => relative(root, path).replaceAll('\\', '/');
+const capability = path => /^modules\/([^/]+)\//.exec(name(path))?.[1];
+const errors = [];
+const inventoryPath = join(root, 'docs/agents/legacy-architecture.json');
+const inventory = existsSync(inventoryPath) ? JSON.parse(readFileSync(inventoryPath, 'utf8')) : {};
+const legacy = new Set(Object.entries(inventory).flatMap(([dir, files]) => files.map(file => `${dir}/${file}`)));
+const migrated = new Set(['server/src/main.ts', 'client/src/balance.tsx', 'shared/balance.ts']);
+const graph = new Map(paths.map(path => [path, []]));
+for (const file of paths) {
+  if (!capability(file) && !name(file).startsWith('server/src/adapters/') && !migrated.has(name(file)) && !legacy.has(name(file))) {
+    errors.push(`${name(file)}: unclassified runtime source; migrate or inventory explicitly`);
+  }
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  function visit(node) {
+    let specifier;
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) specifier = node.moduleSpecifier;
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) specifier = node.argument.literal;
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) specifier = node.moduleReference.expression;
+    if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.getText(source) === 'require')) specifier = node.arguments[0];
+    if (specifier && ts.isStringLiteralLike(specifier)) {
+      const value = specifier.text;
+      const target = value.startsWith('.') ? resolve(dirname(file), value) : null;
+      const resolved = target && [target, `${target}.ts`, `${target}.tsx`, join(target, 'index.ts')].find(path => graph.has(path));
+      if (resolved) graph.get(file).push(resolved);
+      if (capability(file) && (!target || !capability(target))) {
+        errors.push(`${name(file)}: forbidden dependency ${value}`);
+      }
+      if (target && capability(target) && capability(target) !== capability(file) && name(target) !== `modules/${capability(target)}/index.ts`) {
+        errors.push(`${name(file)}: private module access ${value}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+}
+const complete = new Set();
+function cycles(file, stack = []) {
+  if (stack.includes(file)) {
+    errors.push(`dependency cycle: ${[...stack.slice(stack.indexOf(file)), file].map(name).join(' -> ')}`);
+    return;
+  }
+  if (complete.has(file)) return;
+  for (const target of graph.get(file)) cycles(target, [...stack, file]);
+  complete.add(file);
+}
+for (const file of paths) cycles(file);
+const capabilities = new Map();
+for (const [file, targets] of graph) {
+  const from = capability(file);
+  if (!from) continue;
+  if (!capabilities.has(from)) capabilities.set(from, new Set());
+  for (const target of targets) {
+    const to = capability(target);
+    if (to && to !== from) capabilities.get(from).add(to);
+  }
+}
+function capabilityCycles(from, stack = []) {
+  if (stack.includes(from)) {
+    errors.push(`capability cycle: ${[...stack, from].join(' -> ')}`);
+    return;
+  }
+  for (const to of capabilities.get(from) ?? []) capabilityCycles(to, [...stack, from]);
+}
+for (const from of capabilities.keys()) capabilityCycles(from);
+if (errors.length) {
+  console.error(errors.join('\n'));
+  process.exitCode = 1;
+} else console.log(`Architecture OK (${paths.length} source files)`);

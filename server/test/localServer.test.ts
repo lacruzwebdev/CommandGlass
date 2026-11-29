@@ -16,6 +16,8 @@ import { UexMarket } from '../src/game/uex.ts';
 import { WikiMissions } from '../src/game/wiki.ts';
 import { LiveTailer } from '../src/ingest/tailer.ts';
 import { Store } from '../src/store/db.ts';
+import { GameBalance } from '../../modules/balance/index.ts';
+import { sqliteBalance } from '../src/adapters/balance/sqlite.ts';
 
 test('servidor local: paneles sin emparejar, solo loopback y protección de Host/Origin', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'commandglass-local-'));
@@ -23,6 +25,7 @@ test('servidor local: paneles sin emparejar, solo loopback y protección de Host
   const { server } = startServer({
     config: { gameDir: dir, gameDirFound: false, port: 0 },
     store,
+    balance: new GameBalance(sqliteBalance(store), Date.now, dir),
     tailer: new LiveTailer(store, join(dir, 'Game.log')),
     bindings: new BindingsService(dir, dir),
     keys: new KeySender(dir),

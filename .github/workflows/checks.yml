@@ -35,6 +35,8 @@ jobs:
         run: npx playwright install chromium
       - name: Tipos
         run: npm run typecheck
+      - name: Arquitectura
+        run: npm run check:architecture
       - name: Herramientas del agente
         run: npm run test:tooling
       - name: Servidor
