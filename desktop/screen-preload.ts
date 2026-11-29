@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 import { ipcRenderer } from 'electron';
+import './application-preload.ts';
 
 /**
  * Preload de las pantallas de este PC (desktop/screens.ts). La ventana no se activa al tocarla, así que no recibe

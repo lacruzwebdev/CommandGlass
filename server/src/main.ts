@@ -22,11 +22,12 @@ import { GameBalance } from '../../modules/balance/index.ts';
 import { sqliteBalance } from './adapters/balance/sqlite.ts';
 import { Trade } from '../../modules/trade/index.ts';
 import { tradeContext } from './adapters/trade/context.ts';
+import { serveApplication, type ApplicationPort } from './adapters/application.ts';
 
 // Registro en data/logs/commandglass.log (va en el informe de diagnóstico).
 setupLog(DATA_DIR);
 // Dentro de la app de escritorio el servidor corre como proceso hijo de Electron: se le avisa al arrancar o al fallar.
-const parent = (process as unknown as { parentPort?: { postMessage(m: unknown): void } }).parentPort;
+const parent = (process as unknown as { parentPort?: ApplicationPort }).parentPort;
 // Un fallo antes de estar listo no se puede arreglar desde dentro: se avisa del motivo y se sale (ya está en el registro).
 let started = false;
 process.on('uncaughtException', (err) => {
@@ -108,6 +109,7 @@ const trade = new Trade({
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
 const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade });
+if (parent) serveApplication(parent, { balance, trade, telemetry });
 
 server.on('listening', () => {
   started = true;

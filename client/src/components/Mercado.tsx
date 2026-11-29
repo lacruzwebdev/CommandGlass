@@ -6,6 +6,7 @@ import { n } from '../format.ts';
 import { tr, useLang } from '../lang.tsx';
 import { getJson, postJson, useLive } from '../live.tsx';
 import { useBalance } from '../balance.tsx';
+import { applicationRead } from '../application.ts';
 import type { Balance, BalanceUnavailable } from '../../../shared/balance.ts';
 
 /**
@@ -179,12 +180,11 @@ export function Mercado() {
     let retries = 0;
     let timer: ReturnType<typeof setTimeout>;
     const request = async () => {
-      const qs = new URLSearchParams();
-      if (Number(scu) > 0) qs.set('scu', String(Number(scu)));
-      if (useWallet) qs.set('budget', 'wallet');
-      if (illegal) qs.set('illegal', '1');
       try {
-        const res = await fetch(`/api/trade?${qs}`, { credentials: 'same-origin', signal: controller.signal });
+        const res = await applicationRead('trade', {
+          scu: Number(scu) > 0 ? Number(scu) : undefined,
+          budget: useWallet ? 'wallet' : undefined, illegal,
+        }, controller.signal);
         const result: TradeResponse | BalanceUnavailable = await res.json();
         if (!alive) return;
         if (res.status === 409 && 'code' in result && result.code === 'balance_unavailable') {

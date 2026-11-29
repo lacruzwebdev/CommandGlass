@@ -30,7 +30,7 @@ import { hostileNames } from '../store/contacts.ts';
 import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import { shardInfo } from '../parser/names.ts';
 import type { LiveState } from '../state/reducer.ts';
-import type { BalanceUnavailable } from '../../../shared/balance.ts';
+import { applicationOperations } from '../adapters/application.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -84,6 +84,7 @@ function logKeyResult(action: string, r: SendResult): void {
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
 export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade }: ServerDeps) {
+  const application = applicationOperations({ balance, trade, telemetry });
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -338,8 +339,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/balance') {
-        telemetry.touch();
-        return json(res, 200, balance.snapshot());
+        const result = application.balance();
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/economy') {
@@ -417,16 +418,12 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/trade') {
-        const result = await trade.calculate({
+        const result = await application.trade({
           budget: url.searchParams.get('budget') === 'wallet' ? 'wallet' : undefined,
           scu: Number(url.searchParams.get('scu')),
           illegal: url.searchParams.get('illegal') === '1',
         });
-        if ('code' in result) return json(res, 409, {
-          ...result,
-          error: tx('Se necesita un Balance actualizado para calcular con mi cartera.', 'A fresh Balance is required for wallet-funded routes.'),
-        } satisfies BalanceUnavailable);
-        return json(res, 200, result);
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/map') {

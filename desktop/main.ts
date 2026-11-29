@@ -5,6 +5,8 @@ import { normalizeGameDir } from '../server/src/game/locate.ts';
 import { isGameRunning, launchWithTelemetry } from './launcher.ts';
 import { startUpdater, updateState } from './updater.ts';
 import { createScreens, MAX_SCREENS } from './screens.ts';
+import { WorkerRequests } from './worker-requests.ts';
+import { registerApplicationIpc } from './application-ipc.ts';
 
 /**
  * App de escritorio de CommandGlass.
@@ -40,6 +42,7 @@ const logFile = join(app.getPath('userData'), 'logs', 'servidor.log');
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let server: UtilityProcess | null = null;
+const applicationRequests = new WorkerRequests();
 let serverReady = false;
 let quitting = false;
 let restarts = 0;
@@ -188,6 +191,7 @@ function startServer() {
 
   const child = utilityProcess.fork(paths.server, [], { env, stdio: 'pipe', serviceName: 'CommandGlass · servidor' });
   server = child;
+  applicationRequests.attach(child);
   const log = (chunk: Buffer) => {
     try {
       appendFileSync(logFile, chunk);
@@ -262,6 +266,7 @@ function logsDir(): string {
 }
 
 function restartServer() {
+  applicationRequests.detach();
   const old = server;
   server = null;
   old?.kill();
@@ -492,6 +497,9 @@ function fromOurPage(e: Electron.IpcMainInvokeEvent): boolean {
 }
 
 function registerIpc() {
+  registerApplicationIpc(applicationRequests, e =>
+    fromOurPage(e) && e.senderFrame === e.sender.mainFrame
+    && BrowserWindow.fromWebContents(e.sender) !== null);
   ipcMain.handle('cg:choose-game-dir', async (e) => {
     if (!fromOurPage(e) || !win) return { ok: false, message: T('No permitido.', 'Not allowed.') };
     const r = await dialog.showOpenDialog(win, {
