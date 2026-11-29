@@ -1,0 +1,38 @@
+.ship-console { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1.1fr minmax(170px, .48fr); gap: 12px; flex: 1; min-height: 0; }
+.ship-column { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--seam); }
+.ship-column > h2 { display: flex; align-items: center; gap: 12px; flex: none; min-height: 48px; padding: 8px 14px; color: var(--accent); border-top: 2px solid var(--accent); border-bottom: 1px solid var(--accent); background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+.ship-column > h2::after { content: ''; margin-left: auto; width: 40px; height: 20px; background: repeating-linear-gradient(125deg, transparent 0 5px, var(--accent) 5px 7px); opacity: .45; }
+.ship-column-content { display: flex; flex-direction: column; gap: 10px; padding: 10px; min-height: 0; overflow: auto; flex: 1; }
+.ship-console .mpad { border-radius: 0; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); padding: 8px; width: 100%; }
+.ship-console .mpad:not(.danger) { --tone: var(--accent-rgb); }
+.ship-power { display: flex; flex-direction: column; gap: 8px; min-height: min-content; flex: 1; }
+.ship-power-tracks { display: grid; gap: 6px; flex: none; }
+.ship-power-track { display: grid; grid-template-columns: minmax(0, 1fr) 128px 128px; align-items: center; gap: 8px; }
+.ship-power-track > span { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+.ship-power-step { position: relative; }
+.ship-power-step > svg { pointer-events: none; position: absolute; top: 4px; left: calc(50% - 12px); }
+.ship-power-step .mpad-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.ship-power-step .mpad { justify-content: flex-end; height: 52px; padding: 0 2px 3px; }
+.ship-power-step:has(.mpad:not(.off)) > svg { top: 14px; }
+.ship-power-step .mpad-badge { font-size: 18px; line-height: 1.1; }
+.ship-power-supply { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ship-power-supply section { display: flex; flex-direction: column; gap: 6px; }
+.ship-power > .mpad, .ship-power-supply .mpad { flex-direction: row; min-height: 48px; padding: 4px; gap: 4px; }
+.ship-power-supply .mpad { flex-wrap: wrap; }
+.ship-power-supply .mpad-badge { padding: 0 3px; }
+.ship-power-supply .mfd-electrical { gap: 2px 8px; }
+.ship-flight-ready { margin-top: auto; position: relative; }
+.ship-flight-ready > svg { position: absolute; z-index: 1; pointer-events: none; top: calc(50% - 14px); left: 20px; color: var(--accent); }
+.ship-flight-ready .mpad { min-height: 64px; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.ship-flight-ready .mpad-label { font-size: 24px; }
+.ship-console .mfd-summary { flex-wrap: wrap; gap: 6px 16px; padding: 10px; }
+.ship-console .mfd-summary strong { display: none; }
+.ship-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ship-console .mfd-configuration { height: auto; }
+.ship-console .mfd-configuration-actions { grid-template-columns: 1fr 1fr; }
+.ship-console .mfd-configuration-tabs { flex-wrap: wrap; }
+.ship-emergency { --accent: var(--red); border-color: var(--red); }
+.ship-emergency > h2 { font-size: 20px; padding-inline: 8px; gap: 6px; }
+.ship-emergency > h2::after { display: none; }
+.ship-emergencies { display: flex; flex-direction: column; gap: 24px; }
+.ship-emergencies .mfd-left-cover { min-height: 80px; flex-direction: column; font-size: 20px; overflow-wrap: anywhere; }

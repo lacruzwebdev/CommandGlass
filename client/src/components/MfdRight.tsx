@@ -35,7 +35,7 @@ export function MfdRight({ action: Action }: { action: MfdAction }) {
   );
 }
 
-function ShortcutState({ id }: { id: string }) {
+export function ShortcutState({ id }: { id: string }) {
   const { vehicle, freshness } = useObservedShip();
   const { t } = useLang();
   // Unknown IFCS flags cannot identify coupled mode.

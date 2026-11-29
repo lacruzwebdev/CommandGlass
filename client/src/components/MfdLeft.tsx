@@ -28,7 +28,7 @@ export function MfdLeft({ action: Action }: { action: Action }) {
   );
 }
 
-function CoveredAction({ action: Action, id, label }: { action: Action; id: string; label: string }) {
+export function CoveredAction({ action: Action, id, label }: { action: Action; id: string; label: string }) {
   const [open, setOpen] = useState(false);
   const { t } = useLang();
   return (
