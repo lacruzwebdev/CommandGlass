@@ -25,6 +25,24 @@ async function setup(page: Page, bindings = false, hold = false) {
   return state;
 }
 
+test('action feedback does not move or resize MFD panels', async ({ page }) => {
+  const state = await setup(page);
+  const panels = [
+    page.getByRole('complementary', { name: 'Ship systems' }),
+    page.getByRole('region', { name: 'Energy MFD page' }),
+    page.getByRole('button', { name: 'Increase Engines', exact: true }),
+  ];
+  await expect(panels[2]).toBeVisible();
+  const before = await Promise.all(panels.map(panel => panel.boundingBox()));
+  await panels[2].click();
+  await expect(page.getByRole('status')).toContainText('Input sent');
+  expect(await Promise.all(panels.map(panel => panel.boundingBox()))).toEqual(before);
+  state.error = 'Input could not be sent';
+  await panels[2].click();
+  await expect(page.getByRole('status')).toContainText(state.error);
+  expect(await Promise.all(panels.map(panel => panel.boundingBox()))).toEqual(before);
+});
+
 test('Energy exposes ten native actions and shares engine observations with startup', async ({ page }) => {
   const state = await setup(page);
   const energy = page.getByRole('region', { name: 'Energy MFD page' });

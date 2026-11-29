@@ -75,3 +75,14 @@ tapas abiertas.
 
 Siguen pendientes la validación física en Xeneon Edge (lectura y tacto)
 y la comprobación del efecto real dentro de Star Citizen.
+# Validación interactiva del toast — 2026-11-29
+
+El usuario confirmó que los paneles se leen bien y detectó que el aviso de
+acción desplazaba el layout. Una prueba de navegador reprodujo una reducción
+de 68 px en la altura de los paneles: el aviso ocupaba una fila del flujo.
+Se convirtió en una superposición y se retiró el ajuste condicional del cuerpo.
+La regresión comprueba dimensiones y posiciones idénticas antes y después de
+mensajes de éxito y error. Las 52 pruebas MFD y la compilación pasaron.
+Tras reiniciar la aplicación, el usuario confirmó: «Ahora perfecto».
+Esta confirmación valida la presentación y la corrección del desplazamiento;
+no certifica por sí sola todos los efectos de las acciones dentro del juego.
