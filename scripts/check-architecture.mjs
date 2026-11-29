@@ -27,6 +27,8 @@ const migrated = new Set([
   'desktop/worker-requests.ts', 'desktop/application-ipc.ts', 'desktop/application-preload.ts',
   'desktop/main.ts', 'desktop/preload.ts', 'desktop/screen-preload.ts',
   'client/src/components/Mercado.tsx',
+  'shared/archive-ipc.ts', 'client/src/archive.ts', 'client/src/views/Archivo.tsx',
+  'client/src/components/SessionSummary.tsx',
 ]);
 const graph = new Map(paths.map(path => [path, []]));
 for (const file of paths) {

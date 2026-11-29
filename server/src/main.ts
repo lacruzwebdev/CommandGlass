@@ -23,6 +23,7 @@ import { sqliteBalance } from './adapters/balance/sqlite.ts';
 import { Trade } from '../../modules/trade/index.ts';
 import { tradeContext } from './adapters/trade/context.ts';
 import { serveApplication, type ApplicationPort } from './adapters/application.ts';
+import { sqliteArchive } from './adapters/archive.ts';
 
 // Registro en data/logs/commandglass.log (va en el informe de diagnóstico).
 setupLog(DATA_DIR);
@@ -108,8 +109,9 @@ const trade = new Trade({
   context: () => tradeContext(tailer, store),
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
-const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade });
-if (parent) serveApplication(parent, { balance, trade, telemetry });
+const archive = sqliteArchive(store, community, () => catalog.vehicleNames());
+const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, archive });
+if (parent) serveApplication(parent, { balance, trade, telemetry, archive });
 
 server.on('listening', () => {
   started = true;

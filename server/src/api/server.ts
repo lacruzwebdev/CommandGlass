@@ -22,10 +22,10 @@ import { getSetting, loadEconomy, setSetting, type Purchase } from '../store/eco
 import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade } from '../../../modules/trade/index.ts';
 import { saveUexToken } from '../store/uexToken.ts';
-import { buildWrapped } from '../store/wrapped.ts';
 import { alertsFor } from '../alerts.ts';
 import { loadCombat } from '../store/combat.ts';
-import { buildSessionSummary, summaryText } from '../store/sessionSummary.ts';
+import { sqliteArchive } from '../adapters/archive.ts';
+import type { Archive } from '../../../modules/archive/index.ts';
 import { hostileNames } from '../store/contacts.ts';
 import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import { shardInfo } from '../parser/names.ts';
@@ -45,6 +45,7 @@ const MIME: Record<string, string> = {
 
 
 export interface ServerDeps {
+  archive?: Archive;
   config: AppConfig;
   store: Store;
   tailer: LiveTailer;
@@ -83,8 +84,8 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade }: ServerDeps) {
-  const application = applicationOperations({ balance, trade, telemetry });
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, archive = sqliteArchive(store, community, () => catalog.vehicleNames()) }: ServerDeps) {
+  const application = applicationOperations({ balance, trade, telemetry, archive });
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -253,6 +254,10 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       if (path === '/api/state') return json(res, 200, snapshot(tailer.state));
 
+      if (path === '/api/archive') {
+        const result = application.archiveHistory();
+        return json(res, result.status, result.body);
+      }
       if (path === '/api/overview') return json(res, 200, store.overview());
 
       if (path === '/api/sessions') {
@@ -316,11 +321,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       const summaryRoute = /^\/api\/sessions\/(\d+|last)\/summary$/.exec(path);
       if (summaryRoute) {
-        // "last": la última sesión con actividad (la que está en curso, si estás jugando).
-        const id = summaryRoute[1] === 'last' ? (store.listSessions(1)[0]?.id ?? null) : Number(summaryRoute[1]);
-        const summary = id !== null ? buildSessionSummary(store, id, community) : null;
-        if (!summary) return json(res, 404, { error: tx('No encuentro esa sesión', 'Session not found') });
-        return json(res, 200, { summary, text: summaryText(summary) });
+        const result = application.archiveSummary(summaryRoute[1] === 'last' ? 'last' : Number(summaryRoute[1]));
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/blueprints') {
@@ -335,7 +337,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       if (path === '/api/wrapped') {
         const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
-        return json(res, 200, buildWrapped(store, year, nameIndex(await catalog.vehicleNames())));
+        const result = await application.archiveYear(year);
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/balance') {

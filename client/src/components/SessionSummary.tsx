@@ -5,6 +5,7 @@ import { day, n } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { useReplacementJson } from '../useReplacementJson.ts';
 import { BlockHeader } from './BlockHeader.tsx';
+import { archiveJson } from '../archive.ts';
 
 /** Resumen de una sesión (la última si no se indica), con texto listo para copiar. */
 
@@ -31,10 +32,10 @@ interface Summary {
 }
 
 /** Copia texto con alternativa para navegadores sin API de portapapeles. */
-function copyText(text: string): boolean {
+async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {
-      void navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(text);
       return true;
     }
   } catch {
@@ -60,7 +61,7 @@ function copyText(text: string): boolean {
 
 export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
   const { t } = useLang();
-  const { data: d, failed, retry } = useReplacementJson<{ summary: Summary; text: string }>(`/api/sessions/${id}/summary`);
+  const { data: d, failed, retry } = useReplacementJson<{ summary: Summary; text: string }>(`/api/sessions/${id}/summary`, archiveJson);
   const [copied, setCopied] = useState<'idle' | 'ok' | 'error'>('idle');
   useEffect(() => {
     setCopied('idle');
@@ -78,7 +79,7 @@ export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
   return (
     <HeadedCard className="session-summary" aria-label={t('Resumen de la sesión', 'Session summary')} tabIndex={0} header={
       <BlockHeader icon={Flag} actions={
-        <button className="chip" onClick={() => setCopied(copyText(d.text) ? 'ok' : 'error')}>
+        <button className="chip" onClick={async () => setCopied(await copyText(d.text) ? 'ok' : 'error')}>
           <Copy size={15} aria-hidden /> {copied === 'ok' ? t('Copiado', 'Copied') : t('Copiar resumen', 'Copy summary')}
         </button>
       }>
