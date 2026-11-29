@@ -13,6 +13,7 @@
   opacity: .45; mask-image: linear-gradient(to right, #000 65%, transparent);
 }
 .block-header > svg { flex: none; }
+.block-header > .badge { flex: none; white-space: nowrap; }
 .block-header-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .block-header-row > .block-header { flex: 1; }
 .ship-column > .block-header, .ship-flight-header > .block-header { margin: 0; }
