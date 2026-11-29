@@ -1,4 +1,4 @@
-# Capability migration — #51 / #52
+# Capability migration — #51 / #52 / #53
 
 `modules/<capability>/index.ts` is the public interface. Rules and use cases
 may import their own implementation or another capability's public interface,
@@ -13,13 +13,28 @@ delegates reads to the same instance. Its startup session observation still
 recovers login events ingested before transport startup. React consumes the
 public contract and freshness rule; `shared/balance.ts` is a compatibility export.
 
+Trade's public `calculate` operation owns acquisition, Balance freshness checks
+before and after market acquisition, historical context selection, cargo and
+budget rules, and local/system route selection. `server/src/main.ts` explicitly
+injects the shared Balance reader, telemetry acquisition, the existing UEX
+cached market adapter, and log context. The context adapter resolves log location
+metadata and supplies current/recent observations; Trade selects the location and
+historical ship independently. The active telemetry vehicle is not a Trade input.
+
+HTTP only decodes route parameters and maps the application result to its
+existing JSON/status/localized error. UEX network/cache acquisition remains in
+`server/src/game/uex.ts`; its old route exports forward to Trade's public
+interface for compatibility. All extracted route rules are checked as pure
+capability code. Market token configuration and commodity detail HTTP operations
+remain in the explicit legacy inventory for the next transport stages.
+
 ## Explicit remaining inventory
 
 `docs/agents/legacy-architecture.json` lists individual runtime files, grouped by
 directory, rather than excluding legacy trees. New unclassified runtime files
 fail CI. Remove entries as their responsibilities migrate:
 
-- `server/src/api`: HTTP/SSE coordination, Trade and remaining operations.
+- `server/src/api`: HTTP/SSE coordination, Trade token/detail adapters and remaining operations.
 - `server/src/game`: game integration, controls, telemetry and external data.
 - `server/src/ingest`, `parser`, `state`, `store`: history, persistence and
   existing deep ingestion modules; preserve their behavior and schema.
@@ -39,3 +54,7 @@ Assets, generated bundles and tests are outside the runtime dependency graph.
 technology, private access, cycle and unclassified-source detection. Tests for
 Balance use its public interface with temporary SQLite and a controlled clock;
 HTTP/gRPC regression scenarios protect the existing application's behavior.
+Trade's public-operation scenarios use controlled market promises and the Balance
+clock to cover expiry, disconnect, identity/build/environment invalidation,
+zero, recovery, historical context and route filters. The existing Trade/Balance
+view scenarios continue to verify the temporary HTTP presentation contract.

@@ -9,7 +9,7 @@ import { getContact, listContacts, setContactNote } from '../store/contacts.ts';
 import { briefingFor, factionStats, kindStats, loadMissions } from '../store/missions.ts';
 import type { WikiMissions } from '../game/wiki.ts';
 import type { CommunityContracts } from '../game/starstrings.ts';
-import { UexMarket, bestRoutes, terminalsAt, vehicleByName } from '../game/uex.ts';
+import { UexMarket } from '../game/uex.ts';
 import { COMPONENT_LABEL, STAT_LABEL, type ComponentType, type WikiCatalog } from '../game/catalog.ts';
 import { defaultLang, getLang, pick, setLang, tx } from '../i18n.ts';
 import { itemName } from '../parser/names.ts';
@@ -20,6 +20,7 @@ import type { GameTelemetry, TelemetryFrame } from '../game/telemetry.ts';
 import { addClientReport, buildDiagnostics } from '../diagnostics.ts';
 import { getSetting, loadEconomy, setSetting, type Purchase } from '../store/economy.ts';
 import type { GameBalance } from '../../../modules/balance/index.ts';
+import type { Trade } from '../../../modules/trade/index.ts';
 import { saveUexToken } from '../store/uexToken.ts';
 import { buildWrapped } from '../store/wrapped.ts';
 import { alertsFor } from '../alerts.ts';
@@ -56,6 +57,7 @@ export interface ServerDeps {
   starmap: GameStarmap;
   telemetry: GameTelemetry;
   balance: GameBalance;
+  trade: Trade;
 }
 
 /** Acciones que no se envían sin una confirmación explícita desde la interfaz. */
@@ -81,7 +83,7 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance }: ServerDeps) {
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade }: ServerDeps) {
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -415,63 +417,16 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/trade') {
-        telemetry.touch();
-        const useBalance = url.searchParams.get('budget') === 'wallet';
-        const unavailable = () => json(res, 409, {
-          code: 'balance_unavailable',
-          error: tx('Se necesita un Balance actualizado para calcular con mi cartera.', 'A fresh Balance is required for wallet-funded routes.'),
-          balance: balance.snapshot(), budget: null, routesHere: [], routesSystem: [],
-        } satisfies BalanceUnavailable);
-        if (useBalance && balance.snapshot().status !== 'fresh') return unavailable();
-        const base = { configured: uex.configured, channel, source: 'UEX', sourceUrl: 'https://uexcorp.space' };
-        if (!uex.configured) return json(res, 200, { ...base, balance: balance.snapshot() });
-        const [terminals, commodities, vehicles, prices] = await Promise.all([uex.terminals(), uex.commodities(), uex.vehicles(), uex.prices()]);
-        // Acquisition can change or expire while market requests are in flight.
-        const currentBalance = balance.snapshot();
-        if (useBalance && currentBalance.status !== 'fresh') return unavailable();
-        const states = [tailer.state, ...store.recentStates(30)].filter(Boolean) as LiveState[];
-        const loc = states.find((s) => s.location)?.location ?? null;
-        const shipState = states.find((s) => s.ship)?.ship ?? null;
-        const vehicle = shipState ? vehicleByName(vehicles, shipState.name) : null;
-        const scuParam = Number(url.searchParams.get('scu'));
-        const scu = Number.isFinite(scuParam) && scuParam > 0 ? Math.min(Math.round(scuParam), 100_000) : (vehicle?.scu ?? 0);
-        const budget = useBalance ? currentBalance.amount : null;
-        const illegal = url.searchParams.get('illegal') === '1';
-        const system = loc ? (placeInfo(loc.code, loc.system, loc.body).system ?? null) : null;
-        const here = loc ? terminalsAt(terminals, loc.name, system) : [];
-        const hereIds = new Set(here.map((t) => t.id));
-        const comName = new Map(commodities.map((c) => [c.id, c]));
-        const herePrices = prices
-          .filter((p) => hereIds.has(p.id_terminal) && (p.price_buy > 0 || p.price_sell > 0))
-          .map((p) => ({
-            commodity: p.commodity_name,
-            commodityId: p.id_commodity,
-            illegal: Boolean(comName.get(p.id_commodity)?.is_illegal),
-            terminal: p.terminal_name,
-            buy: p.price_buy,
-            sell: p.price_sell,
-            scuBuy: p.scu_buy,
-            updated: new Date(1000 * p.date_modified).toISOString(),
-          }))
-          .sort((a, b) => a.commodity.localeCompare(b.commodity));
-        const opts = { scu: scu || 1, budget, illegal };
-        return json(res, 200, {
-          ...base,
-          error: uex.lastError,
-          fetchedAt: uex.fetchedAt('commodities_prices_all'),
-          place: loc ? { name: loc.name, system, since: loc.since, live: Boolean(tailer.state?.location) } : null,
-          terminals: here.map((t) => ({ id: t.id, name: t.name })),
-          here: herePrices,
-          ship: shipState ? { name: shipState.name, uex: vehicle?.name_full ?? null, scu: vehicle?.scu ?? null } : null,
-          scu,
-          balance: currentBalance,
-          budget,
-          routesHere: here.length && scu ? bestRoutes(prices, terminals, commodities, { ...opts, from: [...hereIds], limit: 8 }) : [],
-          routesSystem: system && scu ? bestRoutes(prices, terminals, commodities, { ...opts, system, limit: 10 }) : [],
-          commodities: [...new Map(prices.map((p) => [p.id_commodity, p.commodity_name])).entries()]
-            .map(([id, name]) => ({ id, name }))
-            .sort((a, b) => a.name.localeCompare(b.name)),
+        const result = await trade.calculate({
+          budget: url.searchParams.get('budget') === 'wallet' ? 'wallet' : undefined,
+          scu: Number(url.searchParams.get('scu')),
+          illegal: url.searchParams.get('illegal') === '1',
         });
+        if ('code' in result) return json(res, 409, {
+          ...result,
+          error: tx('Se necesita un Balance actualizado para calcular con mi cartera.', 'A fresh Balance is required for wallet-funded routes.'),
+        } satisfies BalanceUnavailable);
+        return json(res, 200, result);
       }
 
       if (path === '/api/map') {

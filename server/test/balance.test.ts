@@ -21,6 +21,8 @@ import { setSetting } from '../src/store/economy.ts';
 import { emptyState } from '../src/state/reducer.ts';
 import { GameBalance } from '../../modules/balance/index.ts';
 import { sqliteBalance } from '../src/adapters/balance/sqlite.ts';
+import { Trade } from '../../modules/trade/index.ts';
+import { tradeContext } from '../src/adapters/trade/context.ts';
 
 async function fixture(t: TestContext, directory?: string, options: { market?: boolean; gameDir?: string; tailerFirst?: boolean } = {}) {
   const dir = directory ?? mkdtempSync(join(tmpdir(), 'commandglass-balance-'));
@@ -50,7 +52,7 @@ async function fixture(t: TestContext, directory?: string, options: { market?: b
     const resources = {
       terminals_type_commodity: [terminal(1, 'Baijini Point'), terminal(2, 'Area18')],
       commodities: [{ id: 1, name: 'Gold', code: 'GOLD', is_illegal: 0, is_raw: 0 }],
-      vehicles: [],
+      vehicles: [{ id: 1, name: 'Cutlass Black', name_full: 'Drake Cutlass Black', scu: 46, company_name: 'Drake' }],
       commodities_prices_all: [price(1, 100, 0), price(2, 0, 150)],
     };
     for (const [resource, data] of Object.entries(resources)) {
@@ -61,6 +63,7 @@ async function fixture(t: TestContext, directory?: string, options: { market?: b
     state.location = { code: 'baijini', name: 'Baijini Point', system: 'Stanton', body: null, since: '2026-11-28T12:00:00Z' };
     store.updateSessionProgress(session.id, 0, 0, state);
   }
+  const balance = new GameBalance(sqliteBalance(store), () => now, options.gameDir ?? dir);
   const { server } = startServer({
     config: { gameDir: options.gameDir ?? dir, gameDirFound: false, port: 0 }, store,
     tailer,
@@ -68,7 +71,12 @@ async function fixture(t: TestContext, directory?: string, options: { market?: b
     wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
     community: new CommunityContracts(dir, dir), uex,
     starmap: new GameStarmap(dir), telemetry,
-    balance: new GameBalance(sqliteBalance(store), () => now, options.gameDir ?? dir),
+    balance,
+    trade: new Trade({
+      market: uex, balance, acquireBalance: () => telemetry.touch(),
+      context: () => tradeContext(tailer, store),
+      channel: (options.gameDir ?? dir).replace(/[\\/]+$/, '').split(/[\\/]/).pop()!.toUpperCase(),
+    }),
   });
   await once(server, 'listening');
   if (!options.tailerFirst) tailer.start();
@@ -137,6 +145,24 @@ test('Balance starts unavailable; legacy manual money never seeds it and manual 
   assert.equal((await fetch(`${f.url}/api/economy/wallet`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"amount":12}',
   })).status, 404);
+});
+
+test('Trade uses the historical ship and inferred location system even when telemetry observes another vehicle', async (t) => {
+  const f = await fixture(t, undefined, { market: true });
+  const session = f.store.openSession('historical-ship', null, 2);
+  const state = emptyState();
+  state.ship = { name: 'Cutlass Black', owner: 'Pilot', own: true, since: '2026-11-28T12:00:00Z' };
+  state.location = { code: 'Stanton1_station', name: 'Baijini Point', system: null, body: null, since: '2026-11-28T12:00:00Z' };
+  f.store.updateSessionProgress(session.id, 0, 0, state);
+  // Vehicle block / vehicle state / name, sent by the independent game connection.
+  const name = Buffer.from('RSI_Aurora_Mk2');
+  await f.send(Buffer.concat([Buffer.from([26, name.length + 4, 18, name.length + 2, 10, name.length]), name]));
+  assert.equal((await f.get('/api/telemetry')).vehicle.name, 'RSI_Aurora_Mk2');
+  const trade = await f.get('/api/trade');
+  assert.deepEqual(trade.ship, { name: 'Cutlass Black', uex: 'Drake Cutlass Black', scu: 46 });
+  assert.equal(trade.place.system, 'Stanton');
+  assert.equal(trade.place.live, false);
+  assert.equal(trade.routesHere[0].scu, 46);
 });
 
 test('economic history remains available but cannot create or adjust Balance', async (t) => {
