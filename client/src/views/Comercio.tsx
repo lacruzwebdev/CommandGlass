@@ -1,3 +1,4 @@
+import { HeadedCard } from '../components/HeadedCard.tsx';
 import { Coins, Pickaxe, Receipt, ShoppingBag, Store } from 'lucide-react';
 import { BlockHeader } from '../components/BlockHeader.tsx';
 import { useEffect, useState } from 'react';
@@ -54,9 +55,9 @@ export function Comercio() {
       <div className="grid g2">
         <BalancePanel />
 
-        <section className="panel headed-panel" aria-label={t('Totales', 'Totals')}>
+        <HeadedCard aria-label={t('Totales', 'Totals')} header={
           <BlockHeader icon={Coins}>{t('Desde que hay registro', 'Since logging began')}</BlockHeader>
-          <div className="panel-body">
+        }>
           <div className="stat-grid">
             <div className="stat bad"><div className="v">{n(data.totals.spent)}</div><div className="k">{t('aUEC gastados', 'aUEC spent')}</div></div>
             <div className="stat good"><div className="v">{n(data.totals.rewards)}</div><div className="k">{t('aUEC en recompensas', 'aUEC in rewards')}</div></div>
@@ -73,14 +74,13 @@ export function Comercio() {
               <span className="kind-num">{n(k.spent)}</span>
             </div>
           ))}
-          </div>
-        </section>
+        </HeadedCard>
       </div>
 
       <div className="grid g2">
-        <section className="panel headed-panel" aria-label={t('Últimas compras', 'Recent purchases')}>
+        <HeadedCard aria-label={t('Últimas compras', 'Recent purchases')} header={
           <BlockHeader icon={Receipt}>{t('Últimas compras', 'Recent Purchases')}</BlockHeader>
-          <div className="panel-body">
+        }>
           {data.recent.length === 0 && <div className="empty">{t('Aún no hay compras registradas.', 'No purchases logged yet.')}</div>}
           {data.recent.slice(0, 30).map((p, i) => (
             <div key={i} className="kv">
@@ -91,13 +91,12 @@ export function Comercio() {
               <span className="faint">{n(p.price)} aUEC · {shortDay(p.ts)} {hhmm(p.ts)}</span>
             </div>
           ))}
-          </div>
-        </section>
+        </HeadedCard>
 
         <div className="stack">
-          <section className="panel headed-panel" aria-label={t('Tiendas', 'Shops')}>
+          <HeadedCard aria-label={t('Tiendas', 'Shops')} header={
             <BlockHeader icon={Store}>{t('Dónde más compras', 'Where you shop most')}</BlockHeader>
-            <div className="panel-body">
+          }>
             {data.byShop.map((s) => (
               <div key={s.key} className="kv">
                 <span>{s.key}</span>
@@ -106,11 +105,10 @@ export function Comercio() {
                 </span>
               </div>
             ))}
-            </div>
-          </section>
-          <section className="panel headed-panel" aria-label={t('Refinería', 'Refinery')}>
+          </HeadedCard>
+          <HeadedCard aria-label={t('Refinería', 'Refinery')} header={
             <BlockHeader icon={Pickaxe}>{t('Refinería', 'Refinery')}</BlockHeader>
-            <div className="panel-body">
+          }>
             {refinery.length === 0 ? (
               <div className="empty">
                 {t(
@@ -132,11 +130,10 @@ export function Comercio() {
                 "The game only logs when a job finishes, not when you start it, so there's no countdown.",
               )}
             </p>
-            </div>
-          </section>
-          <section className="panel headed-panel" aria-label={t('Recompensas', 'Rewards')}>
+          </HeadedCard>
+          <HeadedCard aria-label={t('Recompensas', 'Rewards')} header={
             <BlockHeader icon={Coins}>{t('Últimas recompensas', 'Recent Rewards')}</BlockHeader>
-            <div className="panel-body">
+          }>
             {data.rewards.length === 0 && <div className="empty">{t('Sin recompensas en aUEC registradas.', 'No aUEC rewards logged.')}</div>}
             {data.rewards.slice(0, 12).map((r, i) => (
               <div key={i} className="kv">
@@ -144,8 +141,7 @@ export function Comercio() {
                 <span className="faint">{shortDay(r.ts)} {hhmm(r.ts)}</span>
               </div>
             ))}
-            </div>
-          </section>
+          </HeadedCard>
         </div>
       </div>
       </section>

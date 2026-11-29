@@ -1,3 +1,4 @@
+import { HeadedCard } from '../components/HeadedCard.tsx';
 import { Crosshair, Gavel, Rocket, Skull, Swords } from 'lucide-react';
 import { BlockHeader } from '../components/BlockHeader.tsx';
 import { useEffect, useState } from 'react';
@@ -73,9 +74,9 @@ export function Combate() {
 
   return (
     <div className="stack combat-layout">
-      <section className="panel headed-panel combat-summary" aria-label={t('Resumen de combate', 'Combat summary')}>
+      <HeadedCard className="combat-summary" aria-label={t('Resumen de combate', 'Combat summary')} header={
         <BlockHeader icon={Swords}>{t('Desde que hay registro', 'Since logging began')}</BlockHeader>
-        <div className="panel-body">
+      }>
         {failure}
         <div className="grid g4">
           <div className="stat good"><div className="v">{n(d.vehiclesDestroyed)}</div><div className="k">{t('naves destruidas', d.vehiclesDestroyed === 1 ? 'ship destroyed' : 'ships destroyed')}</div></div>
@@ -83,30 +84,27 @@ export function Combate() {
           <div className="stat bad"><div className="v">{n(d.deaths)}</div><div className="k">{t('muertes', d.deaths === 1 ? 'death' : 'deaths')}</div></div>
           <div className="stat"><div className="v">{n(d.kills2025)}</div><div className="k">{t('bajas a pie (registro de 2025)', `on-foot ${d.kills2025 === 1 ? 'kill' : 'kills'} (2025 log)`)}</div></div>
         </div>
-        </div>
-      </section>
+      </HeadedCard>
 
       <div className="grid g2 combat-pair">
-        <section className="panel headed-panel" tabIndex={0} aria-label={t('Quién te derriba', 'Who shoots you down')}>
+        <HeadedCard tabIndex={0} aria-label={t('Quién te derriba', 'Who shoots you down')} header={
           <BlockHeader icon={Skull}>{t('Quién te ha destruido la nave', 'Who has destroyed your ship')}</BlockHeader>
-          <div className="panel-body">
+        }>
           <Bars items={d.lostBy} tone="bad" empty={t('Nadie te ha destruido una nave todavía.', 'Nobody has destroyed one of your ships yet.')} />
           <h3 className="brief-h">{t('Por qué', 'Why')}</h3>
           <Bars items={d.lostReasons} tone="neutral" empty="—" />
-          </div>
-        </section>
-        <section className="panel headed-panel" tabIndex={0} aria-label={t('Qué derribas', 'What you shoot down')}>
+        </HeadedCard>
+        <HeadedCard tabIndex={0} aria-label={t('Qué derribas', 'What you shoot down')} header={
           <BlockHeader icon={Crosshair}>{t('Lo que más has destruido', "What you've destroyed most")}</BlockHeader>
-          <div className="panel-body">
+        }>
           <Bars items={d.destroyedShips} tone="good" empty={t('Aún no has destruido ninguna nave.', "You haven't destroyed any ships yet.")} />
-          </div>
-        </section>
+        </HeadedCard>
       </div>
 
       <div className="grid g2 combat-pair">
-        <section className="panel headed-panel" tabIndex={0} aria-label={t('Naves perdidas', 'Ships lost')}>
+        <HeadedCard tabIndex={0} aria-label={t('Naves perdidas', 'Ships lost')} header={
           <BlockHeader icon={Rocket}>{t('Naves que has perdido', "Ships you've lost")}</BlockHeader>
-          <div className="panel-body">
+        }>
           <Bars items={d.lostShips} tone="bad" empty={t('No has perdido ninguna nave.', "You haven't lost any ships.")} />
           {d.deathCauses.length > 0 && (
             <>
@@ -114,11 +112,10 @@ export function Combate() {
               <Bars items={d.deathCauses} tone="neutral" empty="—" />
             </>
           )}
-          </div>
-        </section>
-        <section className="panel headed-panel" tabIndex={0} aria-label={t('Ley', 'Law')}>
+        </HeadedCard>
+        <HeadedCard tabIndex={0} aria-label={t('Ley', 'Law')} header={
           <BlockHeader icon={Gavel}>{t('Ley y CrimeStat', 'Law & CrimeStat')}</BlockHeader>
-          <div className="panel-body">
+        }>
           {d.crimes.length === 0 ? (
             <div className="empty">{t('Expediente limpio: ningún delito registrado.', 'Clean record: no crimes logged.')}</div>
           ) : (
@@ -133,13 +130,12 @@ export function Combate() {
               ))}
             </>
           )}
-          </div>
-        </section>
+        </HeadedCard>
       </div>
 
-      <section className="panel headed-panel combat-history" tabIndex={0} aria-label={t('Historial de combate', 'Combat history')}>
+      <HeadedCard className="combat-history" tabIndex={0} aria-label={t('Historial de combate', 'Combat history')} header={
         <BlockHeader icon={Swords}>{t('Historial de combate', 'Combat history')}</BlockHeader>
-        <div className="panel-body">
+      }>
         {d.feed.length === 0 && <div className="empty">{t('Sin combates registrados.', 'No combat recorded.')}</div>}
         {d.feed.slice(0, 40).map((f, i) => {
           const prev = d.feed[i - 1];
@@ -153,8 +149,7 @@ export function Combate() {
             </div>
           );
         })}
-        </div>
-      </section>
+      </HeadedCard>
     </div>
   );
 }

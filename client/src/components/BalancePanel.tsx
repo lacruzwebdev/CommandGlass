@@ -1,3 +1,4 @@
+import { HeadedCard } from './HeadedCard.tsx';
 import { Wallet } from 'lucide-react';
 import { useBalance } from '../balance.tsx';
 import { n } from '../format.ts';
@@ -8,9 +9,9 @@ export function BalancePanel() {
   const balance = useBalance();
   const { t, lang } = useLang();
   return (
-    <section className="panel headed-panel balance-panel" aria-label="Balance">
+    <HeadedCard className="balance-panel" aria-label="Balance" header={
       <BlockHeader icon={Wallet}>Balance</BlockHeader>
-      <div className="panel-body">
+    }>
       <div className="big wallet-big">
         {balance.amount === null ? t('No disponible', 'Not available') : <>{n(balance.amount)} <small>aUEC</small></>}
       </div>
@@ -25,7 +26,6 @@ export function BalancePanel() {
       <p className="faint kind-note">
         {t('Último saldo comunicado por el juego. Sin una lectura actualizada no se puede usar «Con mi cartera».', 'Last balance reported by the game. “Within my wallet” requires an up-to-date reading.')}
       </p>
-      </div>
-    </section>
+    </HeadedCard>
   );
 }

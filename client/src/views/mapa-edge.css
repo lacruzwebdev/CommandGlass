@@ -1,4 +1,5 @@
 .map-jumps { display: none; }
+.map-panel > .panel-body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; }
 .map-refresh-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; }
 .mapa-view .map-sidebar { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .mapa-view .map-sidebar-switcher { display: flex; flex: none; gap: 8px; }

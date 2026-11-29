@@ -1,3 +1,4 @@
+import { HeadedCard } from './HeadedCard.tsx';
 import { Copy, Flag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { day, n } from '../format.ts';
@@ -75,7 +76,7 @@ export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
   const dur = h ? `${h} h ${s.minutes % 60} min` : `${s.minutes} min`;
 
   return (
-    <section className="panel headed-panel session-summary" aria-label={t('Resumen de la sesión', 'Session summary')} tabIndex={0}>
+    <HeadedCard className="session-summary" aria-label={t('Resumen de la sesión', 'Session summary')} tabIndex={0} header={
       <BlockHeader icon={Flag} actions={
         <button className="chip" onClick={() => setCopied(copyText(d.text) ? 'ok' : 'error')}>
           <Copy size={15} aria-hidden /> {copied === 'ok' ? t('Copiado', 'Copied') : t('Copiar resumen', 'Copy summary')}
@@ -84,7 +85,7 @@ export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
         {id === 'last' ? t('Tu última sesión', 'Your last session') : t('Resumen de la sesión', 'Session summary')}
         {s.startedAt ? ` · ${day(s.startedAt)}` : ''}
       </BlockHeader>
-      <div className="panel-body">
+    }>
       {copied === 'error' && (
         <div className="pad-msg err" role="alert">
           {t(
@@ -135,7 +136,6 @@ export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
         </div>
       </div>
       <pre className="summary-text">{d.text}</pre>
-      </div>
-    </section>
+    </HeadedCard>
   );
 }

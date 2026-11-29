@@ -1,3 +1,4 @@
+import { HeadedCard } from '../components/HeadedCard.tsx';
 import { Archive, Sparkles } from 'lucide-react';
 import { BlockHeader } from '../components/BlockHeader.tsx';
 import { useEffect, useState } from 'react';
@@ -44,13 +45,13 @@ function YearInReview() {
     items.length ? items.map((i, k) => <div key={i.name} className="kv"><span><span className="wrap-rank">{k + 1}</span> {i.name}</span><span className="faint">{i.v}</span></div>) : <div className="empty">{empty}</div>;
 
   return (
-    <section className="panel headed-panel wrapped" aria-label={t(`Tu ${w.year} en Star Citizen`, `Your ${w.year} in Star Citizen`)}>
+    <HeadedCard className="wrapped" aria-label={t(`Tu ${w.year} en Star Citizen`, `Your ${w.year} in Star Citizen`)} header={
       <BlockHeader icon={Sparkles} actions={<>
         {w.years.map((y) => (
           <button key={y} className={`chip ${y === year ? 'on' : ''}`} onClick={() => setYear(y)}>{y}</button>
         ))}
       </>}>{t(`Tu ${w.year} en el verso`, `Your ${w.year} in the 'verse`)}</BlockHeader>
-      <div className="panel-body">
+    }>
       <div className="grid g4">
         <div className="stat">
           <div className="v">{n(w.hours)}</div>
@@ -99,8 +100,7 @@ function YearInReview() {
           {w.busiestDay && <div className="kv"><span>{t('Día con más juego', 'Busiest day')}</span><span className="faint">{hm(w.busiestDay.minutes)} · {day(w.busiestDay.day)}</span></div>}
         </div>
       </div>
-      </div>
-    </section>
+    </HeadedCard>
   );
 }
 
@@ -150,12 +150,12 @@ export function Archivo() {
       </div>
       <section className="stack archive-review" aria-label={t('Resumen anual e historial', 'Annual review and history')} tabIndex={0}>
         <YearInReview />
-        <div className="panel headed-panel">
+        <HeadedCard as="div" header={
           <BlockHeader icon={Archive}>
             {t('Tu historial', 'Your history')}
             {o.firstSession && (lang === 'es' ? ` desde el ${day(o.firstSession).toLowerCase()}` : ` since ${day(o.firstSession)}`)}
           </BlockHeader>
-          <div className="panel-body">
+        }>
           <div className="grid g4">
             {tiles.map(([v, k]) => (
               <div className="stat" key={k}>
@@ -164,13 +164,12 @@ export function Archivo() {
               </div>
             ))}
           </div>
-          </div>
-        </div>
+        </HeadedCard>
       </section>
 
-      <section className="panel headed-panel sessions" aria-label={t('Últimas sesiones', 'Recent sessions')} tabIndex={0}>
+      <HeadedCard className="sessions" aria-label={t('Últimas sesiones', 'Recent sessions')} tabIndex={0} header={
         <BlockHeader icon={Archive}>{t('Últimas sesiones', 'Recent sessions')}</BlockHeader>
-        <div className="panel-body">
+      }>
         <div className="row head">
           <span>{t('Fecha', 'Date')}</span>
           <span>{t('Duración', 'Duration')}</span>
@@ -192,8 +191,7 @@ export function Archivo() {
             <span>{n(s.event_count)}</span>
           </button>
         ))}
-        </div>
-      </section>
+      </HeadedCard>
     </div>
   );
 }
