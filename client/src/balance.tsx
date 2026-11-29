@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { balanceFreshnessRemaining, type Balance } from '../../shared/balance.ts';
+import { balanceFreshnessRemaining, type Balance } from '../../modules/balance/index.ts';
 
 const unavailable: Balance = { amount: null, receivedAt: null, status: 'unavailable' };
 const BalanceContext = createContext<Balance>(unavailable);

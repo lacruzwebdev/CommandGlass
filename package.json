@@ -16,6 +16,7 @@
     "stats": "node server/src/cli/stats.ts",
     "test": "node --test \"server/test/**/*.test.ts\"",
     "test:tooling": "node --test \"scripts/test/*.test.mjs\"",
+    "check:architecture": "node scripts/check-architecture.mjs",
     "github": "node scripts/github.mjs",
     "hooks:install": "node scripts/install-hooks.mjs",
     "typecheck": "tsc -p tsconfig.json && npm --prefix client run typecheck",
