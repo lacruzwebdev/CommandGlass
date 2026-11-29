@@ -61,7 +61,7 @@ test('Ship unavailable Power remains legible and emergency covers retain native 
     expect(box.y + box.height).toBeLessThanOrEqual(bottom.y + bottom.height);
   }
   await power.getByRole('button', { name: 'Main power, Unbound', exact: true }).dispatchEvent('click');
-  await expect(page.getByRole('status')).toContainText('no key in your profile');
+  await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('no key in your profile');
   expect(state.requests).toEqual([]);
   const emergency = page.getByRole('region', { name: 'Emergency', exact: true });
   for (const [label, id] of [['Ejection', 'seat_general.v_eject'], ['Self-destruct', 'spaceship_general.v_self_destruct']]) {

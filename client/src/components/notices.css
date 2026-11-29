@@ -1,0 +1,22 @@
+.toast.unified-notice {
+  position: fixed;
+  top: var(--notice-top, 112px);
+  right: var(--notice-right, 24px);
+  bottom: auto;
+  left: auto;
+  transform: none;
+  width: min(480px, calc(100vw - 48px));
+  max-height: calc(100dvh - 160px);
+  overflow: auto;
+  z-index: 25;
+  padding: 16px;
+  border-left: 3px solid var(--accent);
+}
+.unified-notice > .toast-close { float: right; min-width: 48px; min-height: 48px; margin: -8px -8px 0 8px; }
+.unified-notice .toast-link { min-height: 48px; }
+.unified-notice.warn { border-left-color: #f5c26b; }
+.unified-notice.danger { border-left-color: #ff6b76; }
+.unified-notice .alert-text { display: flex; flex-direction: column; }
+.ship-emergency:has([aria-expanded="true"]) { position: relative; z-index: 26; }
+body:has(.ship-emergency) .toast.unified-notice { right: calc(var(--notice-right, 24px) + 320px); max-width: calc(100vw - var(--notice-right, 24px) - 344px); }
+body .toast.unified-notice { top: var(--notice-top, 112px); right: var(--notice-right, 24px); bottom: auto; max-height: calc(100dvh - var(--notice-top, 112px) - 24px); }

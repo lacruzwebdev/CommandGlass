@@ -1,4 +1,5 @@
 import { CheckCircle2, ChevronDown, ChevronRight, Circle, CircleDot, ClipboardList, Crosshair, History, Lightbulb, Package, Users, XCircle } from 'lucide-react';
+import { BlockHeader, BlockHeaderButton } from '../components/BlockHeader.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { ago, day, duration, hhmm, n } from '../format.ts';
 import { getJson, useLive } from '../live.tsx';
@@ -84,7 +85,7 @@ export function Contratos() {
           </div>
         ) : (
           <div className="panel">
-            <div className="label"><ClipboardList size={14} aria-hidden /> {t('En curso', 'In progress')}</div>
+            <BlockHeader icon={ClipboardList}>{t('En curso', 'In progress')}</BlockHeader>
             <div className="empty">
               {live
                 ? t(
@@ -103,7 +104,7 @@ export function Contratos() {
       <div className="stack contracts-overview">
       <div className="grid g2 contracts-statistics" role="region" aria-label={t('Estadísticas', 'Statistics')} tabIndex={0}>
         <section className="panel" aria-label={t('Resumen', 'Summary')}>
-          <div className="label"><History size={14} aria-hidden /> {t('Tu historial', 'Your history')}</div>
+          <BlockHeader icon={History}>{t('Tu historial', 'Your history')}</BlockHeader>
           <div className="stat-grid">
             <div className="stat"><div className="v">{n(tot.total)}</div><div className="k">{t('aceptados', 'accepted')}</div></div>
             <div className="stat good"><div className="v">{n(tot.completed)}</div><div className="k">{t('completados', 'completed')}</div></div>
@@ -121,7 +122,7 @@ export function Contratos() {
         </section>
 
         <section className="panel" aria-label={t('Por tipo', 'By type')}>
-          <div className="label"><Crosshair size={14} aria-hidden /> {t('Por tipo', 'By type')}</div>
+          <BlockHeader icon={Crosshair}>{t('Por tipo', 'By type')}</BlockHeader>
           {data.kinds.map((k) => (
             <button key={k.kind} className={`kind-row ${kind === k.kind ? 'on' : ''}`} onClick={() => setKind(kind === k.kind ? 'all' : k.kind)}>
               <span className="kind-name">{t(MISSION_KIND[k.kind] ?? { en: k.label, es: k.label })}</span>
@@ -148,7 +149,7 @@ export function Contratos() {
 
       {data.factions.length > 0 && (
         <section className="panel contracts-factions" aria-label={t('Facciones', 'Factions')} tabIndex={0}>
-          <div className="label"><Users size={14} aria-hidden /> {t('Reputación estimada por facción', 'Estimated Reputation by faction')}</div>
+          <BlockHeader icon={Users}>{t('Reputación estimada por facción', 'Estimated Reputation by faction')}</BlockHeader>
           <div className="faction-grid">
             {data.factions.slice(0, 12).map((f) => (
               <div key={f.faction} className="faction">
@@ -216,12 +217,12 @@ function MissionRow({ m, active, open, onToggle }: { m: Mission & { faction?: st
   const took = m.acceptedAt && m.endedAt ? duration(m.acceptedAt, m.endedAt) : null;
   return (
     <div className={`mission-row ${open ? 'open' : ''}`}>
-      <button className="mission-head" onClick={onToggle} aria-expanded={open}>
+      <BlockHeaderButton className="mission-head" onClick={onToggle} aria-expanded={open}>
         {open ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
         <span className="mission-title">{m.title ?? t('Contrato sin título', 'Untitled contract')}</span>
         <span className={`badge ${o.tone}`}>{o.label}</span>
         <span className="faint mission-when">{m.acceptedAt ? `${ago(m.acceptedAt)} · ${hhmm(m.acceptedAt)}` : ''}{took ? ` · ${took}` : ''}</span>
-      </button>
+      </BlockHeaderButton>
       {open && (
         <div className="mission-body">
           <div className="faint">{m.acceptedAt ? day(m.acceptedAt) : ''}{m.faction ? ` · ${m.faction}` : ''}{m.contract ? ` · ${m.contract}` : ''}</div>
@@ -371,7 +372,7 @@ function BriefingCard({ id }: { id: string }) {
 
   return (
     <article className="panel brief" aria-label={`Briefing: ${m.title ?? t('contrato', 'contract')}`}>
-      <div className="label"><ClipboardList size={14} aria-hidden /> Briefing · {t(MISSION_KIND[b.kind] ?? { en: b.label, es: b.label })}</div>
+      <BlockHeader icon={ClipboardList}>Briefing · {t(MISSION_KIND[b.kind] ?? { en: b.label, es: b.label })}</BlockHeader>
       <div className="big">{m.title ?? t('Contrato en curso', 'Active contract')}</div>
       <div className="sub">
         {accepted}

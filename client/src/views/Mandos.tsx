@@ -1,17 +1,17 @@
 import {
-  Check, ChevronLeft, Crosshair, Keyboard, Lock, MessageSquare, Pickaxe, Rocket, Search, Target, Wrench, X,
+  Check, Crosshair, Lock, MessageSquare, Pickaxe, Rocket, Target, Wrench, X,
   type LucideIcon,
 } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { THEMES, type ManufacturerTheme } from '../theme.ts';
-import { hhmm } from '../format.ts';
 import { tr, useLang } from '../lang.tsx';
 import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import './mandos-edge.css';
-import { AlertSoundButton } from '../components/AlertCenter.tsx';
 import { ShipControls } from '../components/ShipControls.tsx';
 import { CombatControls } from '../components/CombatControls.tsx';
+import { useGameFocus } from '../components/GameFocus.tsx';
+import { useNotices } from '../components/Notices.tsx';
 
 /**
  * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, minería,
@@ -150,21 +150,6 @@ const EMERGENCY: Btn[] = [
   b('spaceship_general.v_self_destruct', { danger: true }), b('player.force_respawn', { danger: true }),
 ];
 
-// The catalogue search must preserve the same confirmations as the mode pads.
-const CONFIRM_ACTIONS = new Set([
-  ...EMERGENCY,
-  ...MODES.flatMap(mode => [
-    ...mode.top, ...mode.row,
-    ...[...mode.left, ...mode.right].flatMap(side => side.kind === 'grid' ? side.buttons : []),
-  ]),
-].filter(btn => btn.danger).map(btn => btn.id));
-
-/** Mapas internos del juego que no pintan nada en la lista completa. */
-const HIDDEN_MAPS = new Set([
-  'debug', 'flycam', 'spectator', 'view_director_mode', 'server_renderer', 'character_customizer',
-  'RemoteRigidEntityController', 'player_input_optical_tracking', 'ui_textfield',
-]);
-
 const ARM_MS = 1500;
 
 /** Quita la coletilla de modo de entrada: «Faros (alternar)» → «Faros». El resto del nombre oficial queda igual. */
@@ -180,9 +165,8 @@ interface Ctx {
   releaseContext: string;
   byId: Map<string, BoundAction>;
   notify: (kind: 'warn' | 'err' | 'ok', text: string) => void;
-  openMissing: () => void;
 }
-const MandosCtx = createContext<Ctx>({ releaseContext: '', byId: new Map(), notify: () => {}, openMissing: () => {} });
+const MandosCtx = createContext<Ctx>({ releaseContext: '', byId: new Map(), notify: () => {} });
 const useMandos = () => useContext(MandosCtx);
 
 type Avail = 'ok' | 'none' | 'mouse' | 'missing';
@@ -234,24 +218,22 @@ interface Saved { mode: ModeId }
 function loadSaved(): Saved {
   try {
     const s = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Saved> | null;
-    if (s && MODES.some((m) => m.id === s.mode)) return { mode: s.mode as ModeId };
+    if (s) return { mode: 'nave' };
   } catch {
     /* sin almacenamiento */
   }
   return { mode: 'nave' };
 }
 
-export function Mandos({ onExit, theme, navigation }: { onExit: () => void; theme: ManufacturerTheme; navigation?: ReactNode }) {
+export function Mandos({ theme, navigation }: { theme: ManufacturerTheme; navigation?: ReactNode }) {
   const { snapshot, liveEvents } = useLive();
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
-  const [saved, setSaved] = useState<Saved>(loadSaved);
-  const [overlay, setOverlay] = useState<'none' | 'emergency' | 'search'>('none');
-  const [searchMissing, setSearchMissing] = useState(false);
+  const [saved] = useState<Saved>(loadSaved);
+  const [overlay, setOverlay] = useState<'none' | 'emergency'>('none');
   const [shipContext, setShipContext] = useState(0);
-  const [toast, setToast] = useState<{ kind: 'warn' | 'err' | 'ok'; text: string } | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
-  const focus = useFocus();
+  const pushNotice = useNotices();
+  const focus = useGameFocus();
 
   useEffect(() => {
     getJson<ControlsResponse>('/api/controls').then(setData).catch(() =>
@@ -281,60 +263,23 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
     return recent?.type === 'health.downed' && Date.now() - Date.parse(recent.ts) < 10 * 60_000;
   }, [liveEvents]);
 
-  const releaseContext = JSON.stringify([modeId, overlay, snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused, shipContext]);
+  const releaseContext = JSON.stringify([modeId, overlay, snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused, focus.available, shipContext]);
   const ctx: Ctx = useMemo(() => ({
     releaseContext,
     byId,
     notify: (kind, text) => {
-      window.clearTimeout(toastTimer.current);
-      setToast({ kind, text });
-      toastTimer.current = window.setTimeout(() => setToast(null), kind === 'ok' ? 1600 : 3600);
+      pushNotice({ id: crypto.randomUUID(), level: kind === 'err' ? 'danger' : kind === 'warn' ? 'warn' : 'good',
+        content: () => <><div className="toast-head">{t('Mandos', 'Controls')}</div><div>{text}</div></> });
     },
-    openMissing: () => {
-      setSearchMissing(true);
-      setOverlay('search');
-    },
-  }), [byId, releaseContext]);
-  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+  }), [byId, releaseContext, pushNotice, t]);
 
-  const pick = (id: ModeId) => {
-    setSaved({ mode: id });
-    setOverlay('none');
-  };
   const catalogueStatus = !data
     ? <div className="mx-error" role="status">{t('Cargando controles…', 'Loading controls…')}</div>
     : data.error ? <div className="mx-error" role="alert">{data.error}</div> : null;
-  const feedback = toast && <div className={`toast command-feedback ${toast.kind}`} role="status">
-    <span className="mx-toast-dot" />
-    <span className="mx-toast-text">{toast.text}</span>
-    <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss message')}><X size={20} aria-hidden /></button>
-  </div>;
 
   return (
     <MandosCtx.Provider value={ctx}>
       <div className={`mx ${integrated ? 'mfd-active' : ''}`} data-mode={mode.id}>
-        <header className="mx-head">
-          <button type="button" className="mx-back" onClick={onExit} aria-label={t('Volver a las secciones de CommandGlass', 'Back to the CommandGlass sections')}>
-            <ChevronLeft size={18} aria-hidden />
-            <img src={THEMES[theme].logo} alt="" width={40} height={34} />
-            <span>CommandGlass</span>
-          </button>
-          <div className="mx-tabs" role="tablist" aria-label={t('Modo', 'Mode')}>
-            {MODES.map((m) => (
-              <button key={m.id} type="button" role="tab" aria-selected={m.id === mode.id} className={`mx-tab ${m.id === mode.id ? 'on' : ''}`} onClick={() => pick(m.id)}>
-                <m.icon size={18} strokeWidth={1.6} aria-hidden />
-                <span>{t(m.label)}</span>
-              </button>
-            ))}
-          </div>
-          <div className="mx-head-tools">
-            <button type="button" className="mx-icon-btn" onClick={() => { setSearchMissing(false); setOverlay('search'); }} aria-label={t('Buscar cualquier acción', 'Search any action')}>
-              <Search size={20} strokeWidth={1.7} aria-hidden />
-            </button>
-            <AlertSoundButton />
-            <Clock focus={focus} available={data?.available ?? true} />
-          </div>
-        </header>
 
         {modeId !== 'nave' && catalogueStatus}
 
@@ -356,10 +301,8 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
           </>}
 
           {overlay === 'emergency' && <EmergencySheet onClose={() => setOverlay('none')} />}
-          {overlay === 'search' && <SearchSheet missingOnly={searchMissing} setMissingOnly={setSearchMissing} onClose={() => setOverlay('none')} />}
         </div>
 
-        {feedback}
 
         {integrated ? navigation : <footer className="mx-dock" aria-label={t('Siempre a mano', 'Always at hand')}>
           {DOCK_LEFT.map((btn, i) => <Pad key={`dl${i}`} btn={btn} className="dock" />)}
@@ -416,11 +359,11 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   const settle = (r: SendResult) => {
     if (r.ok) {
       setPhase('ok');
-      if (labelOverride || fallbackLabel) notify('ok', t('Entrada enviada · pendiente de observar el resultado', 'Input sent · result not yet observed'));
+      if (labelOverride || fallbackLabel) notify('ok', `${label}: ${t('Entrada enviada · pendiente de observar el resultado', 'Input sent · result not yet observed')}`);
       timer.current = window.setTimeout(() => setPhase('idle'), 500);
     } else {
       setPhase('err');
-      notify('err', r.message);
+      notify('err', `${label}: ${r.message}`);
       timer.current = window.setTimeout(() => setPhase('idle'), 1500);
     }
   };
@@ -520,7 +463,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
 
 function SideBlock({ side }: { side: Side }) {
   const { t } = useLang();
-  const { byId, openMissing } = useMandos();
+  const { byId } = useMandos();
   if (side.kind === 'tracks') {
     return (
       <section className="mx-group" aria-label={t(side.title)}>
@@ -543,11 +486,11 @@ function SideBlock({ side }: { side: Side }) {
     <section className="mx-group" aria-label={t(side.title)}>
       <span className="mx-group-title">{t(side.title)}</span>
       {byId.size > 0 && missing > 0 && (
-        <button type="button" className="mx-banner" onClick={openMissing}>
+        <div className="mx-banner">
           {missing === 1
-            ? t('1 acción sin tecla en tu perfil · ver cómo asignarla', '1 action without a key in your profile · see how to bind it')
-            : t(`${missing} acciones sin tecla en tu perfil · ver cómo asignarlas`, `${missing} actions without a key in your profile · see how to bind them`)}
-        </button>
+            ? t('1 acción sin tecla en tu perfil', '1 action without a key in your profile')
+            : t(`${missing} acciones sin tecla en tu perfil`, `${missing} actions without a key in your profile`)}
+        </div>
       )}
       <div className="mx-grid" style={{ gridTemplateColumns: `repeat(${side.cols}, minmax(0, 1fr))` }}>
         {side.buttons.map((btn, i) => <Pad key={i} btn={btn} />)}
@@ -569,15 +512,15 @@ function Hero({ mode }: { mode: Mode }) {
 }
 
 function MissingNote({ ids }: { ids: string[] }) {
-  const { byId, openMissing } = useMandos();
+  const { byId } = useMandos();
   const { t } = useLang();
   const off = ids.filter((id) => availability(byId.get(id)) !== 'ok');
   if (!byId.size || !off.length) return null;
   const names = off.map((id) => cleanLabel(byId.get(id)?.label ?? id)).join(' · ');
   return (
-    <button type="button" className="mx-banner" onClick={openMissing}>
+    <div className="mx-banner">
       {t(`Sin tecla de teclado en tu perfil: ${names}. Asígnasela en Opciones › Controles y funcionará desde aquí.`, `No keyboard key in your profile: ${names}. Bind one under Options › Keybindings and it will work from here.`)}
-    </button>
+    </div>
   );
 }
 
@@ -729,132 +672,5 @@ function EmergencySheet({ onClose }: { onClose: () => void }) {
         </div>
       </section>
     </div>
-  );
-}
-
-/** Todas las acciones de los mandos de Mandos, más el resto del catálogo, con búsqueda y la lista de teclas que faltan. */
-function SearchSheet({ missingOnly, setMissingOnly, onClose }: { missingOnly: boolean; setMissingOnly: (v: boolean) => void; onClose: () => void }) {
-  const { t } = useLang();
-  const { byId } = useMandos();
-  const [query, setQuery] = useState('');
-  const [showKeys, setShowKeys] = useState(false);
-  const initial = useSheetFocus<HTMLInputElement>();
-
-  const used = useMemo(() => {
-    const ids = new Set<string>();
-    const addBtn = (x: Btn) => x.id && ids.add(x.id);
-    for (const m of MODES) {
-      [...m.top, ...m.row].forEach(addBtn);
-      for (const s of [...m.left, ...m.right]) {
-        if (s.kind === 'grid') s.buttons.forEach(addBtn);
-        else {
-          s.tracks.forEach((x) => { ids.add(x.plus); ids.add(x.minus); });
-          ids.add(s.reset);
-        }
-      }
-    }
-    [...DOCK_LEFT, ...DOCK_RIGHT, ...EMERGENCY].forEach(addBtn);
-    [
-      'spaceship_quantum.v_toggle_qdrive_engagement', MINING + 'v_toggle_mining_laser_fire', MINING + 'v_toggle_mining_laser_type',
-      MINING + 'v_increase_mining_throttle', MINING + 'v_decrease_mining_throttle', SALV + 'v_salvage_toggle_fire_left', SALV + 'v_salvage_toggle_fire_right',
-      SALV + 'v_salvage_toggle_fire_fracture', SALV + 'v_salvage_toggle_fire_disintegrate', TARGET + 'v_auto_targeting_toggle_long',
-      'ui_notification.ui_notification_accept', 'ui_notification.ui_notification_decline',
-    ].forEach((id) => ids.add(id));
-    for (const n of [1, 2, 3]) { ids.add(`${TARGET}v_target_toggle_lock_index_${n}`); ids.add(`${TARGET}v_target_toggle_pin_index_${n}`); }
-    return ids;
-  }, []);
-
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const all = [...byId.values()].filter((a) => !HIDDEN_MAPS.has(a.map) && a.label !== a.name
-      && (!['player', 'player_choice'].includes(a.map) || used.has(a.id)));
-    const list = missingOnly ? all.filter((a) => used.has(a.id) && availability(a) !== 'ok') : all;
-    return list
-      .filter((a) => !q || a.label.toLowerCase().includes(q) || (showKeys && a.keyLabels.join(' ').toLowerCase().includes(q)))
-      .sort((x, y) => Number(used.has(y.id)) - Number(used.has(x.id)) || x.label.localeCompare(y.label))
-      .slice(0, 120);
-  }, [byId, used, query, missingOnly, showKeys]);
-
-  return (
-    <div className="mx-overlay" onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } }}>
-      <section className="mx-sheet" aria-label={t('Buscar acción', 'Search action')}>
-        <div className="mx-search-bar">
-          <label className="search-wrap">
-            <Search size={16} aria-hidden />
-            <input ref={initial} className="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('Buscar acción: aterrizaje, escáner, señuelos…', 'Search action: landing, scanner, decoys…')} aria-label={t('Buscar acción', 'Search action')} />
-          </label>
-          <button type="button" className={`chip ${!missingOnly ? 'on' : ''}`} onClick={() => setMissingOnly(false)}>{t('Todas', 'All')}</button>
-          <button type="button" className={`chip ${missingOnly ? 'on' : ''}`} onClick={() => setMissingOnly(true)}>{t('Sin tecla en Mandos', 'Unbound in Controls')}</button>
-          <button type="button" className={`chip ${showKeys ? 'on' : ''}`} onClick={() => setShowKeys((v) => !v)} aria-pressed={showKeys}>
-            <Keyboard size={16} aria-hidden /> {t('Ver teclas', 'Show keys')}
-          </button>
-          <button type="button" className="mx-close" onClick={onClose}>{t('Cerrar', 'Close')}</button>
-        </div>
-        <p className="mx-sheet-hint">
-          {missingOnly
-            ? t('Funciones de Mandos que hoy no se pueden usar porque en tu perfil del juego no tienen tecla de teclado. Asígnales una en Opciones › Controles y CommandGlass las activará sola.',
-              "Controls functions you can't use yet because they have no keyboard key in your game profile. Bind one under Options › Keybindings and CommandGlass picks it up by itself.")
-            : t('Todas las acciones de tus controles. Lo que uses a menudo está mejor en su modo.', 'Every action in your controls. Whatever you use often is better in its mode.')}
-        </p>
-        <div className="mx-results">
-          {rows.length === 0 && <div className="empty">{missingOnly ? t('No falta ninguna tecla: todo Mandos funciona con tu perfil.', 'No keys missing: all of Controls works with your profile.') : t('Nada coincide con la búsqueda.', 'Nothing matches your search.')}</div>}
-          {rows.map((a) => (
-            <Pad key={a.id} btn={b(a.id, { danger: CONFIRM_ACTIONS.has(a.id) })} className="result">
-              <span className="mpad-label">{cleanLabel(a.label)}</span>
-              {showKeys && a.keyLabels.length > 0 && <span className="pad-keys">{a.keyLabels.map((k) => <kbd key={k}>{k}</kbd>)}</span>}
-            </Pad>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- foco del juego
-
-interface Focus {
-  focused: boolean | null;
-  foreground: string | null;
-}
-
-/** Pregunta cada pocos segundos si Star Citizen está en primer plano en el PC. */
-function useFocus(): Focus {
-  const [focus, setFocus] = useState<Focus>({ focused: null, foreground: null });
-  useEffect(() => {
-    let alive = true;
-    const tick = () =>
-      getJson<Focus>('/api/controls/focus')
-        .then((f) => alive && setFocus(f))
-        .catch(() => alive && setFocus({ focused: null, foreground: null }));
-    tick();
-    const timer = window.setInterval(tick, 3000);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, []);
-  return focus;
-}
-
-function Clock({ focus, available }: { focus: Focus; available: boolean }) {
-  const { t } = useLang();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 15_000);
-    return () => clearInterval(timer);
-  }, []);
-  const state = !available ? 'off' : focus.focused === null ? 'wait' : focus.focused ? 'live' : 'warn';
-  const text = {
-    off: t('Envío no disponible', 'Sending unavailable'),
-    wait: t('Comprobando…', 'Checking…'),
-    live: t('Juego listo', 'Game ready'),
-    warn: t('Juego sin foco', 'Game not focused'),
-  }[state];
-  return (
-    <span className={`mx-clock ${state}`} title={state === 'warn' ? t('Las teclas solo llegan con la ventana de Star Citizen en primer plano en el PC.', 'Keys only reach the game while the Star Citizen window is in the foreground on the PC.') : undefined}>
-      <strong><span className="mx-focus-dot" aria-hidden />{hhmm(now)}</strong>
-      <small>{text}</small>
-    </span>
   );
 }

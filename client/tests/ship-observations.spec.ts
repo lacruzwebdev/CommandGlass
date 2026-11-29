@@ -94,7 +94,7 @@ test('Ship distinguishes missing observations, zero/off, interruption and recove
   await expect(flight).toContainText(/42\s*m\/s/);
   await expect(summary).toContainText('RSI Aurora');
   state.failed = false;
-  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
   await expect(flight).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('42 m/s');
+  await expect(page.getByRole('heading', { name: 'Combat', exact: true })).toBeVisible();
 });

@@ -1,4 +1,5 @@
 import { ArrowRight, KeyRound, MapPin, Route as RouteIcon, Search, TrendingUp } from 'lucide-react';
+import { BlockHeader } from './BlockHeader.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { n } from '../format.ts';
 import { tr, useLang } from '../lang.tsx';
@@ -246,7 +247,7 @@ export function Mercado() {
   if (!data.configured) {
     return (
       <section className="panel" aria-label={t('Mercado', 'Market')}>
-        <div className="label"><TrendingUp size={14} aria-hidden /> {t('Mercado', 'Market')}</div>
+        <BlockHeader icon={TrendingUp}>{t('Mercado', 'Market')}</BlockHeader>
         <div className="sub">
           {t(
             'Falta tu token de UEX, que se pide al configurar CommandGlass en el PC. Con él verás qué se compra y vende donde estás, las mejores rutas para la nave que llevas y dónde comprar o vender cada mercancía.',
@@ -301,10 +302,9 @@ export function Mercado() {
 
       <div className="grid g2 trade-market-lists">
         <section className="panel" tabIndex={0} aria-label={t('Mercado aquí', 'Market here')}>
-          <div className="label">
-            <MapPin size={14} aria-hidden />{' '}
+          <BlockHeader icon={MapPin}>
             {data.place ? t(`Mercado en ${data.place.name}`, `Market at ${data.place.name}`) : t('Mercado aquí', 'Market here')}
-          </div>
+          </BlockHeader>
           {!data.place && (
             <div className="empty">
               {t(
@@ -361,7 +361,7 @@ export function Mercado() {
         </section>
 
         <section className="panel" tabIndex={0} aria-label={t('Rutas de comercio', 'Trade routes')}>
-          <div className="label"><RouteIcon size={14} aria-hidden /> {t('Mejores rutas', 'Best Trade Routes')}</div>
+          <BlockHeader icon={RouteIcon}>{t('Mejores rutas', 'Best Trade Routes')}</BlockHeader>
           <div className="sub">
             {data.ship
               ? shipScu
@@ -420,7 +420,7 @@ export function Mercado() {
       </div>
 
       <section ref={detailRef} className="panel trade-detail" tabIndex={0} aria-label={t('Buscar mercancía', 'Search commodity')}>
-        <div className="label"><Search size={14} aria-hidden /> {t('Dónde comprar o vender', 'Where to buy or sell')}</div>
+        <BlockHeader icon={Search}>{t('Dónde comprar o vender', 'Where to buy or sell')}</BlockHeader>
         <div className="toolbar">
           <div className="search-wrap">
             <Search size={16} aria-hidden />

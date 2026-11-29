@@ -1,10 +1,10 @@
-import { FileCheck, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { FileCheck } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { n } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { useLive } from '../live.tsx';
 import type { ActiveMission } from '../types.ts';
-import { useNoticeExpiry } from './useNoticeExpiry.ts';
+import { useNotices } from './Notices.tsx';
 
 /** Lo que da un contrato: reputación por facción, recompensa y si es ilegal (datos de la wiki). */
 export function ContractGains({ intel }: { intel: ActiveMission['intel'] }) {
@@ -36,11 +36,9 @@ export function ContractGains({ intel }: { intel: ActiveMission['intel'] }) {
  */
 export function ContractToast() {
   const { snapshot } = useLive();
-  const { t } = useLang();
   const missions = snapshot?.state?.missions ?? [];
   const known = useRef<Set<string> | null>(null);
-  const [toast, setToast] = useState<ActiveMission | null>(null);
-  const expiry = useNoticeExpiry(toast, toast !== null, 14_000, () => setToast(null));
+  const push = useNotices();
 
   useEffect(() => {
     const ids = new Set(missions.map((m) => m.id));
@@ -49,21 +47,26 @@ export function ContractToast() {
       if (snapshot) known.current = ids;
       return;
     }
-    const fresh = missions.find((m) => !known.current!.has(m.id));
-    known.current = ids;
-    if (fresh) setToast(fresh);
-  }, [missions, snapshot]);
+    const fresh = missions.filter((m) => !known.current!.has(m.id));
+    for (const mission of fresh) {
+      known.current.add(mission.id);
+      push({ id: `contract-${mission.id}`, level: 'info', duration: 14000,
+        content: dismiss => <ContractNotice mission={mission} dismiss={dismiss} /> });
+    }
+  }, [missions, snapshot, push]);
+  return null;
+}
 
-  // Si la ficha de la wiki llega después, se actualiza el aviso abierto.
-  const current = toast ? (missions.find((m) => m.id === toast.id) ?? toast) : null;
+function ContractNotice({ mission, dismiss }: { mission: ActiveMission; dismiss: () => void }) {
+  const { snapshot } = useLive();
+  const { t } = useLang();
+  const current = snapshot?.state?.missions.find(m => m.id === mission.id) ?? mission;
 
   if (!current) return null;
   return (
-    <div className="toast" role="status" aria-live="polite"
-      {...expiry}>
+    <>
       <div className="toast-head">
         <FileCheck size={16} aria-hidden /> {t('Contrato aceptado', 'Contract accepted')}
-        <button className="toast-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss alert')}><X size={16} aria-hidden /></button>
       </div>
       <div className="toast-title">{current.title}</div>
       {current.intel ? (
@@ -85,7 +88,7 @@ export function ContractToast() {
           )}
         </div>
       )}
-      <a className="chip toast-link" href="#contratos" onClick={() => setToast(null)}>{t('Ver briefing', 'View briefing')}</a>
-    </div>
+      <a className="chip toast-link" href="#contratos" onClick={dismiss}>{t('Ver briefing', 'View briefing')}</a>
+    </>
   );
 }

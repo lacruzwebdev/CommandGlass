@@ -30,7 +30,7 @@ test('catalogue loading and failure preserve the complete console and readable f
       await expect(page.getByRole('alert')).toContainText("Couldn't load");
     } else if (state === 'error') {
       await page.getByRole('button', { name: 'Flight Ready, Unavailable', exact: true }).dispatchEvent('click');
-      await expect(page.getByRole('status')).toContainText("doesn't exist");
+      await expect(page.getByRole('alert', { name: 'Notice' })).toContainText("doesn't exist");
     }
   }
 });
@@ -50,10 +50,10 @@ test('both emergencies cancel on every local navigation, overlay, blur and mode 
   }] } } }));
   await page.clock.install();
   await page.goto('/#mandos');
-  await expect(page.getByText('Game ready', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Game ready', exact: true })).toBeVisible();
   for (const label of ['Ejection', 'Self-destruct']) {
-    for (const cancel of ['flight', 'mfd', 'secondary', 'search', 'blur', 'mode']) {
-      await page.getByRole('tab', { name: 'Ship', exact: true }).click();
+    for (const cancel of ['flight', 'mfd', 'secondary', 'blur', 'section']) {
+      await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).click();
       await page.getByRole('tab', { name: 'Operations', exact: true }).click();
       const nav = page.getByRole('navigation', { name: 'Ship MFD pages' });
       await nav.getByRole('button', { name: 'Salvage', exact: true }).click();
@@ -65,12 +65,10 @@ test('both emergencies cancel on every local navigation, overlay, blur and mode 
       if (cancel === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
       if (cancel === 'mfd') await nav.getByRole('button', { name: 'Mining', exact: true }).click();
       if (cancel === 'secondary') await page.getByRole('button', { name: 'Next settings' }).click();
-      if (cancel === 'search') await page.getByRole('button', { name: 'Search any action' }).click();
       if (cancel === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-      if (cancel === 'mode') await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+      if (cancel === 'section') await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
       await page.clock.runFor(2000);
       expect(state.requests).toEqual([]);
-      if (cancel === 'search') await page.keyboard.press('Escape');
     }
   }
 });
@@ -83,8 +81,8 @@ test('every Ship column releases held inputs across contexts and keeps independe
   }] } } }));
   await page.goto('/#mandos');
   for (const [label, id] of holds) {
-    for (const cancel of ['pointerup', 'pointercancel', 'blur', 'flight', 'mfd', 'search', 'mode']) {
-      await page.getByRole('tab', { name: 'Ship', exact: true }).click();
+    for (const cancel of ['pointerup', 'pointercancel', 'blur', 'flight', 'mfd', 'section']) {
+      await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).click();
       await page.getByRole('tab', { name: 'Operations', exact: true }).click();
       await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Configuration' }).click();
       const button = page.getByRole('button', { name: `${label}, While held`, exact: true });
@@ -94,14 +92,12 @@ test('every Ship column releases held inputs across contexts and keeps independe
       if (cancel === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
       else if (cancel === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
       else if (cancel === 'mfd') await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining' }).click();
-      else if (cancel === 'mode') await page.getByRole('tab', { name: 'Combat', exact: true }).click();
-      else if (cancel === 'search') await page.getByRole('button', { name: 'Search any action' }).click();
+      else if (cancel === 'section') await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
       else await button.dispatchEvent(cancel);
       await expect.poll(() => state.requests).toEqual([{ id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false }]);
-      if (cancel === 'search') await page.keyboard.press('Escape');
     }
   }
-  await page.getByRole('tab', { name: 'Ship', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).click();
   await page.getByRole('tab', { name: 'Assists' }).click();
   await expect(page.getByRole('tab', { name: 'Assists' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining' }).click();

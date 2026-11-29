@@ -72,10 +72,10 @@ test('Systems unavailable inputs explain their reason without sending and held l
   const unbound = systems.getByRole('button', { name: 'Headlights · No reading, Unbound', exact: true });
   await expect(unbound).toBeDisabled();
   await unbound.dispatchEvent('click');
-  await expect(page.getByRole('status')).toContainText('no key in your profile');
+  await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('no key in your profile');
   const missing = systems.getByRole('button', { name: 'Light amplification · No reading, Unavailable', exact: true });
   await missing.dispatchEvent('click');
-  await expect(page.getByRole('status')).toContainText("doesn't exist");
+  await expect(page.getByRole('alert', { name: 'Notice' })).toContainText("doesn't exist");
   expect(state.requests).toEqual([]);
   available = true;
   await page.reload();
@@ -87,7 +87,7 @@ test('Systems unavailable inputs explain their reason without sending and held l
     if (event === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     else if (event === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
     else if (event === 'mfd') await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining' }).click();
-    else if (event === 'mode') await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+    else if (event === 'mode') await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
     else await button.dispatchEvent(event);
     await expect.poll(() => state.requests).toEqual([{ id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false }]);
   }

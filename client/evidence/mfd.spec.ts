@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { mockMfd } from '../tests/fixtures/mfd';
 import { baseActions } from '../tests/mandos-fixture';
+import { extraActions } from '../tests/mandos-extra-fixture';
 
 const output = resolve(process.env.CG_EVIDENCE ?? 'playwright-evidence/captures');
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -22,9 +23,11 @@ for (const theme of ['Anvil', 'RSI']) test(`integrated MFD evidence ${theme}`, a
   await page.route('**/api/stream', route => route.fulfill({
     contentType: 'text/event-stream', body: `event: settings\ndata: ${JSON.stringify({ lang: 'en', theme })}\n\n`,
   }));
-  const ids = new Set([...baseActions.map(action => action.id), 'spaceship_power.v_power_toggle_thrusters', 'player.thirdperson',
+  const ids = new Set([...baseActions.map(action => action.id), ...extraActions.map(action => action.id), 'spaceship_power.v_power_toggle_thrusters', 'player.thirdperson',
     'spaceship_weapons.v_weapon_staggered_fire_toggle', 'spaceship_weapons.v_weapon_pip_toggle_lead_lag',
     'spaceship_movement.v_flight_advanced_hud_toggle',
+    ...['v_ifcs_speed_limiter_toggle', 'v_ifcs_gravity_compensation_toggle', 'v_ifcs_toggle_gforce_safety',
+      'v_ifcs_toggle_esp', 'v_ifcs_proximity_assist_toggle'].map(name => `spaceship_movement.${name}`),
   ]);
   await page.route('**/api/controls', route => route.fulfill({ json: {
     available: true, catalog: { maps: [{ actions: [...ids].map(id => ({
@@ -36,18 +39,11 @@ for (const theme of ['Anvil', 'RSI']) test(`integrated MFD evidence ${theme}`, a
   await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
   await page.evaluate(() => document.fonts.ready);
   const files: string[] = [];
-  for (const mode of ['Ship', 'Combat']) {
-    await page.getByRole('tab', { name: mode, exact: true }).click();
-    const panels = mode === 'Ship'
-      ? ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency'].map(name => page.getByRole('region', { name, exact: true }))
-      : [
-        page.getByRole('complementary', { name: 'Ship systems', exact: true }),
-        page.getByRole('region', { name: 'Energy MFD page', exact: true }),
-        page.getByRole('complementary', { name: 'Game shortcuts', exact: true }),
-      ];
+  for (const mode of ['Ship']) {
+    const panels = ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency'].map(name => page.getByRole('region', { name, exact: true }));
     for (const panel of panels) {
       await expect(panel).toBeVisible();
-      for (const button of await panel.getByRole('button').all()) await expect(button).toBeEnabled();
+      for (const button of await panel.getByRole('button').all()) await expect(button).toBeVisible();
     }
     for (const covers of ['closed', 'open']) {
       if (covers === 'open') {
@@ -60,12 +56,29 @@ for (const theme of ['Anvil', 'RSI']) test(`integrated MFD evidence ${theme}`, a
     }
     await page.getByRole('button', { name: 'Ejection: close the cover', exact: true }).click();
     await page.getByRole('button', { name: 'Self-destruct: close the cover', exact: true }).click();
+    const pages = page.getByRole('navigation', { name: 'Ship MFD pages' });
+    for (const name of ['Configuration', 'Mining', 'Salvage']) {
+      await pages.getByRole('button', { name, exact: true }).click();
+      for (const flight of ['Operations', 'Assists']) {
+        await page.getByRole('tab', { name: flight, exact: true }).click();
+        const filename = `${theme}-Ship-${name}-${flight}-2560x720.png`;
+        await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
+        files.push(filename);
+      }
+      const next = page.getByRole('button', { name: 'Next settings', exact: true });
+      if (await next.count() && await next.isEnabled()) {
+        await next.click();
+        const filename = `${theme}-Ship-${name}-secondary-2560x720.png`;
+        await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
+        files.push(filename);
+      }
+    }
   }
   writeFileSync(resolve(output, `${theme}.json`), JSON.stringify({
     commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'),
     workingTree: git('status', '--porcelain'), viewport: { width: 2560, height: 720 },
-    theme, lang: 'en', simulated: true, telemetry: state.telemetry, files,
-    reference: 'docs/references/mfd-37/reference.json (required for a new original-image comparison)',
+    theme, lang: 'en', simulated: true, telemetry: state.telemetry, catalog: [...ids], files,
+    reference: 'Issue #49: existing ShipColumn POWER header and ship-console.css; no external image supplied.',
   }, null, 2));
   expect(state.requests).toEqual([]);
 });

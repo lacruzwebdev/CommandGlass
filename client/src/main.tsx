@@ -14,6 +14,8 @@ import { AlertCenter, AlertSoundProvider } from './components/AlertCenter.tsx';
 import { LangProvider } from './lang.tsx';
 import { LiveProvider } from './live.tsx';
 import { startClientLog } from './clientLog.ts';
+import { GameFocusProvider } from './components/GameFocus.tsx';
+import { NoticeProvider } from './components/Notices.tsx';
 
 // Navegador, pantalla y errores de la interfaz al registro del PC (para el informe de diagnóstico).
 startClientLog('panel local');
@@ -24,9 +26,11 @@ createRoot(document.getElementById('root')!).render(
     <LangProvider>
       <LiveProvider>
         <AlertSoundProvider>
-          <App />
+          <NoticeProvider>
+          <GameFocusProvider><App /></GameFocusProvider>
           <ContractToast />
           <AlertCenter />
+          </NoticeProvider>
         </AlertSoundProvider>
       </LiveProvider>
     </LangProvider>

@@ -48,7 +48,7 @@ for (const lang of ['en', 'es'] as const) {
       }
       expect([...seen].sort()).toEqual(actions.map(([id]) => id).sort());
       await page.getByRole('button', { name: `${lang === 'en' ? 'Main power' : 'Alimentación general'}, ${badge}`, exact: true }).dispatchEvent('click');
-      await expect(page.getByRole('status')).not.toBeEmpty();
+      await expect(page.getByRole('alert', { name: lang === 'en' ? 'Notice' : 'Aviso' })).not.toBeEmpty();
       expect(state.requests).toEqual([]);
       present = false;
       if (availability === 'unbound') await page.reload();

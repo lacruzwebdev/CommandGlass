@@ -260,7 +260,7 @@ test('Auto keeps following vehicles through navigation and immersive controls; m
   value.vehicle.className = 'DRAK_Cutlass_Black';
   await expect(page.locator('.app.immersive')).toHaveAttribute('data-theme', 'Drake');
   await expect(page.getByRole('region', { name: 'Flight', exact: true })).toContainText('DRAK_Cutlass');
-  await page.getByRole('button', { name: /CommandGlass/ }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).click();
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Drake');
   await page.getByRole('button', { name: 'Contacts', exact: true }).click();
   value.vehicle.className = 'GRIN_ROC';
@@ -375,11 +375,10 @@ test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', asyn
   expect(hud).toContain('rgb(6, 28, 24)');
   await page.getByRole('button', { name: /Mandos|Controls/ }).click();
   await expect(page.locator('.mx')).toBeVisible();
-  await page.getByRole('tab', { name: 'Mining', exact: true }).click();
-  const dock = await page.locator('.mx-dock').evaluate((element) => getComputedStyle(element, '::after').backgroundImage);
-  expect(dock).toContain('rgb(11, 37, 33)');
-  expect(dock).toContain('rgb(6, 28, 24)');
-  await page.getByRole('button', { name: /CommandGlass/ }).click();
+  const header = await page.getByRole('heading', { name: 'Power', exact: true }).evaluate(element => getComputedStyle(element).backgroundImage);
+  expect(header).toContain('linear-gradient');
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).click();
   await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(4, 7, 11)');
   expect(await page.locator('.app').evaluate((element) => getComputedStyle(element, '::after').backgroundColor)).toBe('rgb(6, 10, 16)');
@@ -442,7 +441,7 @@ test('manufacturer theme survives dashboard navigation and immersive controls', 
   await page.getByRole('button', { name: /Mandos|Controls/ }).click();
   await expect(page.locator('.app.immersive')).toHaveAttribute('data-theme', 'Anvil');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(3, 17, 15)');
-  await page.getByRole('button', { name: /CommandGlass/ }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).click();
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
 });
 
@@ -466,7 +465,7 @@ test('desktop Auto preference reaches an open dashboard and shares MFD telemetry
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Grey');
   const reads = dashboardReads;
   await expect.poll(() => dashboardReads).toBeGreaterThan(reads);
-  await page.getByRole('button', { name: 'Back to the CommandGlass sections' }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).click();
   await page.waitForTimeout(400);
   const stopped = dashboardReads;
   await page.waitForTimeout(600);

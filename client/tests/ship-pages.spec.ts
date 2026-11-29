@@ -52,14 +52,13 @@ test('Ship local pages start at Configuration and persist independently of Comba
   await expect(page.getByRole('heading', { name: 'Mining', exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Mining', exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Energy', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Next MFD page' }).click();
-  await page.getByRole('tab', { name: 'Ship', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Combat', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mining', exact: true })).toBeVisible();
   await pages.getByRole('button', { name: 'Salvage', exact: true }).click();
-  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
   expect(state.requests).toEqual([]);
 });
 
@@ -74,6 +73,7 @@ test('local pages expose only approved settings and send their native actions', 
       await local.getByRole('button', { name: label, exact: true }).click();
       expected.push({ id, phase: 'tap', confirm: false });
       await expect.poll(() => state.requests).toEqual(expected);
+      await page.getByRole('button', { name: 'Dismiss alert', exact: true }).click();
     }
     await expect(local).not.toContainText(/Fire laser|Fracture|Disintegrate|Missile|Countermeasure|Coupled mode|Light amplification/);
     await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
@@ -141,7 +141,7 @@ test('unavailable settings retain their reasons and never send', async ({ page }
     const button = local.getByRole('button', { name, exact: true });
     await expect(button).toBeDisabled();
     await button.dispatchEvent('click');
-    await expect(page.getByRole('status')).not.toBeEmpty();
+    await expect(page.getByRole('alert', { name: 'Notice' })).not.toBeEmpty();
   }
   expect(state.requests).toEqual([]);
 });
@@ -188,12 +188,9 @@ test.describe('touch pages', () => {
     await page.getByRole('button', { name: 'Ejection: lift the cover' }).tap();
     await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining', exact: true }).tap();
     await expect(page.getByRole('button', { name: 'Ejection: lift the cover' })).toBeVisible();
-    for (const mode of ['Mining', 'Salvage', 'Social']) {
-      await page.getByRole('tab', { name: mode, exact: true }).tap();
-      await expect(page.getByRole('region', { name: 'Ship local MFD' })).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Emergency: lift the cover' })).toBeVisible();
-    }
-    await page.getByRole('tab', { name: 'Ship', exact: true }).tap();
+    await expect(page.getByRole('tablist', { name: 'Mode', exact: true })).toHaveCount(0);
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).tap();
+    await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).tap();
     await expect(page.getByRole('heading', { name: 'Mining', exact: true })).toBeVisible();
     expect(state.requests).toEqual([]);
   });

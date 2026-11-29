@@ -9,6 +9,7 @@ import { ShipFlight } from './ShipFlight.tsx';
 import { ShipSystems } from './ShipSystems.tsx';
 import { ShipPages } from './ShipPages.tsx';
 import './ship-console.css';
+import { BlockHeader } from './BlockHeader.tsx';
 
 /** Ship owns its composition; telemetry and action delivery remain shared. */
 export function ShipControls({ action, inert, onContextChange, status }: { action: MfdAction; inert?: boolean; onContextChange?: () => void; status?: ReactNode }) {
@@ -35,7 +36,7 @@ export function ShipControls({ action, inert, onContextChange, status }: { actio
 
 function ShipColumn({ title, icon: Icon, children, emergency, headerSlot }: { title: string; icon: LucideIcon; children: ReactNode; emergency?: boolean; headerSlot?: ReactNode }) {
   return <section className={`ship-column${emergency ? ' ship-emergency' : ''}`} aria-label={title}>
-    {headerSlot ? <header className="ship-flight-header"><h2><Icon size={24} aria-hidden /><span>{title}</span></h2>{headerSlot}</header> : <h2><Icon size={24} aria-hidden /><span>{title}</span></h2>}
+    {headerSlot ? <header className="ship-flight-header"><BlockHeader icon={Icon}><span>{title}</span></BlockHeader>{headerSlot}</header> : <BlockHeader icon={Icon}><span>{title}</span></BlockHeader>}
     <div className="ship-column-content">{children}</div>
   </section>;
 }

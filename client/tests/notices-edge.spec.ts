@@ -1,251 +1,203 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { isolate, liveFixture, snapshot, setPreferences } from './edge-fixture';
-import { extraFixture, tractorLabel } from './mandos-extra-fixture';
+import { expect, test, type Page } from '@playwright/test';
+import { snapshot, setPreferences } from './edge-fixture';
+import { controlsFixture } from './mandos-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
-
-async function emit(page: Page, type: string, data: unknown) {
-  await page.evaluate(({ type, data }) => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: { type, data } })), { type, data });
+const emit = (page: Page, type: string, data: unknown) => page.evaluate(({ type, data }) =>
+  window.dispatchEvent(new CustomEvent('fixture-stream', { detail: { type, data } })), { type, data });
+const alert = (id: string, level = 'warn') => ({ id, level, kind: 'crime', title: `Report ${id}`, body: 'Read this report', href: '#combate', ts: new Date().toISOString() });
+async function setup(page: Page) {
+  await controlsFixture(page);
+  await page.goto('/#mandos');
+  await expect(page.getByRole('heading', { name: 'Power', exact: true })).toBeVisible();
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
 }
 
-async function target(control: Locator) {
-  await expect(control).toBeInViewport({ ratio: 1 });
-  const box = await control.boundingBox();
-  expect(box!.width).toBeGreaterThanOrEqual(48);
-  expect(box!.height).toBeGreaterThanOrEqual(48);
-}
-
-for (const kind of ['alert', 'contract'] as const) {
-  test(`${kind} expiry stays paused while pointer remains after focus leaves`, async ({ page }) => {
-    await isolate(page);
-    await liveFixture(page);
-    await page.goto('/');
-    await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
-    await page.clock.install();
-    await page.clock.pauseAt(new Date());
-    if (kind === 'alert') {
-      await emit(page, 'alerts', [{ id: 'overlap', ts: new Date().toISOString(), kind: 'crime', level: 'danger', title: 'Overlap report', body: 'Read me', href: '#combate' }]);
-    } else {
+for (const [kind, duration] of [['confirmation', 4000], ['warning', 8000], ['contract', 14000]] as const) {
+  test(`${kind} consumes exactly its visible reading window`, async ({ page }) => {
+    await setup(page);
+    if (kind === 'confirmation') await page.getByRole('button', { name: 'ATC', exact: true }).click();
+    if (kind === 'warning') await emit(page, 'alerts', [alert('timed')]);
+    if (kind === 'contract') {
       const next = structuredClone(snapshot);
-      next.state!.missions.push({ ...next.state!.missions[0]!, id: 'overlap', title: 'Overlap briefing' });
+      next.state!.missions.push({ ...next.state!.missions[0]!, id: 'timed', title: 'Timed contract' });
       await emit(page, 'state', next);
     }
-    const notice = kind === 'alert' ? page.getByRole('region', { name: 'Alerts', exact: true }) : page.getByRole('status').filter({ hasText: 'Contract accepted' });
-    await notice.hover();
-    await notice.getByRole('link').focus();
-    await page.getByRole('navigation').getByRole('button').first().focus();
-    await page.clock.fastForward(15_000);
+    const notice = page.getByRole(kind === 'warning' ? 'alert' : 'status', { name: 'Notice' });
     await expect(notice).toBeVisible();
-    await notice.getByRole('link').focus();
     await page.mouse.move(0, 0);
-    await page.clock.fastForward(15_000);
+    await page.clock.runFor(duration - 100);
     await expect(notice).toBeVisible();
-    await page.getByRole('navigation').getByRole('button').first().focus();
-    await page.clock.fastForward(15_000);
-    await expect(notice.getByRole('link')).toHaveCount(0);
+    await page.clock.runFor(200);
+    await expect(notice).toHaveCount(0);
   });
 }
 
-test('dismissing a focused alert with others remaining lets unattended and future alerts expire', async ({ page }) => {
-  await isolate(page);
-  await liveFixture(page);
-  await page.goto('/');
-  await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
-  const report = (id: string) => ({ id, ts: new Date().toISOString(), kind: 'crime', level: 'danger', title: `Report ${id}`, body: 'Read me', href: '#combate' });
-  await emit(page, 'alerts', [report('first'), report('second')]);
-  const alerts = page.getByRole('region', { name: 'Alerts', exact: true });
-  await alerts.getByRole('button', { name: 'Dismiss alert' }).first().focus();
-  await page.keyboard.press('Enter');
-  await expect(alerts.getByRole('link')).toHaveCount(1);
-  expect(await alerts.evaluate(el => el.contains(document.activeElement))).toBe(false);
-  // Run the clock continuously so React can commit the focus-removal effect and
-  // arm expiry during this window, including on slower CI workers.
-  await page.clock.runFor(11_000);
-  await expect(alerts.getByRole('link')).toHaveCount(0);
-  await emit(page, 'alerts', [report('future')]);
-  await expect(alerts.getByRole('link')).toHaveCount(1);
-  await page.clock.runFor(11_000);
-  await expect(alerts.getByRole('link')).toHaveCount(0);
+test('pointer and keyboard pauses are combined and resume remaining time, never a fresh window', async ({ page }) => {
+  await setup(page);
+  await emit(page, 'alerts', [alert('paused')]);
+  const notice = page.getByRole('alert', { name: 'Notice' });
+  await expect(notice).toBeVisible();
+  await page.clock.runFor(3000);
+  await notice.hover();
+  await notice.getByRole('link').focus();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(20000);
+  await expect(notice).toBeVisible();
+  await notice.hover();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button').first().focus();
+  await page.clock.runFor(20000);
+  await expect(notice).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(4800);
+  await expect(notice).toBeVisible();
+  await page.clock.runFor(300);
+  await expect(notice).toHaveCount(0);
 });
 
-test('live contract and multiple long alerts remain readable, dismissible and leave navigation usable', async ({ page }, info) => {
-  await isolate(page);
-  await liveFixture(page);
-  await page.goto('/');
-  await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
-  // Freeze only timeouts: exercise notices without racing their normal expiry.
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+test('all three sources stack LIFO without dropping entries or moving controls', async ({ page }) => {
+  await setup(page);
+  const controls = page.getByRole('region', { name: 'Power', exact: true }).getByRole('button');
+  const geometry = () => Promise.all([controls.first(), page.getByRole('navigation', { name: 'Sections' })].map(x => x.boundingBox()));
+  const baseline = await geometry();
+  await page.getByRole('button', { name: 'ATC', exact: true }).click();
+  const status = page.getByRole('status', { name: 'Notice' });
+  await expect(status).toContainText('ATC: Input sent');
+  await page.clock.runFor(2000);
   const next = structuredClone(snapshot);
-  next.state!.missions.push({
-    ...next.state!.missions[0]!, id: 'new-contract',
-    title: 'Emergency recovery — exceptionally distant research expedition with stranded civilian crew',
-  });
+  next.state!.missions.push(...['one', 'two'].map(id => ({ ...next.state!.missions[0]!, id, title: `Contract ${id}` })));
   await emit(page, 'state', next);
-  const toast = page.getByRole('status').filter({ hasText: 'Contract accepted' });
-  await expect(toast).toBeVisible();
-  await target(toast.getByRole('button', { name: 'Dismiss alert' }));
-  await target(toast.getByRole('link', { name: 'View briefing' }));
-  expect(await toast.getByText(/No reputation data/).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
-
-  await emit(page, 'alerts', ['info', 'good', 'warn', 'danger'].map((level, i) => ({
-    id: `notice-${i}`, ts: new Date().toISOString(), kind: 'refinery', level,
-    title: `Refinery report ${i + 1} — remote expedition processing`,
-    body: 'A very long refinery delivery report with destination details, crew instructions and cargo identification. '.repeat(3),
-    href: '#comercio',
-  })));
-  const alerts = page.getByRole('region', { name: 'Alerts', exact: true });
-  await expect(alerts.getByRole('button', { name: 'Dismiss alert' })).toHaveCount(4);
-  await page.screenshot({ path: info.outputPath('notices-long-stack.png') });
-  const first = alerts.getByRole('link').first();
-  expect(await first.locator('strong').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
-  expect(await first.locator('span').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
-  for (const name of ['Controls', 'Map', 'Now']) {
-    const nav = page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name, exact: true });
-    await nav.tap();
-    await expect(nav).toHaveAttribute('aria-current', 'page');
-  }
-  // Scroll the bounded notice stack to the oldest report, then use its keyboard action.
-  const last = alerts.getByRole('link').last();
-  await last.focus();
-  await target(alerts.getByRole('button', { name: 'Dismiss alert' }).last());
-  await expect(last).toBeFocused();
+  await expect(status).toContainText('Contract two');
+  await emit(page, 'alerts', [alert('latest', 'danger')]);
+  await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('Report latest');
+  await expect(page.getByRole('button', { name: 'Dismiss alert' })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'View briefing' })).toHaveCount(0);
+  await page.clock.runFor(60000);
+  expect(await geometry()).toEqual(baseline);
+  await page.getByRole('button', { name: 'Dismiss alert' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#comercio$/);
-  await expect(alerts.getByRole('link')).toHaveCount(3);
-  while (await alerts.getByRole('button').count()) {
-    const close = alerts.getByRole('button').first();
-    await close.scrollIntoViewIfNeeded();
-    await target(close);
-    await close.tap();
-  }
-  await toast.getByRole('link', { name: 'View briefing' }).tap();
+  await expect(status).toContainText('Contract two');
+  await status.getByRole('button', { name: 'Dismiss alert' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(status).toContainText('Contract one');
+  await page.clock.runFor(14100);
+  await expect(status).toContainText('ATC: Input sent');
+  await page.clock.runFor(2100);
+  await expect(status).toHaveCount(0);
+  expect(await geometry()).toEqual(baseline);
+});
+
+test('initial contracts are silent, later cards update and briefing survives navigation', async ({ page }) => {
+  await setup(page);
+  await expect(page.getByRole('button', { name: 'Dismiss alert' })).toHaveCount(0);
+  const next = structuredClone(snapshot);
+  const mission = { ...next.state!.missions[0]!, id: 'new', title: 'New rescue' };
+  next.state!.missions.push(mission);
+  await emit(page, 'state', next);
+  await expect(page.getByRole('status', { name: 'Notice' })).toContainText('No reputation data');
+  await emit(page, 'state', { ...next, state: { ...next.state, missions: next.state!.missions.map(m =>
+    m.id === 'new' ? { ...m, intel: { giver: 'Updated giver', reputation: [{ faction: 'Rescue', amount: 50, scope: 'local' }], rewardMin: 1000 } } : m) } });
+  const notice = page.getByRole('status', { name: 'Notice' });
+  await expect(notice).toContainText('Updated giver');
+  await expect(notice).toContainText('Rescue');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).click();
+  await expect(notice).toContainText('New rescue');
+  await notice.getByRole('link', { name: 'View briefing' }).click();
   await expect(page).toHaveURL(/#contratos$/);
-  await expect(toast).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath('notices-dismissed.png') });
+  await expect(notice).toHaveCount(0);
 });
 
-test('focused notice actions survive expiry and preferences survive notice navigation', async ({ page }) => {
-  await isolate(page);
-  await liveFixture(page);
-  await page.goto('/');
-  await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
-  await setPreferences(page, { theme: 'Anvil' });
-  const next = structuredClone(snapshot);
-  next.state!.missions.push({ ...next.state!.missions[0]!, id: 'focus-contract', title: 'Keyboard recovery briefing' });
-  await emit(page, 'state', next);
-  const toast = page.getByRole('status').filter({ hasText: 'Contract accepted' });
-  const briefing = toast.getByRole('link', { name: 'View briefing' });
-  await briefing.focus();
-  await page.clock.fastForward(15_000);
-  await expect(briefing).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#contratos$/);
-  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
-
-  await emit(page, 'alerts', [{
-    id: 'focus-alert', ts: new Date().toISOString(), kind: 'crime', level: 'danger',
-    title: 'Danger — hostile contact', body: 'Check the combat report before continuing.', href: '#combate',
-  }]);
-  const alerts = page.getByRole('region', { name: 'Alerts', exact: true });
-  const action = alerts.getByRole('link');
-  await action.focus();
-  await page.clock.fastForward(11_000);
-  await expect(action).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(alerts.getByRole('button', { name: 'Dismiss alert' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(action).toHaveCount(0);
-  // A dismissed focused notice must not leave subsequent unattended notices pinned.
-  next.state!.missions.push({ ...next.state!.missions[0]!, id: 'later-contract', title: 'Later unattended briefing' });
-  await emit(page, 'state', next);
-  await emit(page, 'alerts', [{
-    id: 'later-alert', ts: new Date().toISOString(), kind: 'refinery', level: 'good',
-    title: 'Later unattended report', body: 'Processing complete', href: '#comercio',
-  }]);
-  await expect(toast).toBeVisible();
-  await expect(alerts.getByRole('link')).toHaveCount(1);
-  await page.clock.fastForward(15_000);
-  await expect(toast).toHaveCount(0);
-  await expect(alerts.getByRole('link')).toHaveCount(0);
-  const sound = page.getByRole('button', { name: 'Turn on alert sound' });
-  await target(sound);
-  await sound.tap();
-  await expect(page.getByRole('button', { name: 'Turn off alert sound' })).toHaveAttribute('aria-pressed', 'true');
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Turn off alert sound' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+test('incoming errors do not intercept emergency confirmation and closing controls', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: 'Ejection: lift the cover' }).click();
+  await emit(page, 'alerts', [alert('emergency', 'danger')]);
+  await expect(page.getByRole('alert', { name: 'Notice' })).toBeVisible();
+  const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
+  await eject.click();
+  await page.getByRole('button', { name: 'Ejection: close the cover' }).click();
+  await expect(page.getByRole('button', { name: 'Ejection: lift the cover' })).toBeVisible();
 });
 
-test('incoming notices do not intercept search or emergency close and confirmation controls', async ({ page }) => {
-  const sent = await extraFixture(page);
-  await page.goto('/#mandos');
-  await page.getByRole('button', { name: 'Search any action' }).tap();
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
-  await emit(page, 'alerts', Array.from({ length: 4 }, (_, i) => ({
-    id: `urgent-${i}`, ts: new Date().toISOString(), kind: 'crime', level: 'danger',
-    title: `Urgent report ${i}`, body: 'Hostile contact identified near the expedition destination. '.repeat(6), href: '#combate',
-  })));
-  const next = structuredClone(snapshot);
-  next.state!.missions.push({ ...next.state!.missions[0]!, id: 'overlay-contract', title: 'Incoming emergency recovery contract' });
-  await emit(page, 'state', next);
-  const search = page.getByRole('searchbox', { name: 'Search action' });
-  await search.fill('expedition');
-  await page.getByRole('button', { name: tractorLabel, exact: true }).tap();
-  await expect.poll(() => sent.at(-1)?.id).toBe('spaceship_salvage.tractor_beam_vehicle_increase_distance');
-  await page.getByRole('button', { name: 'Close', exact: true }).tap();
-  await page.getByRole('tab', { name: 'Mining', exact: true }).tap();
-  await page.getByRole('button', { name: 'Emergency: lift the cover' }).tap();
-  await target(page.getByRole('button', { name: 'Close the cover', exact: true }));
-  await page.getByRole('button', { name: 'Close the cover', exact: true }).tap();
-  await expect(page.getByRole('button', { name: 'Emergency: lift the cover' })).toBeFocused();
-});
-
-for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }]) {
-  test(`Spanish notice details preserve semantic colors and touch navigation at ${viewport.width}${viewport.width < 2560 ? ' (stress)' : ''}`, async ({ page }, info) => {
+for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 960 }]) {
+  test(`Spanish themed notice stays below header and clear of navigation at ${viewport.width}`, async ({ page }, info) => {
     await page.setViewportSize(viewport);
-    await isolate(page);
-    await liveFixture(page);
-    await page.goto('/');
-    await setPreferences(page, { theme: 'Anvil', lang: 'es' });
-    await page.clock.install();
-    await page.clock.pauseAt(new Date());
-    const next = structuredClone(snapshot);
-    next.state!.missions.push({
-      ...next.state!.missions[0]!, id: 'intel-contract', title: 'Operación de recuperación de cargamento y personal civil',
-      intel: {
-        faction: 'Expedition', giver: 'Centro de coordinación de expediciones de larga distancia',
-        rankRequired: 'Senior expedition specialist', reputation: [{ faction: 'Exploration and rescue department', amount: 120, scope: null }],
-        rewardMin: 12000, rewardMax: 24000, illegal: true, cooldown: '30 min', blueprints: true, waves: 3,
-      },
-    });
-    await emit(page, 'state', next);
-    const toast = page.getByRole('status').filter({ hasText: 'Contrato aceptado' });
-    await expect(toast.getByText('Ilegal', { exact: true })).toHaveCSS('color', 'rgb(240, 138, 138)');
-    await expect(toast.getByText(/^\+120 rep/)).toHaveCSS('color', 'rgb(111, 209, 138)');
-    await expect(toast.getByText('3 oleadas', { exact: true })).toHaveCSS('color', 'rgb(245, 194, 107)');
-    await expect(toast.getByText('Puede dar blueprints')).toBeVisible();
-    await emit(page, 'alerts', [{
-      id: 'spanish-alert', ts: new Date().toISOString(), kind: 'crime', level: 'danger',
-      title: 'Aviso de contacto hostil', body: 'Identificación completa del contacto y su nave de expedición. '.repeat(5), href: '#combate',
-    }]);
-    const alerts = page.getByRole('region', { name: 'Avisos', exact: true });
-    await target(alerts.getByRole('button', { name: 'Cerrar aviso' }));
+    await setup(page);
+    await setPreferences(page, { lang: 'es', theme: 'Anvil' });
+    await emit(page, 'alerts', [{ ...alert('largo'), title: 'Informe de emergencia para la expedición de rescate de larga distancia', body: 'Revisa la situación antes de continuar con el viaje.' }]);
+    const notice = page.getByRole('alert', { name: 'Aviso' });
+    await expect(notice).toBeVisible();
+    await expect(notice.getByRole('button', { name: 'Cerrar aviso' })).toBeInViewport({ ratio: 1 });
+    const box = (await notice.boundingBox())!;
+    const header = (await page.getByRole('banner').boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
     const nav = page.getByRole('navigation', { name: 'Secciones' });
-    await nav.getByRole('button', { name: 'Archivo', exact: true }).tap();
-    await expect(nav.getByRole('button', { name: 'Archivo', exact: true })).toHaveAttribute('aria-current', 'page');
-    await page.screenshot({ path: info.outputPath('notices-es-anvil.png') });
-    await alerts.getByRole('button', { name: 'Cerrar aviso' }).tap();
-    await toast.getByRole('button', { name: 'Cerrar aviso' }).scrollIntoViewIfNeeded();
-    await target(toast.getByRole('button', { name: 'Cerrar aviso' }));
-    await toast.getByRole('button', { name: 'Cerrar aviso' }).tap();
-    await expect(toast).toHaveCount(0);
-    await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    for (const button of await nav.getByRole('button').all()) {
+      const rect = (await button.boundingBox())!;
+      expect(rect.x + rect.width <= box.x || box.x + box.width <= rect.x || rect.y + rect.height <= box.y || box.y + box.height <= rect.y).toBe(true);
+    }
+    await info.attach('notice', { body: await page.screenshot(), contentType: 'image/png' });
+    await notice.getByRole('button', { name: 'Cerrar aviso' }).tap();
   });
 }
+
+test('only global alerts sound and the mute preference survives navigation and reload', async ({ page }) => {
+  await controlsFixture(page);
+  await page.addInitScript(() => {
+    (window as unknown as { beeps: number }).beeps = 0;
+    window.AudioContext = class {
+      currentTime = 0; destination = {};
+      createOscillator() { return { frequency: { value: 0 }, connect: () => ({ connect: () => {} }), start: () => { (window as unknown as { beeps: number }).beeps++; }, stop: () => {} }; }
+      createGain() { return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} } }; }
+    } as unknown as typeof AudioContext;
+  });
+  await page.goto('/#mandos');
+  const count = () => page.evaluate(() => (window as unknown as { beeps: number }).beeps);
+  await emit(page, 'alerts', [alert('silent')]);
+  expect(await count()).toBe(0);
+  await page.getByRole('button', { name: 'Turn on alert sound' }).click();
+  const enabled = await count();
+  await page.getByRole('button', { name: 'ATC', exact: true }).click();
+  await expect(page.getByRole('status', { name: 'Notice' })).toContainText('Input sent');
+  expect(await count()).toBe(enabled);
+  const next = structuredClone(snapshot);
+  next.state!.missions.push({ ...next.state!.missions[0]!, id: 'quiet-contract', title: 'Quiet contract' });
+  await emit(page, 'state', next);
+  await expect(page.getByRole('status', { name: 'Notice' })).toContainText('Quiet contract');
+  expect(await count()).toBe(enabled);
+  await emit(page, 'alerts', [alert('audible')]);
+  await expect.poll(count).toBeGreaterThan(enabled);
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Turn off alert sound' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Turn off alert sound' })).toBeVisible();
+  await page.getByRole('button', { name: 'Turn off alert sound' }).click();
+  await emit(page, 'alerts', [alert('muted')]);
+  expect(await count()).toBe(0);
+});
+
+test('a burst larger than the former limits keeps every report pending', async ({ page }) => {
+  await setup(page);
+  await emit(page, 'alerts', Array.from({ length: 55 }, (_, index) => alert(String(index), 'danger')));
+  const notice = page.getByRole('alert', { name: 'Notice' });
+  for (let index = 54; index >= 0; index--) {
+    await expect(notice).toContainText(`Report ${index}`);
+    await expect(page.getByRole('button', { name: 'Dismiss alert' })).toHaveCount(1);
+    await notice.getByRole('button', { name: 'Dismiss alert' }).focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(notice).toHaveCount(0);
+});
+
+test('Controls errors identify the action and remain available after leaving Controls', async ({ page }) => {
+  await setup(page);
+  await page.route('**/api/controls/send', route => route.fulfill({ json: { ok: false, message: 'Windows rejected input' } }));
+  await page.getByRole('button', { name: 'ATC', exact: true }).click();
+  const notice = page.getByRole('alert', { name: 'Notice' });
+  await expect(notice).toContainText('ATC: Windows rejected input');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).click();
+  await page.clock.runFor(60000);
+  await expect(notice).toContainText('Controls');
+  await notice.getByRole('button', { name: 'Dismiss alert' }).click();
+  await expect(notice).toHaveCount(0);
+});

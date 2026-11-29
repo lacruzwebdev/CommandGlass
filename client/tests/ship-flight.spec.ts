@@ -66,7 +66,7 @@ test('Flight preserves unavailable reasons and fits both languages and manufactu
         await expect(flight.getByRole('button', { name: 'VTOL, No reading, Mouse only', exact: true })).toBeDisabled();
         await expect(flight.getByRole('button', { name: 'Port locks, No reading, Unavailable', exact: true })).toBeDisabled();
         await flight.getByRole('button', { name: 'Landing gear, No reading, Unbound', exact: true }).dispatchEvent('click');
-        await expect(page.getByRole('status')).toContainText('no key in your profile');
+        await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('no key in your profile');
       }
       for (const tab of await flight.getByRole('tab').all()) {
         await tab.click();
