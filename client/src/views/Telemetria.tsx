@@ -17,7 +17,7 @@ type Bi = [string, string];
 
 // ---------------------------------------------------------------- formato
 
-const fx = (v: number, d = 0) => new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+const fx = (v: number | null, d = 0) => v == null ? '—' : new Intl.NumberFormat(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 const pct = (v: Vital) => (v.max > 0 ? (100 * v.current) / v.max : v.current);
 const level = (p: number) => (p > 50 ? 'ok' : p > 25 ? 'warn' : 'bad');
 const secs = (ms: number) => fx(ms / 1000, ms < 10_000 ? 1 : 0);
@@ -361,7 +361,7 @@ function ShipPanel({ t, v }: { t: T; v: Vehicle }) {
         </div>
       </div>
       <div className="tl-instr">
-        <Instr k={t('Hidrógeno', 'Hydrogen')} v={fx(v.hydrogen * 100, 1)} u="%" bar={v.hydrogen * 100} tone={v.hydrogen < 0.25 ? 'warn' : 'accent'} />
+        <Instr k={t('Hidrógeno', 'Hydrogen')} v={fx(v.hydrogen == null ? null : v.hydrogen * 100, 1)} u="%" bar={v.hydrogen == null ? undefined : v.hydrogen * 100} tone={v.hydrogen != null && v.hydrogen < 0.25 ? 'warn' : 'accent'} />
         <Instr
           k={t('Boost', 'Boost')}
           chip={v.boost.engaged ? t('Activo', 'Active') : undefined}
@@ -402,7 +402,8 @@ function Instr({ k, v, u, bar, tone, note, chip }: { k: string; v: string; u: st
 }
 
 /** Cinta de rumbo: ±40° alrededor del actual, con marcas cada 5° y número cada 10°. */
-function Heading({ t, deg }: { t: T; deg: number }) {
+function Heading({ t, deg }: { t: T; deg: number | null }) {
+  if (deg == null) return <div className="tl-heading"><span className="k">{t('Rumbo', 'Heading')} <strong>—</strong></span></div>;
   const ticks = [];
   for (let d = Math.floor((deg - 40) / 5) * 5; d <= deg + 40; d += 5) {
     const left = 50 + (d - deg) * (50 / 40);
@@ -431,13 +432,13 @@ function PowerPanel({ t, v }: { t: T; v: Vehicle }) {
   const on = v.power.filter(Boolean).length;
   return (
     <section className="panel tl-power" aria-label={t('Energía', 'Power')} tabIndex={0}>
-      <PanelHead icon={Zap} title={t('Energía', 'Power')} extra={<span className="tl-count">{t(`${on} de ${v.power.length}`, `${on} of ${v.power.length}`)}</span>} />
+      <PanelHead icon={Zap} title={t('Energía', 'Power')} extra={<span className="tl-count">{v.power.some(value => value == null) ? t('Sin datos', 'No data') : t(`${on} de ${v.power.length}`, `${on} of ${v.power.length}`)}</span>} />
       <div className="tl-power-grid">
         {POWER.map((label, i) => (
           <div key={label[0]} className={`tl-sysbox ${v.power[i] ? 'on' : ''}`}>
             <span className="sdot" aria-hidden />
             <span className="txt">{t(label[0], label[1])}</span>
-            {!v.power[i] && <span className="tl-sr">{t('apagado', 'off')}</span>}
+            {v.power[i] == null ? <span>{t('Sin datos', 'No data')}</span> : !v.power[i] && <span className="tl-sr">{t('apagado', 'off')}</span>}
           </div>
         ))}
       </div>

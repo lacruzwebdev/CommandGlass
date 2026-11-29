@@ -31,8 +31,8 @@ export interface Vehicle {
   landed: boolean;
   gear: number;
   vtol: number;
-  speed: number;
-  hydrogen: number;
+  speed: number | null;
+  hydrogen: number | null;
   quantum: number | null;
   gForce: number;
   gForceMax: number;
@@ -41,8 +41,8 @@ export interface Vehicle {
   radarAltitude: number | null;
   verticalSpeed: number;
   atmosphericDensity: number | null;
-  heading: number;
-  power: boolean[];
+  heading: number | null;
+  power: (boolean | null)[];
   ifcs: boolean[];
 }
 

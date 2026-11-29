@@ -10,8 +10,8 @@ const ShipContext = createContext<ObservedShip>({ vehicle: null, freshness: 'mis
 export const useObservedShip = () => useContext(ShipContext);
 
 /** One telemetry subscription for all three zones; later pages and side panels share this observation. */
-export function Mfd({ action: Action, left, right, children, inert }: {
-  action: MfdAction; left?: ReactNode; right?: ReactNode; children?: ReactNode; inert?: boolean;
+export function Mfd({ action: Action, left, right, children, inert, summary }: {
+  action: MfdAction; left?: ReactNode; right?: ReactNode; children?: ReactNode; inert?: boolean; summary?: ReactNode;
 }) {
   const { snap, failed } = useTelemetry(true, false, true);
   const vehicle = snap?.vehicle ?? null;
@@ -21,7 +21,7 @@ export function Mfd({ action: Action, left, right, children, inert }: {
   return (
     <ShipContext.Provider value={observed}>
       <div className="mfd" inert={inert}>
-        <ShipSummary />
+        {summary ?? <ShipSummary />}
         <div className="mfd-zones">
           <aside className="mfd-side" aria-label={t('Sistemas de nave', 'Ship systems')}>{left ?? <h2>{t('Sistemas de nave', 'Ship systems')}</h2>}</aside>
           <div className="mfd-page">{children ?? <EnergyPage action={Action} />}</div>
@@ -32,14 +32,14 @@ export function Mfd({ action: Action, left, right, children, inert }: {
   );
 }
 
-export function ShipSummary() {
+export function ShipSummary({ compact = false }: { compact?: boolean }) {
   const { vehicle: v, freshness } = useObservedShip();
   const { t } = useLang();
   return (
     <section className={`mfd-summary ${freshness}`} aria-label={t('Resumen de nave', 'Ship summary')}>
       <strong>{v?.className || v?.name || t('Sin datos de nave', 'No ship data')}</strong>
-      <span>{t('Velocidad', 'Speed')}: {v ? `${Math.round(v.speed)} m/s` : '—'}</span>
-      <span>{t('Hidrógeno', 'Hydrogen')}: {v ? `${Math.round(v.hydrogen * 100)}%` : '—'}</span>
+      {!compact && <span>{t('Velocidad', 'Speed')}: {v?.speed != null ? `${Math.round(v.speed)} m/s` : '—'}</span>}
+      <span>{t('Hidrógeno', 'Hydrogen')}: {v?.hydrogen != null ? `${Math.round(v.hydrogen * 100)}%` : '—'}</span>
       <span>{t('Telemetría', 'Telemetry')}: <Freshness /></span>
     </section>
   );
@@ -58,8 +58,8 @@ export function ElectricalState({ index, label }: { index: number; label?: strin
   return (
     <div className={`mfd-electrical ${freshness}`}>
       <span>{label ?? t('Alimentación', 'Electrical power')}</span>
-      <strong>{power === undefined ? t('Sin datos', 'No data') : power ? t('Con energía', 'Powered') : t('Sin energía', 'Unpowered')}</strong>
-      {power !== undefined && freshness === 'stale' && <Freshness />}
+      <strong>{power == null ? t('Sin datos', 'No data') : power ? t('Con energía', 'Powered') : t('Sin energía', 'Unpowered')}</strong>
+      {power != null && freshness === 'stale' && <Freshness />}
     </div>
   );
 }
