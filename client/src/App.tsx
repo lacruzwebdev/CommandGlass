@@ -1,5 +1,5 @@
 import { Activity, Archive, Coins, FileCheck, FileText, Gamepad2, MapIcon, MapPin, Radar, Rocket, ScrollText, Server, ShieldAlert, ShieldCheck, Swords, Timer, UserRound, Users, type LucideIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Emblem } from './components/Emblem.tsx';
 import { AlertSoundButton } from './components/AlertCenter.tsx';
 import { THEMES, type ManufacturerTheme } from './theme.ts';
@@ -18,6 +18,7 @@ import { Mandos } from './views/Mandos.tsx';
 import { Telemetria } from './views/Telemetria.tsx';
 import './edge.css';
 import { BalanceProvider } from './balance.tsx';
+import { GameFocusDot } from './components/GameFocus.tsx';
 
 type Bilingual = { es: string; en: string };
 
@@ -32,7 +33,7 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { id: 'ahora', label: { es: 'Ahora', en: 'Now' }, title: { es: 'Ahora', en: 'Now' }, icon: Radar, view: () => <Ahora /> },
-  // Mandos conserva su propio marco; la navegación panorámica la comparte con App.
+  // Controls retains its console frame and shares the application header/navigation.
   { id: 'mandos', label: { es: 'Mandos', en: 'Controls' }, title: { es: 'Mandos', en: 'Controls' }, icon: Gamepad2 },
   { id: 'bitacora', label: { es: 'Bitácora', en: 'Logbook' }, title: { es: 'Bitácora', en: 'Logbook' }, icon: ScrollText, view: () => <Bitacora /> },
   { id: 'contactos', label: { es: 'Contactos', en: 'Contacts' }, title: { es: 'Contactos', en: 'Contacts' }, icon: Users, view: () => <Contactos /> },
@@ -82,12 +83,14 @@ export function App() {
     </nav>
   );
 
-  // Mandos conserva su cabecera y controles. En Edge comparte los diez accesos derechos.
+  // Controls shares the header and all ten section links without adding a status footer.
   if (section.id === 'mandos') {
     return (
         <div className="app immersive" data-theme={theme}>
         <span className="hud-notch" aria-hidden />
-        <Mandos onExit={() => go('ahora')} theme={theme} navigation={
+        <TopBar title={t(section.title)} theme={theme} />
+        {navigation}
+        <Mandos theme={theme} navigation={
           <nav className="mfd-nav" aria-label={t('Secciones', 'Sections')}>
             {SECTIONS.map((s) => (
               <button key={s.id} type="button" onClick={() => go(s.id)} aria-current={s.id === section.id ? 'page' : undefined}>
@@ -96,7 +99,6 @@ export function App() {
             ))}
           </nav>
         } />
-        {navigation}
       </div>
     );
   }
@@ -133,6 +135,20 @@ export function App() {
 }
 
 function TopBar({ title, theme }: { title: string; theme: ManufacturerTheme }) {
+  const header = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const element = header.current!;
+    const measure = () => {
+      const box = element.getBoundingClientRect();
+      document.documentElement.style.setProperty('--notice-top', `${box.bottom + 8}px`);
+      document.documentElement.style.setProperty('--notice-right', `${innerWidth - box.right + 4}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
+  }, [title]);
   const { snapshot, connected } = useLive();
   const state = snapshot?.state;
   const status = snapshot?.status;
@@ -156,7 +172,7 @@ function TopBar({ title, theme }: { title: string; theme: ManufacturerTheme }) {
   }
 
   return (
-    <header className="topbar">
+    <header className="topbar" ref={header}>
       <div className="brand">
         <img className="manufacturer-logo" src={THEMES[theme].logo} alt={`${THEMES[theme].label} logo`} width={60} height={51} />
         <span>CommandGlass</span>
@@ -167,6 +183,7 @@ function TopBar({ title, theme }: { title: string; theme: ManufacturerTheme }) {
         <span className="pill"><span className={`dot ${dot}`} /> {text}</span>
         {state?.player.name && <span className="pill"><UserRound size={16} strokeWidth={1.6} aria-hidden /> {state.player.name}</span>}
         <AlertSoundButton />
+        <GameFocusDot />
         <span className="pill clock">
           <strong>{hhmm(now)}</strong>
           <small>{t('Hora local', 'Local time')}</small>

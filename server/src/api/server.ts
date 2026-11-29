@@ -578,7 +578,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       if (path === '/api/controls/focus') {
         const fg = await keys.foreground();
-        return json(res, 200, { foreground: fg, focused: fg === 'StarCitizen' });
+        return json(res, 200, { foreground: fg, focused: fg === null ? null : fg === 'StarCitizen', available: keys.available });
       }
 
       if (path === '/api/controls/send') {

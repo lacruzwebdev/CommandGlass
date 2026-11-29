@@ -6,6 +6,7 @@ import { blockFresh, GEAR, VTOL, useTelemetry } from '../telemetry.ts';
 import type { Actor, Link, TelemetrySnapshot as Snapshot, Vehicle, Vital, Weapons } from '../telemetry-types.ts';
 import './telemetry-edge.css';
 import { BalancePanel } from '../components/BalancePanel.tsx';
+import { BlockHeader, BlockHeaderNavigation } from '../components/BlockHeader.tsx';
 
 /**
  * Telemetría del juego (gRPC local de Star Citizen, solo lectura): personaje, nave y armas en directo.
@@ -223,11 +224,10 @@ function Unit({ children }: { children: string }) {
 
 function PanelHead({ icon: Icon, title, extra }: { icon: typeof Zap; title: string; extra?: ReactNode }) {
   return (
-    <div className="label">
-      <Icon size={18} strokeWidth={1.6} aria-hidden />
+    <BlockHeader icon={Icon}>
       <span className="tl-grow">{title}</span>
       {extra}
-    </div>
+    </BlockHeader>
   );
 }
 
@@ -583,7 +583,7 @@ function HelpBody({ t, onBack }: { t: T; onBack?: () => void }) {
       </section>
       <div className="tl-helpcol">
         <section className="panel" aria-label={t('Qué llega y cuándo', 'What arrives and when')}>
-          <div className="label">{t('Qué llega y cuándo', 'What arrives and when')}</div>
+          <BlockHeader icon={Terminal}>{t('Qué llega y cuándo', 'What arrives and when')}</BlockHeader>
           <div className="tl-when">
             <span className="d ok" aria-hidden />
             <span>
@@ -710,7 +710,7 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
     <div className="tl-debug">
       <div className="tl-debugcol">
         <section className="panel" aria-label={t('Flujo', 'Stream')}>
-          <div className="label">{t('Flujo', 'Stream')}</div>
+          <BlockHeader icon={Terminal}>{t('Flujo', 'Stream')}</BlockHeader>
           <div className="tl-flow">
             <div><span className="k">{t('Frecuencia', 'Rate')}</span><strong>{fx(snap.hz, 1)}<Unit>Hz</Unit></strong></div>
             <div><span className="k">{t('Fotogramas', 'Frames')}</span><strong>{n(snap.frames)}</strong></div>
@@ -729,7 +729,7 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
           </small>
         </section>
         <section className="panel" aria-label={t('Bloques', 'Blocks')}>
-          <div className="label">{t('Bloques', 'Blocks')}</div>
+          <BlockHeader icon={Terminal}>{t('Bloques', 'Blocks')}</BlockHeader>
           {blockRows.map(([num, names]) => {
             const seen = names.map((k) => snap.blocks[k]).filter((x): x is number => x != null);
             const ago = seen.length ? Math.min(...seen) : null;
@@ -746,7 +746,7 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
           })}
         </section>
         <section className="panel tl-ifcs-panel" aria-label={t('IFCS sin interpretar', 'Uninterpreted IFCS')}>
-          <div className="label">{t('IFCS sin interpretar', 'Uninterpreted IFCS')}</div>
+          <BlockHeader icon={Terminal}>{t('IFCS sin interpretar', 'Uninterpreted IFCS')}</BlockHeader>
           {snap.vehicle?.ifcs.length ? (
             <div className="tl-ifcs">
               {snap.vehicle.ifcs.map((on, i) => (
@@ -762,7 +762,8 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
         </section>
       </div>
       <section className="panel tl-frame" aria-label={t('Fotograma', 'Frame')}>
-        <div className="label">
+        <BlockHeaderNavigation>
+          <Terminal size={24} aria-hidden />
           <span>{t('Fotograma', 'Frame')}</span>
           <span className="tl-mono tl-grow tl-frameinfo">{dbg ? `${n(dbg.rawBytes)} B · ${rows.length} ${t('campos', 'fields')}` : ''}</span>
           <button type="button" className={`tl-btn small ${paused ? 'amber' : ''}`} aria-pressed={paused} onClick={onPause}>
@@ -773,7 +774,7 @@ function DebugBody({ t, snap, dbg, paused, onPause }: { t: T; snap: Snapshot; db
             <Copy size={16} strokeWidth={1.8} aria-hidden />
             <span>{copied ? t('Copiado', 'Copied') : t('Copiar', 'Copy')}</span>
           </button>
-        </div>
+        </BlockHeaderNavigation>
         <div className="tl-rows" role="table" aria-label={t('Campos del fotograma', 'Frame fields')} tabIndex={0}>
           <div className="tl-frow head" role="row">
             <span role="columnheader">{t('Campo', 'Field')}</span>

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { telemetry } from '../telemetry-fixture';
 import { archiveDataFixture } from '../archive-24-fixture';
+import { combat } from '../combat-review-fixture';
 
 interface MfdState {
   requests: unknown[];
@@ -19,6 +20,7 @@ export async function mockMfd(page: Page, state: MfdState) {
   });
   await page.route('**/api/**', route => route.fulfill({ json: {} }));
   await archiveDataFixture(page);
+  await page.route('**/api/combat', route => route.fulfill({ json: combat }));
   await page.route('**/api/settings', route => route.fulfill({ json: { lang: 'en', theme: 'Anvil' } }));
   await page.route('**/api/stream', route => route.fulfill({
     contentType: 'text/event-stream', body: 'retry: 100\nevent: settings\ndata: {"lang":"en","theme":"Anvil"}\n\n',

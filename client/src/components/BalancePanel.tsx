@@ -2,13 +2,14 @@ import { Wallet } from 'lucide-react';
 import { useBalance } from '../balance.tsx';
 import { n } from '../format.ts';
 import { useLang } from '../lang.tsx';
+import { BlockHeader } from './BlockHeader.tsx';
 
 export function BalancePanel() {
   const balance = useBalance();
   const { t, lang } = useLang();
   return (
     <section className="panel balance-panel" aria-label="Balance">
-      <div className="label"><Wallet size={14} aria-hidden /> Balance</div>
+      <BlockHeader icon={Wallet}>Balance</BlockHeader>
       <div className="big wallet-big">
         {balance.amount === null ? t('No disponible', 'Not available') : <>{n(balance.amount)} <small>aUEC</small></>}
       </div>

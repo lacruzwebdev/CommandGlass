@@ -1,4 +1,5 @@
 import { Coins, Pickaxe, Receipt, ShoppingBag, Store } from 'lucide-react';
+import { BlockHeader } from '../components/BlockHeader.tsx';
 import { useEffect, useState } from 'react';
 import { hhmm, n, shortDay } from '../format.ts';
 import { useLang } from '../lang.tsx';
@@ -54,7 +55,7 @@ export function Comercio() {
         <BalancePanel />
 
         <section className="panel" aria-label={t('Totales', 'Totals')}>
-          <div className="label"><Coins size={14} aria-hidden /> {t('Desde que hay registro', 'Since logging began')}</div>
+          <BlockHeader icon={Coins}>{t('Desde que hay registro', 'Since logging began')}</BlockHeader>
           <div className="stat-grid">
             <div className="stat bad"><div className="v">{n(data.totals.spent)}</div><div className="k">{t('aUEC gastados', 'aUEC spent')}</div></div>
             <div className="stat good"><div className="v">{n(data.totals.rewards)}</div><div className="k">{t('aUEC en recompensas', 'aUEC in rewards')}</div></div>
@@ -76,7 +77,7 @@ export function Comercio() {
 
       <div className="grid g2">
         <section className="panel" aria-label={t('Últimas compras', 'Recent purchases')}>
-          <div className="label"><Receipt size={14} aria-hidden /> {t('Últimas compras', 'Recent Purchases')}</div>
+          <BlockHeader icon={Receipt}>{t('Últimas compras', 'Recent Purchases')}</BlockHeader>
           {data.recent.length === 0 && <div className="empty">{t('Aún no hay compras registradas.', 'No purchases logged yet.')}</div>}
           {data.recent.slice(0, 30).map((p, i) => (
             <div key={i} className="kv">
@@ -91,7 +92,7 @@ export function Comercio() {
 
         <div className="stack">
           <section className="panel" aria-label={t('Tiendas', 'Shops')}>
-            <div className="label"><Store size={14} aria-hidden /> {t('Dónde más compras', 'Where you shop most')}</div>
+            <BlockHeader icon={Store}>{t('Dónde más compras', 'Where you shop most')}</BlockHeader>
             {data.byShop.map((s) => (
               <div key={s.key} className="kv">
                 <span>{s.key}</span>
@@ -102,7 +103,7 @@ export function Comercio() {
             ))}
           </section>
           <section className="panel" aria-label={t('Refinería', 'Refinery')}>
-            <div className="label"><Pickaxe size={14} aria-hidden /> {t('Refinería', 'Refinery')}</div>
+            <BlockHeader icon={Pickaxe}>{t('Refinería', 'Refinery')}</BlockHeader>
             {refinery.length === 0 ? (
               <div className="empty">
                 {t(
@@ -126,7 +127,7 @@ export function Comercio() {
             </p>
           </section>
           <section className="panel" aria-label={t('Recompensas', 'Rewards')}>
-            <div className="label"><Coins size={14} aria-hidden /> {t('Últimas recompensas', 'Recent Rewards')}</div>
+            <BlockHeader icon={Coins}>{t('Últimas recompensas', 'Recent Rewards')}</BlockHeader>
             {data.rewards.length === 0 && <div className="empty">{t('Sin recompensas en aUEC registradas.', 'No aUEC rewards logged.')}</div>}
             {data.rewards.slice(0, 12).map((r, i) => (
               <div key={i} className="kv">

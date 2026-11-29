@@ -56,7 +56,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     };
     const onAlerts = (e: Event) => {
       const incoming = (JSON.parse((e as MessageEvent).data) as Alert[]).reverse();
-      setAlerts((prev) => [...incoming, ...prev].slice(0, 50));
+      setAlerts((prev) => [...incoming, ...prev]);
     };
     const listeners = { open: onOpen, error: onError, state: onState, status: onStatus, events: onEvents, alerts: onAlerts };
     for (const [event, listener] of Object.entries(listeners)) es.addEventListener(event, listener);

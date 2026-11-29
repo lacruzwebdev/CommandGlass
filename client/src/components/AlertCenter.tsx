@@ -1,8 +1,8 @@
-import { Bell, BellOff, HeartPulse, Pickaxe, ShieldAlert, Skull, Sparkles, Swords, X, type LucideIcon } from 'lucide-react';
+import { Bell, BellOff, HeartPulse, Pickaxe, ShieldAlert, Skull, Sparkles, Swords, type LucideIcon } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLang } from '../lang.tsx';
 import { useLive, type Alert } from '../live.tsx';
-import { useNoticeExpiry } from './useNoticeExpiry.ts';
+import { useNotices } from './Notices.tsx';
 
 /**
  * Avisos emergentes en los paneles (lo que el servidor considera importante: espacio sin ley, heridas,
@@ -93,8 +93,7 @@ export function AlertSoundButton() {
 export function AlertCenter() {
   const { alerts } = useLive();
   const { t } = useLang();
-  const [shown, setShown] = useState<Alert[]>([]);
-  const expiry = useNoticeExpiry(shown, shown.length > 0, 10_000, () => setShown([]));
+  const push = useNotices();
   const { sound } = useAlertSound();
   const seen = useRef(new Set<string>());
 
@@ -102,28 +101,17 @@ export function AlertCenter() {
     const fresh = alerts.filter((a) => !seen.current.has(a.id));
     if (!fresh.length) return;
     fresh.forEach((a) => seen.current.add(a.id));
-    setShown((prev) => [...fresh, ...prev].slice(0, 4));
+    for (const a of [...fresh].reverse()) {
+      const Icon = ICON[a.kind] ?? (a.kind.startsWith('hostile') ? ShieldAlert : Bell);
+      push({ id: `alert-${a.id}`, level: a.level, content: dismiss => <>
+        <div className="toast-head"><Icon size={20} aria-hidden />{t('Avisos', 'Alerts')}</div>
+        <a className="alert-text" href={a.href ?? undefined} onClick={dismiss}>
+          <strong>{a.title}</strong>{a.body && <span>{a.body}</span>}
+        </a>
+      </> });
+    }
     if (sound) beep(fresh.some((a) => a.level === 'danger') ? 'danger' : fresh[0]!.level);
-  }, [alerts, sound]);
+  }, [alerts, sound, push, t]);
 
-  return (
-      <div className="alerts" role="region" aria-label={t('Avisos', 'Alerts')} aria-live="assertive"
-        {...expiry}>
-        {shown.map((a) => {
-          const Icon = ICON[a.kind] ?? (a.kind.startsWith('hostile') ? ShieldAlert : Bell);
-          return (
-            <div key={a.id} className={`alert ${a.level}`}>
-              <Icon size={20} aria-hidden />
-              <a className="alert-text" href={a.href ?? undefined} onClick={() => setShown((p) => p.filter((x) => x.id !== a.id))}>
-                <strong>{a.title}</strong>
-                {a.body && <span>{a.body}</span>}
-              </a>
-              <button className="alert-close" onClick={() => setShown((p) => p.filter((x) => x.id !== a.id))} aria-label={t('Cerrar aviso', 'Dismiss alert')}>
-                <X size={16} aria-hidden />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-  );
+  return null;
 }

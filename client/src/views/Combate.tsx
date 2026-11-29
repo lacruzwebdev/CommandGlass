@@ -1,4 +1,5 @@
 import { Crosshair, Gavel, Rocket, Skull, Swords } from 'lucide-react';
+import { BlockHeader } from '../components/BlockHeader.tsx';
 import { useEffect, useState } from 'react';
 import { ago, day, hhmm, n } from '../format.ts';
 import { useLang } from '../lang.tsx';
@@ -74,7 +75,7 @@ export function Combate() {
     <div className="stack combat-layout">
       <section className="panel combat-summary" aria-label={t('Resumen de combate', 'Combat summary')}>
         {failure}
-        <div className="label"><Swords size={14} aria-hidden /> {t('Desde que hay registro', 'Since logging began')}</div>
+        <BlockHeader icon={Swords}>{t('Desde que hay registro', 'Since logging began')}</BlockHeader>
         <div className="grid g4">
           <div className="stat good"><div className="v">{n(d.vehiclesDestroyed)}</div><div className="k">{t('naves destruidas', d.vehiclesDestroyed === 1 ? 'ship destroyed' : 'ships destroyed')}</div></div>
           <div className="stat bad"><div className="v">{n(d.shipsLost)}</div><div className="k">{t('naves perdidas', d.shipsLost === 1 ? 'ship lost' : 'ships lost')}</div></div>
@@ -85,20 +86,20 @@ export function Combate() {
 
       <div className="grid g2 combat-pair">
         <section className="panel" tabIndex={0} aria-label={t('Quién te derriba', 'Who shoots you down')}>
-          <div className="label"><Skull size={14} aria-hidden /> {t('Quién te ha destruido la nave', 'Who has destroyed your ship')}</div>
+          <BlockHeader icon={Skull}>{t('Quién te ha destruido la nave', 'Who has destroyed your ship')}</BlockHeader>
           <Bars items={d.lostBy} tone="bad" empty={t('Nadie te ha destruido una nave todavía.', 'Nobody has destroyed one of your ships yet.')} />
           <h3 className="brief-h">{t('Por qué', 'Why')}</h3>
           <Bars items={d.lostReasons} tone="neutral" empty="—" />
         </section>
         <section className="panel" tabIndex={0} aria-label={t('Qué derribas', 'What you shoot down')}>
-          <div className="label"><Crosshair size={14} aria-hidden /> {t('Lo que más has destruido', "What you've destroyed most")}</div>
+          <BlockHeader icon={Crosshair}>{t('Lo que más has destruido', "What you've destroyed most")}</BlockHeader>
           <Bars items={d.destroyedShips} tone="good" empty={t('Aún no has destruido ninguna nave.', "You haven't destroyed any ships yet.")} />
         </section>
       </div>
 
       <div className="grid g2 combat-pair">
         <section className="panel" tabIndex={0} aria-label={t('Naves perdidas', 'Ships lost')}>
-          <div className="label"><Rocket size={14} aria-hidden /> {t('Naves que has perdido', "Ships you've lost")}</div>
+          <BlockHeader icon={Rocket}>{t('Naves que has perdido', "Ships you've lost")}</BlockHeader>
           <Bars items={d.lostShips} tone="bad" empty={t('No has perdido ninguna nave.', "You haven't lost any ships.")} />
           {d.deathCauses.length > 0 && (
             <>
@@ -108,7 +109,7 @@ export function Combate() {
           )}
         </section>
         <section className="panel" tabIndex={0} aria-label={t('Ley', 'Law')}>
-          <div className="label"><Gavel size={14} aria-hidden /> {t('Ley y CrimeStat', 'Law & CrimeStat')}</div>
+          <BlockHeader icon={Gavel}>{t('Ley y CrimeStat', 'Law & CrimeStat')}</BlockHeader>
           {d.crimes.length === 0 ? (
             <div className="empty">{t('Expediente limpio: ningún delito registrado.', 'Clean record: no crimes logged.')}</div>
           ) : (
@@ -127,7 +128,7 @@ export function Combate() {
       </div>
 
       <section className="panel combat-history" tabIndex={0} aria-label={t('Historial de combate', 'Combat history')}>
-        <div className="label"><Swords size={14} aria-hidden /> {t('Historial de combate', 'Combat history')}</div>
+        <BlockHeader icon={Swords}>{t('Historial de combate', 'Combat history')}</BlockHeader>
         {d.feed.length === 0 && <div className="empty">{t('Sin combates registrados.', 'No combat recorded.')}</div>}
         {d.feed.slice(0, 40).map((f, i) => {
           const prev = d.feed[i - 1];

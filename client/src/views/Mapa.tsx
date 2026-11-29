@@ -1,4 +1,5 @@
 import { ChevronLeft, MapPin, Navigation, Route, ZoomIn } from 'lucide-react';
+import { BlockHeader, BlockHeaderNavigation } from '../components/BlockHeader.tsx';
 import { useEffect, useMemo, useState } from 'react';
 import { StarMap, type Belt, type Body, type Kind, type Selection, type Sys } from '../components/StarMap.tsx';
 import { ago, dec, hhmm, n } from '../format.ts';
@@ -165,7 +166,8 @@ export function Mapa() {
 
       <div className="map-layout">
         <section className="panel map-panel" aria-label={t('Starmap', 'Starmap')}>
-          <div className="sm-head">
+          <BlockHeaderNavigation className="sm-head">
+            <MapPin size={24} aria-hidden />
             {focus ? (
               <button className="chip sm-back" onClick={() => (setFocusId(crumbs.length > 1 ? crumbs.at(-2)!.id : null), setSel({ type: 'body', id: focus.id }))}>
                 <ChevronLeft size={16} aria-hidden /> {crumbs.length > 1 ? crumbs.at(-2)!.name : system}
@@ -179,7 +181,7 @@ export function Mapa() {
                 </button>
               ))}
             </nav>
-          </div>
+          </BlockHeaderNavigation>
           {sys && sys.bodies.length ? (
             <StarMap
               sys={sys}
@@ -241,7 +243,7 @@ export function Mapa() {
           />}
 
           {sidebar === 'route' && <section className="panel" tabIndex={0} aria-label={t('Ruta', 'Route')}>
-            <div className="label"><Route size={14} aria-hidden /> {t('Tu última ruta', 'Your last route')}</div>
+            <BlockHeader icon={Route}>{t('Tu última ruta', 'Your last route')}</BlockHeader>
             {data.route.length === 0 ? (
               <div className="empty">{t('Sin viajes en la última sesión.', 'No travel in your last session.')}</div>
             ) : (
@@ -258,7 +260,7 @@ export function Mapa() {
           </section>}
 
           {sidebar === 'jumps' && <section className="panel" tabIndex={0} aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
-            <div className="label"><Navigation size={14} aria-hidden /> {t('Saltos entre sistemas', 'Jumps between systems')}</div>
+            <BlockHeader icon={Navigation}>{t('Saltos entre sistemas', 'Jumps between systems')}</BlockHeader>
             <JumpGraph data={data} system={system} onPick={chooseSystem} />
           </section>}
         </div>
@@ -349,7 +351,7 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
       const list = sysPlaces.filter((p) => p.belt === belt.name || (p.at && isInBelt(byId.get(p.at), belt)));
       return (
         <section className="panel" tabIndex={0} aria-label={belt.name ?? kindLabel(t, 'belt')}>
-          <div className="label"><MapPin size={14} aria-hidden /> {kindLabel(t, 'belt')}</div>
+          <BlockHeader icon={MapPin}>{kindLabel(t, 'belt')}</BlockHeader>
           <h3 className="sm-title">{belt.name ?? kindLabel(t, 'belt')}</h3>
           <p className="faint sm-meta">{t(`De ${dist(belt.inner)} a ${dist(belt.outer)} de ${star?.name ?? sys.name}`, `${dist(belt.inner)} to ${dist(belt.outer)} from ${star?.name ?? sys.name}`)}</p>
           <PlaceList list={list} empty={t('Aún no has estado en este cinturón.', "You haven't been to this belt yet.")} />
@@ -371,7 +373,7 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
     const v = visits.get(b.id) ?? 0;
     return (
       <section className="panel" tabIndex={0} aria-label={b.name}>
-        <div className="label"><MapPin size={14} aria-hidden /> {kindLabel(t, b.kind)}{parent && parent.kind !== 'star' ? ` · ${parent.name}` : ''}</div>
+        <BlockHeader icon={MapPin}>{kindLabel(t, b.kind)}{parent && parent.kind !== 'star' ? ` · ${parent.name}` : ''}</BlockHeader>
         <h3 className="sm-title">
           {b.name} {hereAt && inside(hereAt, b.id) && <span className="badge green">{hereAt === b.id ? t('Estás aquí', "You're here") : t('Estás dentro', "You're in here")}</span>}
         </h3>
@@ -396,7 +398,7 @@ function Details({ data, sys, byId, star, focus, sel, visits, sysPlaces, hereAt,
   const planets = (sys?.bodies ?? []).filter((x) => x.kind === 'planet').length;
   return (
     <section className="panel" tabIndex={0} aria-label={t('Lugares', 'Places')}>
-      <div className="label"><MapPin size={14} aria-hidden /> {t(`Sistema ${sys?.name ?? ''}`, `${sys?.name ?? ''} system`)}</div>
+      <BlockHeader icon={MapPin}>{t(`Sistema ${sys?.name ?? ''}`, `${sys?.name ?? ''} system`)}</BlockHeader>
       {sys && sys.bodies.length > 0 && (
         <p className="faint sm-meta">
           {kindCount(t, 'planet', planets)}

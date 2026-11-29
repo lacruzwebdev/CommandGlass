@@ -1,4 +1,5 @@
 import { Archive, Sparkles } from 'lucide-react';
+import { BlockHeader } from '../components/BlockHeader.tsx';
 import { useEffect, useState } from 'react';
 import { day, duration, n } from '../format.ts';
 import { SessionSummaryCard } from '../components/SessionSummary.tsx';
@@ -45,7 +46,7 @@ function YearInReview() {
   return (
     <section className="panel wrapped" aria-label={t(`Tu ${w.year} en Star Citizen`, `Your ${w.year} in Star Citizen`)}>
       <div className="toolbar">
-        <div className="label wrap-title"><Sparkles size={14} aria-hidden /> {t(`Tu ${w.year} en el verso`, `Your ${w.year} in the 'verse`)}</div>
+        <BlockHeader icon={Sparkles}>{t(`Tu ${w.year} en el verso`, `Your ${w.year} in the 'verse`)}</BlockHeader>
         {w.years.map((y) => (
           <button key={y} className={`chip ${y === year ? 'on' : ''}`} onClick={() => setYear(y)}>{y}</button>
         ))}
@@ -149,10 +150,10 @@ export function Archivo() {
       <section className="stack archive-review" aria-label={t('Resumen anual e historial', 'Annual review and history')} tabIndex={0}>
         <YearInReview />
         <div className="panel">
-          <div className="label">
-            <Archive size={14} aria-hidden /> {t('Tu historial', 'Your history')}
+          <BlockHeader icon={Archive}>
+            {t('Tu historial', 'Your history')}
             {o.firstSession && (lang === 'es' ? ` desde el ${day(o.firstSession).toLowerCase()}` : ` since ${day(o.firstSession)}`)}
-          </div>
+          </BlockHeader>
           <div className="grid g4">
             {tiles.map(([v, k]) => (
               <div className="stat" key={k}>
@@ -165,7 +166,7 @@ export function Archivo() {
       </section>
 
       <section className="panel sessions" aria-label={t('Últimas sesiones', 'Recent sessions')} tabIndex={0}>
-        <div className="label">{t('Últimas sesiones', 'Recent sessions')}</div>
+        <BlockHeader icon={Archive}>{t('Últimas sesiones', 'Recent sessions')}</BlockHeader>
         <div className="row head">
           <span>{t('Fecha', 'Date')}</span>
           <span>{t('Duración', 'Duration')}</span>
