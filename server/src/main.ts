@@ -20,6 +20,8 @@ import { UexMarket } from './game/uex.ts';
 import { GameTelemetry } from './game/telemetry.ts';
 import { GameBalance } from '../../modules/balance/index.ts';
 import { sqliteBalance } from './adapters/balance/sqlite.ts';
+import { Trade } from '../../modules/trade/index.ts';
+import { tradeContext } from './adapters/trade/context.ts';
 
 // Registro en data/logs/commandglass.log (va en el informe de diagnóstico).
 setupLog(DATA_DIR);
@@ -100,7 +102,12 @@ void starmap.refresh();
 // Telemetría del juego (gRPC local, solo lectura): se conecta solo mientras está abierta la pestaña.
 const telemetry = new GameTelemetry();
 const balance = new GameBalance(sqliteBalance(store), Date.now, config.gameDir);
-const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance });
+const trade = new Trade({
+  market: uex, balance, acquireBalance: () => telemetry.touch(),
+  context: () => tradeContext(tailer, store),
+  channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
+});
+const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade });
 
 server.on('listening', () => {
   started = true;

@@ -18,23 +18,32 @@ import { LiveTailer } from '../src/ingest/tailer.ts';
 import { Store } from '../src/store/db.ts';
 import { GameBalance } from '../../modules/balance/index.ts';
 import { sqliteBalance } from '../src/adapters/balance/sqlite.ts';
+import { Trade } from '../../modules/trade/index.ts';
+import { tradeContext } from '../src/adapters/trade/context.ts';
 
 test('servidor local: paneles sin emparejar, solo loopback y protección de Host/Origin', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'commandglass-local-'));
   const store = new Store(join(dir, 'test.db'));
+  const balance = new GameBalance(sqliteBalance(store), Date.now, dir);
+  const tailer = new LiveTailer(store, join(dir, 'Game.log'));
+  const uex = new UexMarket(dir, () => null);
+  const telemetry = new GameTelemetry();
   const { server } = startServer({
     config: { gameDir: dir, gameDirFound: false, port: 0 },
     store,
-    balance: new GameBalance(sqliteBalance(store), Date.now, dir),
-    tailer: new LiveTailer(store, join(dir, 'Game.log')),
+    balance, tailer,
+    trade: new Trade({
+      market: uex, balance, acquireBalance: () => telemetry.touch(),
+      context: () => tradeContext(tailer, store), channel: dir.split(/[\\/]/).pop()!.toUpperCase(),
+    }),
     bindings: new BindingsService(dir, dir),
     keys: new KeySender(dir),
     wiki: new WikiMissions(dir),
     catalog: new WikiCatalog(dir),
     community: new CommunityContracts(dir, dir),
-    uex: new UexMarket(dir, () => null),
+    uex,
     starmap: new GameStarmap(dir),
-    telemetry: new GameTelemetry(),
+    telemetry,
   });
   t.after(async () => {
     server.closeAllConnections();
