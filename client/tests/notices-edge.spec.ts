@@ -60,13 +60,13 @@ test('dismissing a focused alert with others remaining lets unattended and futur
   await page.keyboard.press('Enter');
   await expect(alerts.getByRole('link')).toHaveCount(1);
   expect(await alerts.evaluate(el => el.contains(document.activeElement))).toBe(false);
-  // Let the committed focus-removal effect arm the next expiry before jumping time.
-  await page.clock.runFor(50);
-  await page.clock.fastForward(11_000);
+  // Run the clock continuously so React can commit the focus-removal effect and
+  // arm expiry during this window, including on slower CI workers.
+  await page.clock.runFor(11_000);
   await expect(alerts.getByRole('link')).toHaveCount(0);
   await emit(page, 'alerts', [report('future')]);
   await expect(alerts.getByRole('link')).toHaveCount(1);
-  await page.clock.fastForward(11_000);
+  await page.clock.runFor(11_000);
   await expect(alerts.getByRole('link')).toHaveCount(0);
 });
 
