@@ -26,6 +26,8 @@ import { serveApplication, type ApplicationPort } from './adapters/application.t
 import { Combat } from '../../modules/combat/index.ts';
 import { sqliteCombat } from './adapters/combat/sqlite.ts';
 import { combatPresentation } from './adapters/combat/presentation.ts';
+import { Contacts } from '../../modules/contacts/index.ts';
+import { sqliteContacts } from './adapters/contacts/sqlite.ts';
 
 // Registro en data/logs/commandglass.log (va en el informe de diagnóstico).
 setupLog(DATA_DIR);
@@ -112,8 +114,9 @@ const trade = new Trade({
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
 const combat = new Combat(sqliteCombat(store), combatPresentation);
-const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, combat });
-if (parent) serveApplication(parent, { balance, trade, telemetry, combat });
+const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
+const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, combat, contacts });
+if (parent) serveApplication(parent, { balance, trade, telemetry, combat, contacts });
 
 server.on('listening', () => {
   started = true;

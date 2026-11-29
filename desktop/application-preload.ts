@@ -5,5 +5,8 @@ const application: ApplicationBridge = {
   balance: () => ipcRenderer.invoke('cg:balance'),
   combat: () => ipcRenderer.invoke('cg:combat'),
   trade: request => ipcRenderer.invoke('cg:trade', request),
+  contacts: () => ipcRenderer.invoke('cg:contacts'),
+  contact: name => ipcRenderer.invoke('cg:contact', name),
+  contactNote: request => ipcRenderer.invoke('cg:contactNote', request),
 };
 contextBridge.exposeInMainWorld('commandglassApplication', application);
