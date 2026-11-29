@@ -7,8 +7,8 @@ import { useObservedShip } from './Mfd.tsx';
 import './ship-flight.css';
 
 /** Instruments stay in the permanent shell; pagination only replaces operations. */
-export function ShipFlight({ action: Action, context, onContextChange, tabsHost }: {
-  tabsHost: HTMLDivElement | null; action: MfdAction; context: number; onContextChange: () => void;
+export function ShipFlight({ action: Action, onContextChange, tabsHost }: {
+  tabsHost: HTMLDivElement | null; action: MfdAction; onContextChange: () => void;
 }) {
   const [selected, setSelected] = useState('operations');
   const { t } = useLang();
@@ -39,7 +39,7 @@ export function ShipFlight({ action: Action, context, onContextChange, tabsHost 
         }}>{page.label}</button>)}
     </div>, tabsHost)}
     <div className="ship-flight-actions" role="tabpanel" id="ship-flight-panel"
-      aria-labelledby={`ship-flight-${selected}`} key={`${selected}-${context}`}>
+      aria-labelledby={`ship-flight-${selected}`} key={selected}>
       {pages.find(page => page.id === selected)!.actions.map(([id, label], index) => {
         const Icon = glyphs[index]!;
         const toggle = id !== 'spaceship_movement.v_atc_request';

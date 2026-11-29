@@ -352,9 +352,8 @@ elemento propio.
 
 Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScTLx7wWPzcFLheN8LLCCz).
 
-- **Marco inmersivo.** En `#mandos`, `App` pinta `.app.immersive` con `<Mandos onExit>`: sin barra
-  lateral, cabecera global ni franja de estado. En Edge conserva la navegación derecha
-  común. «‹ CommandGlass» vuelve a Ahora.
+- **Marco inmersivo.** En `#mandos`, `App` conserva la cabecera global de Controles
+  y la navegación derecha común de Edge.
 - **Nave: consola panorámica (#44).** Cuatro columnas Power, Flight, Ship Systems
   y MFD más franja roja de emergencias; resumen permanente e instrumentos en Flight.
   Encabezados angulares con acento del fabricante y rayado decorativo, botones
@@ -363,21 +362,15 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
   Flight, Systems y páginas tienen puntos de integración independientes para #45–47.
   Detalles y pruebas: `../docs/validation/ship-44.md`. Revisión de nombres
   localizados y geometría con catálogo: `../docs/validation/ship-review.md`.
-- **Combate: MFD integrado (#31, entrega Energía #32).** Cabecera de modos, resumen permanente
-  (identidad, velocidad, hidrógeno y vigencia), tres zonas y diez accesos de sección:
-  navegación derecha compartida en Edge y franja compacta fuera de Edge.
-  La página Energía contiene asignación de armas/motores/escudos y restablecimiento; la alimentación
-  observada se presenta aparte, sin porcentajes de reparto. Los laterales se completan en #33/#34.
-  Configuración agrupa Vuelo, Armas y HUD; sus acciones muestran estado desconocido cuando no existe
-  interpretación confirmada, sin inferir ON/OFF de IFCS. Crucero usa la alternancia del modo de
-  acelerador (`spaceship_movement.v_ifcs_throttle_swap_mode`); disponibilidad y pulsación salen del catálogo.
-  Las flechas recorren Energía/Configuración circularmente sin enviar acciones de MFD al juego.
-  La última página se guarda en `localStorage` (`cg-mfd-page`), compartida entre Nave y Combate.
-  Cambiar página o pestaña desmonta los controles salientes y reinicia los laterales para liberar
-  pulsaciones y cancelar confirmaciones pendientes. El tema sigue siendo la elección del usuario.
-- **Los otros tres modos conservan su estructura** (Minería, Chatarreo, Social):
-  cabecera con pestañas → `.mx-top` (6 conmutadores) → `.mx-body` (grupo izquierdo, **control central**,
-  grupo derecho) → `.mx-dock` (aceptar, rechazar, mobiGlas · logo · mapa, chat, emergencia).
+- **Modos retirados (#49, limpieza #66).** Mandos abre siempre Nave. El antiguo
+  Combate integrado y los modos Minería/Chatarreo/Social ya no tienen entradas.
+  La sección global Combate sigue siendo independiente. Las páginas locales
+  Configuración/Minería/Chatarreo de Nave conservan sus utilidades.
+- **Cancelación local (#66).** Un propietario por ventana libera holds e invalida
+  armado y respuestas tardías. Navegar por Flight/MFD cierra tapas sin reiniciar
+  las selecciones de otras columnas. Foco y contexto del log cancelan entradas,
+  conservando las tapas; un cambio solo de vehículo en telemetría no cancela.
+  Detalles: `../docs/controls-cancellation.md`.
 - **Los botones (`.mpad`) dicen qué hacen, nunca la tecla.** Llevan el nombre oficial de la acción del
   juego en el idioma elegido, sin la coletilla de modo («(alternar)», «(hold)»…: `cleanLabel`). Si el
   juego no lo traduce, sale el nombre oficial en inglés. Solo hay textos propios en los títulos de
@@ -386,14 +379,14 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
   modo `hold` del juego se envían mientras el dedo está encima («Mientras pulses»); las delicadas van
   tras la tapa de emergencia y piden mantener 1,5 s (`.arming`).
 - **Sin tecla de teclado** (`.off`, borde discontinuo, etiqueta ámbar): no hay tecla en el perfil o va
-  con el ratón. El grupo lo avisa y **Buscar › Sin tecla en Mandos** las lista para asignarlas en el juego.
+  con el ratón. El control conserva la explicación para asignarla en el juego.
   Nunca se escribe en los ficheros del juego.
 - **Sin falsos interruptores:** solo representar estados con correspondencia de telemetría confirmada.
   Los IFCS no interpretados no permiten afirmar ON/OFF. Entrada enviada no significa efecto observado.
   Un bloque de nave ausente es «Sin datos»; uno antiguo (más de 1500 ms) o una lectura interrumpida
   es «Desactualizado». La interrupción conserva valores anteriores sin impedir enviar acciones.
-- Los modos se eligen a mano y se recuerda la selección. Las preferencias antiguas de A pie vuelven a Nave.
-  El modo se guarda en `localStorage` (`cg-mandos`), compartido por las ventanas del mismo origen.
+- Las preferencias antiguas de cualquier modo se normalizan y persisten como Nave
+  en `localStorage` (`cg-mandos`), compartido por las ventanas del mismo origen.
 - **Tamaños:** Edge usa distribución y medidas propias sin zoom global:
   operativo 20–24 px, secundario 18 px y objetivos ≥48 px. Las reglas heredadas
   fuera de Edge conservan sus adaptaciones; en vertical el control central pasa arriba.
