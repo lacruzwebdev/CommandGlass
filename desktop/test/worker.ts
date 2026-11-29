@@ -17,6 +17,9 @@ import { GameBalance, BALANCE_FRESHNESS_MS } from '../../modules/balance/index.t
 import { Trade, type UexTerminal, type UexPrice } from '../../modules/trade/index.ts';
 import { sqliteBalance } from '../../server/src/adapters/balance/sqlite.ts';
 import { serveApplication, type ApplicationPort } from '../../server/src/adapters/application.ts';
+import { Combat } from '../../modules/combat/index.ts';
+import { sqliteCombat } from '../../server/src/adapters/combat/sqlite.ts';
+import { combatPresentation } from '../../server/src/adapters/combat/presentation.ts';
 
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
@@ -63,14 +66,15 @@ const trade = new Trade({
   market, balance, acquireBalance: () => telemetry.touch(), channel: 'LIVE',
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
+const combat = new Combat(sqliteCombat(store), combatPresentation);
 const { server } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: 0 }, store, tailer,
-  telemetry, balance, trade, uex: market,
+  telemetry, balance, trade, combat, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
   wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
   community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
 });
-serveApplication(parent, { telemetry, balance, trade });
+serveApplication(parent, { telemetry, balance, trade, combat });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -79,7 +83,18 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
-  if (command === 'balance') {
+  if (command === 'combat-history') {
+    const session = store.openSession('combat-archive', '2025', 1);
+    const insert = store.db.prepare('INSERT INTO events(session_id, ts, type, category, importance, summary, summary_en, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    insert.run(session.id, '2025-06-01T12:00:00Z', 'combat.vehicle_destroyed', 'combat', 1,
+      'Nave histórica perdida', 'Historical ship lost', JSON.stringify({ mine: true, destroyed: true, killer: 'Archive pirate', ship: 'Anvil Arrow', reason: 'Collision' }));
+    insert.run(session.id, '2025-06-01T12:01:00Z', 'law.crime', 'combat', 1,
+      'Delito histórico', 'Historical crime', JSON.stringify({ crime: 'Homicide', against: 'Pilot' }));
+    insert.run(session.id, '2025-06-01T12:02:00Z', 'economy.refinery', 'economy', 1,
+      'Refinería histórica', 'Historical refinery', JSON.stringify({ station: 'ARC-L1', orders: 2 }));
+  } else if (command === 'combat-error') store.db.exec('ALTER TABLE events RENAME TO unavailable_events');
+  else if (command === 'combat-recover') store.db.exec('ALTER TABLE unavailable_events RENAME TO events');
+  else if (command === 'balance') {
     balance.login({ accountId: 'pilot' });
     telemetry.touch();
     if (!stream) await once(game, 'stream');

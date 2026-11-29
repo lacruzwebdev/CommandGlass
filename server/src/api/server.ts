@@ -24,7 +24,7 @@ import type { Trade } from '../../../modules/trade/index.ts';
 import { saveUexToken } from '../store/uexToken.ts';
 import { buildWrapped } from '../store/wrapped.ts';
 import { alertsFor } from '../alerts.ts';
-import { loadCombat } from '../store/combat.ts';
+import type { Combat } from '../../../modules/combat/index.ts';
 import { buildSessionSummary, summaryText } from '../store/sessionSummary.ts';
 import { hostileNames } from '../store/contacts.ts';
 import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
@@ -58,6 +58,7 @@ export interface ServerDeps {
   telemetry: GameTelemetry;
   balance: GameBalance;
   trade: Trade;
+  combat: Combat;
 }
 
 /** Acciones que no se envían sin una confirmación explícita desde la interfaz. */
@@ -83,8 +84,8 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade }: ServerDeps) {
-  const application = applicationOperations({ balance, trade, telemetry });
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, combat }: ServerDeps) {
+  const application = applicationOperations({ balance, trade, telemetry, combat });
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -312,7 +313,10 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
         });
       }
 
-      if (path === '/api/combat') return json(res, 200, loadCombat(store));
+      if (path === '/api/combat') {
+        const result = application.combat();
+        return json(res, result.status, result.body);
+      }
 
       const summaryRoute = /^\/api\/sessions\/(\d+|last)\/summary$/.exec(path);
       if (summaryRoute) {

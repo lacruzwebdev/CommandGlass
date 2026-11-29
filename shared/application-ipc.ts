@@ -1,10 +1,11 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade';
+export type ApplicationOperation = 'balance' | 'trade' | 'combat';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   balance(): Promise<ApplicationResult>;
+  combat(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
 }
 export const unavailable = (): ApplicationResult => ({

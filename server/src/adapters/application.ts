@@ -1,16 +1,21 @@
 import type { GameBalance } from '../../../modules/balance/index.ts';
+import type { Combat } from '../../../modules/combat/index.ts';
 import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
 import { validTradeRequest, type ApplicationResult } from '../../../shared/application-ipc.ts';
 import { tx } from '../i18n.ts';
 
 export interface ApplicationDependencies {
+  combat: Combat;
   balance: GameBalance;
   trade: Trade;
   telemetry: { touch(): void };
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
-export function applicationOperations({ balance, trade, telemetry }: ApplicationDependencies) {
+export function applicationOperations({ balance, trade, telemetry, combat }: ApplicationDependencies) {
   return {
+    combat(): ApplicationResult {
+      return { status: 200, body: combat.read() };
+    },
     balance(): ApplicationResult {
       telemetry.touch();
       return { status: 200, body: balance.snapshot() };
@@ -38,6 +43,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
     let result: ApplicationResult;
     try {
       if (m.operation === 'balance') result = operations.balance();
+      else if (m.operation === 'combat' && m.request === undefined) result = operations.combat();
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {

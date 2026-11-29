@@ -23,6 +23,9 @@ import { GameBalance } from '../../modules/balance/index.ts';
 import { sqliteBalance } from '../src/adapters/balance/sqlite.ts';
 import { Trade } from '../../modules/trade/index.ts';
 import { tradeContext } from '../src/adapters/trade/context.ts';
+import { Combat } from '../../modules/combat/index.ts';
+import { sqliteCombat } from '../src/adapters/combat/sqlite.ts';
+import { combatPresentation } from '../src/adapters/combat/presentation.ts';
 
 async function fixture(t: TestContext, directory?: string, options: { market?: boolean; gameDir?: string; tailerFirst?: boolean } = {}) {
   const dir = directory ?? mkdtempSync(join(tmpdir(), 'commandglass-balance-'));
@@ -67,6 +70,7 @@ async function fixture(t: TestContext, directory?: string, options: { market?: b
   const { server } = startServer({
     config: { gameDir: options.gameDir ?? dir, gameDirFound: false, port: 0 }, store,
     tailer,
+    combat: new Combat(sqliteCombat(store), combatPresentation),
     bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
     wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
     community: new CommunityContracts(dir, dir), uex,

@@ -20,6 +20,9 @@ import { GameBalance } from '../../modules/balance/index.ts';
 import { sqliteBalance } from '../src/adapters/balance/sqlite.ts';
 import { Trade } from '../../modules/trade/index.ts';
 import { tradeContext } from '../src/adapters/trade/context.ts';
+import { Combat } from '../../modules/combat/index.ts';
+import { sqliteCombat } from '../src/adapters/combat/sqlite.ts';
+import { combatPresentation } from '../src/adapters/combat/presentation.ts';
 
 test('servidor local: paneles sin emparejar, solo loopback y protección de Host/Origin', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'commandglass-local-'));
@@ -31,6 +34,7 @@ test('servidor local: paneles sin emparejar, solo loopback y protección de Host
   const { server } = startServer({
     config: { gameDir: dir, gameDirFound: false, port: 0 },
     store,
+    combat: new Combat(sqliteCombat(store), combatPresentation),
     balance, tailer,
     trade: new Trade({
       market: uex, balance, acquireBalance: () => telemetry.touch(),
