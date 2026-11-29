@@ -27,6 +27,8 @@ const migrated = new Set([
   'desktop/worker-requests.ts', 'desktop/application-ipc.ts', 'desktop/application-preload.ts',
   'desktop/main.ts', 'desktop/preload.ts', 'desktop/screen-preload.ts',
   'client/src/components/Mercado.tsx',
+  'client/src/telemetry.ts', 'client/src/telemetry-read.ts', 'client/src/telemetry-types.ts',
+  'client/src/components/Mfd.tsx', 'client/src/views/Telemetria.tsx',
 ]);
 const graph = new Map(paths.map(path => [path, []]));
 for (const file of paths) {

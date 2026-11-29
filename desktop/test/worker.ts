@@ -79,7 +79,18 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
-  if (command === 'balance') {
+  if (command === 'telemetry-missing' || command === 'telemetry-zero') {
+    telemetry.touch();
+    if (!stream || stream.destroyed) await once(game, 'stream');
+    const payload = Buffer.from(command === 'telemetry-missing'
+      ? [26, 5, 18, 3, 10, 1, 65]
+      : [26, 11, 18, 9, 10, 1, 65, 66, 2, 26, 0, 74, 0]);
+    const header = Buffer.alloc(5);
+    header.writeUInt32BE(payload.length, 1);
+    const received = once(telemetry, 'frame');
+    stream!.write(Buffer.concat([header, payload]));
+    await received;
+  } else if (command === 'balance') {
     balance.login({ accountId: 'pilot' });
     telemetry.touch();
     if (!stream) await once(game, 'stream');
@@ -92,6 +103,11 @@ parent.on('message', async ({ data }) => {
     const received = once(telemetry, 'frame');
     stream!.write(Buffer.concat([header, payload]));
     await received;
+  } else if (command === 'telemetry-disconnect') {
+    const disconnected = once(telemetry, 'disconnected');
+    stream!.close();
+    await disconnected;
+    stream = undefined;
   } else if (command === 'stale') now += BALANCE_FRESHNESS_MS + 1;
   else if (command === 'market-error') mode = 'error';
   else if (command === 'market-delay') { mode = 'delay'; entered = false; }
