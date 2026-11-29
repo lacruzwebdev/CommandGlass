@@ -4,6 +4,29 @@ Balance and Trade routes use `window.commandglassApplication` in both preloads.
 React's `applicationRead` selects this bridge when present; IPC failure never
 falls back to HTTP. Other operations and resource loading still use HTTP/SSE.
 
+Telemetry and Ship observations now use the named `telemetry()` and
+`telemetryDebug()` bridge operations. `client/src/telemetry-read.ts` is their
+transport seam; both HTTP and worker operations delegate to
+`server/src/adapters/telemetry.ts` with the same `GameTelemetry` instance.
+The existing per-window consumer loop combines MFD, Telemetry and Auto demand,
+pauses hidden windows, aborts/discards late reads, and stops on last unmount.
+Reads renew the existing worker acquisition lease (45-second idle grace);
+they do not create game connections or persistent IPC subscriptions.
+Worker loss fails reads without HTTP fallback; polling retries and the existing
+supervisor window reload obtains a new initial reading after replacement.
+Ship retains permitted interrupted readings with stale indication; a newly
+mounted consumer never invents a reading. Control delivery is not involved.
+
+Telemetry extension seams for parallel capability work:
+
+- Two no-argument operations added to `ApplicationOperation`, preload and main
+  allowlist; the broker payload format is unchanged.
+- `ApplicationDependencies.telemetry` now requires `snapshot` and `debug` as
+  well as `touch`. The production and desktop fixture already supply the same
+  game acquisition instance.
+- `applicationOperations.telemetry(debug)` also supplies the authoritative
+  Balance snapshot, preserving the transitional HTTP response.
+
 Extension points:
 
 - Add a **named** method to `shared/application-ipc.ts` and

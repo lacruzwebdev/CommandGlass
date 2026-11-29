@@ -14,6 +14,12 @@ export function registerApplicationIpc(requests: WorkerRequests, allowed: (event
       return requests.request(operation, request);
     });
   }
+  for (const [channel, operation] of [['cg:telemetry', 'telemetry'], ['cg:telemetry-debug', 'telemetryDebug']] as const) {
+    ipcMain.handle(channel, e => {
+      if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+      return requests.request(operation);
+    });
+  }
   ipcMain.handle('cg:balance', e => {
     if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
     return requests.request('balance');
