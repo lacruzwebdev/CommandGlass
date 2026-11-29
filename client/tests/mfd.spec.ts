@@ -76,6 +76,29 @@ test('held allocation is released when leaving the MFD', async ({ page }) => {
   ]);
 });
 
+test('Ship and Combat release held actions and close covers on mode changes while retaining the current MFD page', async ({ page }) => {
+  const state = await setup(page, false, true);
+  const action = prefix + 'engine_increase';
+  for (const destination of ['Combat', 'Ship']) {
+    await page.getByRole('button', { name: 'Increase Engines, While held', exact: true }).dispatchEvent('pointerdown');
+    await expect.poll(() => state.requests.at(-1)).toEqual({ id: action, phase: 'down', confirm: false });
+    await page.getByRole('tab', { name: destination, exact: true }).click();
+    await expect.poll(() => state.requests.at(-1)).toEqual({ id: action, phase: 'up', confirm: false });
+    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('ANVL Arrow');
+    await expect(page.getByRole('region', { name: 'Engines', exact: true })).toContainText('Unpowered');
+  }
+  expect(state.requests).toHaveLength(4);
+  await page.getByRole('button', { name: 'Next MFD page' }).click();
+  await page.getByRole('button', { name: 'Ejection: lift the cover', exact: true }).click();
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ejection: lift the cover', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous MFD page' }).click();
+  await page.getByRole('tab', { name: 'Ship', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Energy', exact: true })).toBeVisible();
+  expect(state.requests).toHaveLength(4);
+});
+
 test('block age, interrupted reads and recovery keep observations honest', async ({ page }) => {
   const state = await setup(page);
   const summary = page.getByRole('region', { name: 'Ship summary' });

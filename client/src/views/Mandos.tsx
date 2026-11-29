@@ -10,10 +10,8 @@ import { getJson, useLive } from '../live.tsx';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import './mandos-edge.css';
 import { AlertSoundButton } from '../components/AlertCenter.tsx';
-import { Mfd } from '../components/Mfd.tsx';
-import { MfdPages } from '../components/MfdPages.tsx';
-import { MfdLeft } from '../components/MfdLeft.tsx';
-import { MfdRight } from '../components/MfdRight.tsx';
+import { ShipControls } from '../components/ShipControls.tsx';
+import { CombatControls } from '../components/CombatControls.tsx';
 
 /**
  * Mandos: un panel de control a pantalla completa por situación de juego (nave, combate, minería,
@@ -248,7 +246,6 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
   const [saved, setSaved] = useState<Saved>(loadSaved);
-  const [mfdContext, setMfdContext] = useState(0);
   const [overlay, setOverlay] = useState<'none' | 'emergency' | 'search'>('none');
   const [searchMissing, setSearchMissing] = useState(false);
   const [toast, setToast] = useState<{ kind: 'warn' | 'err' | 'ok'; text: string } | null>(null);
@@ -338,9 +335,8 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
         </div>}
 
         <div className="mx-body">
-          {integrated ? <Mfd key={modeId} inert={overlay !== 'none'} action={Pad} left={<MfdLeft key={mfdContext} action={Pad} />} right={<MfdRight key={mfdContext} action={Pad} />}>
-            <MfdPages action={Pad} onContextChange={() => setMfdContext((value) => value + 1)} />
-          </Mfd> : <>
+          {modeId === 'nave' ? <ShipControls inert={overlay !== 'none'} action={Pad} />
+            : modeId === 'combate' ? <CombatControls inert={overlay !== 'none'} action={Pad} /> : <>
           <div className="mx-side left" inert={overlay !== 'none'}>{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero" inert={overlay !== 'none'}>
             <Hero mode={mode} />
