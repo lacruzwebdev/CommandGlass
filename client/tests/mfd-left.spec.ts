@@ -50,6 +50,35 @@ test('left systems operate in Ship and Combat and keep observed power separate f
   }
 });
 
+test('startup presents a vertical Engine beside Power, a wide Flight Ready and paired emergencies', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  await expect(left.getByRole('heading', { name: 'Ship Startup' })).toBeVisible();
+  const engine = left.getByRole('button', { name: 'Engine power', exact: true });
+  const power = left.getByRole('button', { name: 'Main power', exact: true });
+  const ready = left.getByRole('button', { name: 'Flight Ready', exact: true });
+  const eject = left.getByRole('button', { name: 'Ejection: lift the cover' });
+  const destruct = left.getByRole('button', { name: 'Self-destruct: lift the cover' });
+  const [e, p, r, x, d] = await Promise.all([engine, power, ready, eject, destruct].map(b => b.boundingBox()));
+  expect(e!.height).toBeGreaterThan(e!.width);
+  expect(e!.x + e!.width).toBeLessThan(p!.x);
+  expect(Math.abs(e!.y - p!.y)).toBeLessThan(2);
+  expect(r!.y).toBeGreaterThan(e!.y + e!.height);
+  expect(r!.width).toBeGreaterThan(p!.width);
+  expect(x!.y).toBeGreaterThan(r!.y + r!.height);
+  expect(Math.abs(x!.y - d!.y)).toBeLessThan(2);
+  for (const button of [engine, power, ready, eject, destruct]) {
+    const box = (await button.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(48);
+    expect(box.height).toBeGreaterThanOrEqual(48);
+  }
+  await page.keyboard.press('Tab');
+  await engine.focus();
+  await expect(engine).toBeFocused();
+  expect(await engine.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
+});
+
 test('covers require 1.5 seconds, cancel safely and send only the confirmed native emergency', async ({ page }) => {
   const state = await setup(page);
   const left = page.getByRole('region', { name: 'Emergency', exact: true });
@@ -84,7 +113,8 @@ test('mode and section changes cancel confirmation and release held startup inpu
   for (const target of ['Combat', 'Archive']) {
     await left.getByRole('button', { name: 'Ejection: lift the cover' }).click();
     await left.getByRole('button', { name: 'Ejection, Hold 1.5 s' }).dispatchEvent('pointerdown');
-    await left.getByRole('button', { name: target === 'Combat' ? 'Toggle power: Engines · Unpowered, While held' : 'Engine power, While held' }).dispatchEvent('pointerdown');
+    const startup = target === 'Combat' ? page.getByRole('region', { name: 'Power', exact: true }) : page.getByRole('complementary', { name: 'Ship systems' });
+    await startup.getByRole('button', { name: target === 'Combat' ? 'Toggle power: Engines · Unpowered, While held' : 'Engine power, While held' }).dispatchEvent('pointerdown');
     await expect.poll(() => state.requests.length).toBe(1);
     if (target === 'Combat') await page.getByRole('tab', { name: target, exact: true }).click();
     else await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: target, exact: true }).click();
@@ -130,3 +160,57 @@ test('missing, partial, outdated and recovered telemetry never invent power or d
   state.telemetry.vehicle.power = [true, true];
   await expect(engines).toHaveAccessibleName('Toggle power: Engines · Powered');
 });
+
+test('keyboard startup and cancelled emergencies preserve observations even after send errors', async ({ page }) => {
+  const state = await setup(page);
+  await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  state.error = 'Input delivery failed';
+  const engine = left.getByRole('button', { name: 'Engine power', exact: true });
+  await engine.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toContainText('Input delivery failed');
+  await expect(page.getByRole('region', { name: 'Engine power', exact: true })).toContainText('Unpowered');
+  expect(state.requests).toEqual([{ id: ids[1], phase: 'tap', confirm: false }]);
+  state.requests.length = 0;
+  await left.getByRole('button', { name: 'Ejection: lift the cover' }).press('Enter');
+  const eject = left.getByRole('button', { name: 'Ejection, Hold 1.5 s' });
+  await eject.focus();
+  await page.keyboard.down(' ');
+  await page.keyboard.press('Escape');
+  await page.keyboard.up(' ');
+  await page.waitForTimeout(1600);
+  expect(state.requests).toEqual([]);
+});
+
+for (const theme of ['Anvil', 'RSI']) {
+  test(`startup visual review in ${theme}`, async ({ page }, testInfo) => {
+    await setup(page);
+    await page.route('**/api/settings', route => route.fulfill({ json: { lang: 'en', theme } }));
+    await page.route('**/api/stream', route => route.fulfill({ contentType: 'text/event-stream', body: `event: settings\ndata: {"lang":"en","theme":"${theme}"}\n\n` }));
+    await page.reload();
+    await page.getByRole('tab', { name: 'Combat', exact: true }).click();
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
+    const left = page.getByRole('complementary', { name: 'Ship systems' });
+    await expect(left.getByRole('heading', { name: 'Ship Startup' })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`startup-${theme}.png`) });
+    await left.getByRole('button', { name: 'Ejection: lift the cover' }).click();
+    await left.getByRole('button', { name: 'Self-destruct: lift the cover' }).click();
+    for (const button of await left.getByRole('button').all()) {
+      const box = (await button.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      expect(box.y + box.height).toBeLessThanOrEqual(720);
+      await button.click({ trial: true });
+    }
+    await page.screenshot({ path: testInfo.outputPath(`startup-${theme}-open.png`) });
+    await page.setViewportSize({ width: 1707, height: 720 });
+    for (const button of await left.getByRole('button').all()) {
+      const box = (await button.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(48);
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      expect(box.y + box.height).toBeLessThanOrEqual(720);
+      await button.click({ trial: true });
+    }
+    await page.screenshot({ path: testInfo.outputPath(`startup-${theme}-1707-open.png`) });
+  });
+}

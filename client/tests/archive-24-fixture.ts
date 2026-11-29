@@ -27,6 +27,11 @@ export function summary(id: string) {
 export async function archiveFixture(page: Page) {
   await isolate(page);
   await liveFixture(page);
+  await archiveDataFixture(page);
+}
+
+/** Archive API contracts for tests that navigate here from another section. */
+export async function archiveDataFixture(page: Page) {
   await page.route('**/api/overview', route => route.fulfill({ json: {
     sessions: 60, firstSession: '2025-01-01', hoursPlayed: 1234, events: 234567,
     missionsCompleted: 876, missionsFailed: 12, rewardsAuec: 9876543, qtJumps: 4321,

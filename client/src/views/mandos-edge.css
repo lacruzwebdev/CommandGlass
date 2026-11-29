@@ -1,4 +1,5 @@
-/* Feedback occupies its own row rather than covering a control or search result. */
+/* Overlay feedback without resizing the controls beneath it. */
+.mx > .mx-toast { position: absolute; left: 0; right: 0; margin-inline: auto; width: fit-content; transform: none; max-width: 86%; }
 .mx-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .mx-head-tools { display: flex; align-items: center; gap: 10px; align-self: start; }
 
@@ -96,6 +97,7 @@
   .mx[data-mode] .mx-sheet { min-height: 0; }
   .mx[data-mode] .mx-sheet-head { flex-shrink: 0; }
   .mx[data-mode] .mx-sheet-grid { overflow-y: auto; grid-auto-rows: minmax(88px, 1fr); }
+  .mx[data-mode] .mx-toast { font-size: 20px; padding: 4px 12px; }
 }
 
 @media (min-width: 1600px) and (max-width: 1950px) and (max-height: 600px) {
