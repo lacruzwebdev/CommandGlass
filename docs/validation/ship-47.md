@@ -23,7 +23,10 @@ y 13 de `mfd-config.spec.ts`, adaptados a la separación Ship/Combat.
 `npm run typecheck` y `npm run build` aprobados. Validación integrada completa,
 Auto y dispositivo físico corresponden al seguimiento #48.
 
-Tras integrar #45 (`777959a`), pasan los 12 escenarios de páginas y dos de
-Flight. El tercer escenario de `ship-flight.spec.ts:122` requiere actualizar
-su selector de Mining: es un botón en la navegación `Ship MFD pages`, no un
-tab. Se conserva el ownership de esa prueba para el seguimiento integrado.
+Integración sobre #45 (`777959a`): actualizado el selector de Mining de Flight
+al botón de la navegación `Ship MFD pages`, conservando la comprobación de
+liberación y añadiendo que Mining sigue seleccionada al cambiar Flight.
+En el puerto 4198 pasan los 42 escenarios conjuntos: 3 de Flight, 12 de páginas,
+14 de MFD y 13 de configuración legacy. Verificada la cancelación compartida
+en ambos sentidos sin reiniciar selección; Salvage conserva también su subpágina.
+`npm.cmd run typecheck` y `npm.cmd run build` aprobados tras el merge.

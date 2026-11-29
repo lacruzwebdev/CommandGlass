@@ -118,8 +118,8 @@ test('Flight releases held actions on cancel, blur, local pagination and MFD con
     if (event === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     else if (event === 'pagination') await flight.getByRole('tab', { name: 'Assists', exact: true }).click();
     else if (event === 'mfd') {
-      const mfd = page.getByRole('region', { name: 'MFD', exact: true });
-      await mfd.getByRole('tab', { name: /Weapons|Mining/, exact: true }).click();
+      const pages = page.getByRole('navigation', { name: 'Ship MFD pages', exact: true });
+      await pages.getByRole('button', { name: 'Mining', exact: true }).click();
     } else await action.dispatchEvent(event);
     await expect.poll(() => state.requests).toEqual(released);
     await expect(flight).toContainText('0 m/s');
@@ -132,4 +132,5 @@ test('Flight releases held actions on cancel, blur, local pagination and MFD con
     { id: powerId, phase: 'down', confirm: false }, { id: powerId, phase: 'up', confirm: false },
   ]);
   await expect(flight.getByRole('tab', { name: 'Assists', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Mining', exact: true })).toBeVisible();
 });
