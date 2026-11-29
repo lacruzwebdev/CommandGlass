@@ -1,7 +1,8 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
+import type { ContactNoteRequest } from './contacts-ipc.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade' | 'economy' | 'commodity' | 'marketToken';
+export type ApplicationOperation = 'balance' | 'trade' | 'economy' | 'commodity' | 'marketToken' | 'contacts' | 'contact' | 'contactNote';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   balance(): Promise<ApplicationResult>;
@@ -9,6 +10,9 @@ export interface ApplicationBridge {
   economy(): Promise<ApplicationResult>;
   commodity(id: number): Promise<ApplicationResult>;
   marketToken(token: string): Promise<ApplicationResult>;
+  contacts(): Promise<ApplicationResult>;
+  contact(name: string): Promise<ApplicationResult>;
+  contactNote(request: ContactNoteRequest): Promise<ApplicationResult>;
 }
 export const validCommodityId = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;

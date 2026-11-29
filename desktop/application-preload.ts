@@ -7,5 +7,8 @@ const application: ApplicationBridge = {
   economy: () => ipcRenderer.invoke('cg:economy'),
   commodity: id => ipcRenderer.invoke('cg:commodity', id),
   marketToken: token => ipcRenderer.invoke('cg:marketToken', token),
+  contacts: () => ipcRenderer.invoke('cg:contacts'),
+  contact: name => ipcRenderer.invoke('cg:contact', name),
+  contactNote: request => ipcRenderer.invoke('cg:contactNote', request),
 };
 contextBridge.exposeInMainWorld('commandglassApplication', application);

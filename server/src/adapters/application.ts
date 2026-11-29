@@ -3,11 +3,14 @@ import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
 import { validTradeRequest, validCommodityId, validMarketToken, type ApplicationResult } from '../../../shared/application-ipc.ts';
 import { economyOperations, type EconomyCapabilities } from './economy.ts';
 import { tx } from '../i18n.ts';
+import type { Contacts } from '../../../modules/contacts/index.ts';
+import { contactOperation } from './contacts/application.ts';
 
 export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   balance: GameBalance;
   trade: Trade;
   telemetry: { touch(): void };
+  contacts?: Contacts;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
 export function applicationOperations({ balance, trade, telemetry }: ApplicationDependencies) {
@@ -44,6 +47,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       else if (m.operation === 'economy' && economy) result = await economy.economy();
       else if (m.operation === 'commodity' && economy && validCommodityId(m.request)) result = await economy.commodity(m.request);
       else if (m.operation === 'marketToken' && economy && validMarketToken(m.request)) result = await economy.marketToken(m.request);
+      else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {
       result = { status: 500, body: { error: tx('Error interno', 'Internal error') } };
