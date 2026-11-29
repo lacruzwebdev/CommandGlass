@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { hhmm, n, shortDay } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { getJson, useLive } from '../live.tsx';
+import { economyMovements } from '../economy.ts';
 import { Mercado } from '../components/Mercado.tsx';
 import './trade-edge.css';
 import { BalancePanel } from '../components/BalancePanel.tsx';
@@ -32,7 +33,7 @@ export function Comercio() {
   const [refinery, setRefinery] = useState<{ ts: string; station: string; orders: number }[]>([]);
   const load = () => {
     setFailed(false);
-    getJson<EconomyResponse>('/api/economy').then(setData).catch(() => setFailed(true));
+    economyMovements<EconomyResponse>().then(setData).catch(() => setFailed(true));
     getJson<{ refinery: { ts: string; station: string; orders: number }[] }>('/api/combat').then((c) => setRefinery(c.refinery)).catch(() => {});
   };
   const lastEconomy = liveEvents.find((e) => e.category === 'economy')?.id ?? 0;

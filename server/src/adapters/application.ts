@@ -1,9 +1,10 @@
 import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
-import { validTradeRequest, type ApplicationResult } from '../../../shared/application-ipc.ts';
+import { validTradeRequest, validCommodityId, validMarketToken, type ApplicationResult } from '../../../shared/application-ipc.ts';
+import { economyOperations, type EconomyCapabilities } from './economy.ts';
 import { tx } from '../i18n.ts';
 
-export interface ApplicationDependencies {
+export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   balance: GameBalance;
   trade: Trade;
   telemetry: { touch(): void };
@@ -32,13 +33,17 @@ export interface ApplicationPort {
 /** Worker-side allowlist; malformed requests cannot select arbitrary methods. */
 export function serveApplication(port: ApplicationPort, deps: ApplicationDependencies) {
   const operations = applicationOperations(deps);
+  const economy = deps.economy && deps.marketDetails ? economyOperations({ economy: deps.economy, marketDetails: deps.marketDetails }) : null;
   port.on('message', async ({ data }) => {
-    const m = data as { type?: string; id?: number; operation?: string; request?: TradeRequest };
+    const m = data as { type?: string; id?: number; operation?: string; request?: unknown };
     if (m?.type !== 'application:request' || !Number.isSafeInteger(m.id)) return;
     let result: ApplicationResult;
     try {
       if (m.operation === 'balance') result = operations.balance();
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
+      else if (m.operation === 'economy' && economy) result = await economy.economy();
+      else if (m.operation === 'commodity' && economy && validCommodityId(m.request)) result = await economy.commodity(m.request);
+      else if (m.operation === 'marketToken' && economy && validMarketToken(m.request)) result = await economy.marketToken(m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {
       result = { status: 500, body: { error: tx('Error interno', 'Internal error') } };

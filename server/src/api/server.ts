@@ -18,10 +18,10 @@ import { jumpVisits, loadPlaces, placeInfo, placeLocator } from '../store/places
 import type { GameStarmap } from '../game/starmap.ts';
 import type { GameTelemetry, TelemetryFrame } from '../game/telemetry.ts';
 import { addClientReport, buildDiagnostics } from '../diagnostics.ts';
-import { getSetting, loadEconomy, setSetting, type Purchase } from '../store/economy.ts';
+import { getSetting, setSetting } from '../store/economy.ts';
 import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade } from '../../../modules/trade/index.ts';
-import { saveUexToken } from '../store/uexToken.ts';
+import { createEconomyCapabilities, economyOperations, type EconomyCapabilities } from '../adapters/economy.ts';
 import { buildWrapped } from '../store/wrapped.ts';
 import { alertsFor } from '../alerts.ts';
 import { loadCombat } from '../store/combat.ts';
@@ -44,7 +44,7 @@ const MIME: Record<string, string> = {
 };
 
 
-export interface ServerDeps {
+export interface ServerDeps extends Partial<EconomyCapabilities> {
   config: AppConfig;
   store: Store;
   tailer: LiveTailer;
@@ -83,8 +83,11 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade }: ServerDeps) {
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, economy, marketDetails }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry });
+  const capabilities = economy && marketDetails ? { economy, marketDetails }
+    : createEconomyCapabilities({ store, balance, telemetry, catalog, uex, sharedDir: SHARED_DIR });
+  const economyApplication = economyOperations(capabilities);
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -344,31 +347,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/economy') {
-        const { purchases, rewards } = loadEconomy(store);
-        telemetry.touch();
-        const group = <K extends string>(key: (p: Purchase) => K) => {
-          const m = new Map<K, { spent: number; count: number }>();
-          for (const p of purchases) {
-            const g = m.get(key(p)) ?? { spent: 0, count: 0 };
-            g.spent += p.price;
-            g.count++;
-            m.set(key(p), g);
-          }
-          return [...m.entries()].map(([k, v]) => ({ key: k, ...v })).sort((a, b) => b.spent - a.spent);
-        };
-        const recent = purchases.slice(-60).reverse();
-        const names = new Map<string, string>();
-        await Promise.all(
-          [...new Set(recent.map((p) => p.item))].map(async (cls) => names.set(cls, itemName(cls) ?? (await catalog.itemName(cls)) ?? cls)),
-        );
-        return json(res, 200, {
-          balance: balance.snapshot(),
-          totals: { spent: purchases.reduce((a, p) => a + p.price, 0), rewards: rewards.reduce((a, r) => a + r.amount, 0), purchases: purchases.length },
-          byKind: group((p) => p.kind),
-          byShop: group((p) => p.shopName).slice(0, 10),
-          recent: recent.map((p) => ({ ...p, name: names.get(p.item) ?? p.item })),
-          rewards: rewards.slice(-30).reverse(),
-        });
+        const result = await economyApplication.economy();
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/trade/token') {
@@ -377,44 +357,14 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
         if (req.method !== 'POST') return json(res, 405, { error: 'Usa POST' });
         if (!req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Se esperaba JSON' });
         const body = (await readJson(req)) as { token?: unknown } | null;
-        const token = typeof body?.token === 'string' ? body.token.trim() : null;
-        if (!token || !/^[A-Za-z0-9]{20,128}$/.test(token)) return json(res, 400, { error: tx('Pega el token tal cual lo da UEX: solo letras y números.', 'Paste the token exactly as UEX gives it: letters and numbers only.') });
-        let ok = false;
-        try {
-          ok = await UexMarket.check(token);
-        } catch {
-          return json(res, 502, { error: tx('No se ha podido contactar con UEX. Comprueba la conexión a Internet y vuelve a probar.', 'Could not reach UEX. Check your internet connection and try again.') });
-        }
-        if (!ok) return json(res, 400, { error: tx('UEX no reconoce ese token. Cópialo otra vez de uexcorp.space/api/apps (Bearer Token).', 'UEX does not recognize that token. Copy it again from uexcorp.space/api/apps (Bearer Token).') });
-        saveUexToken(store, SHARED_DIR, token);
-        uex.forget();
-        return json(res, 200, { ok: true, configured: true });
+        const result = await economyApplication.marketToken(body?.token);
+        return json(res, result.status, result.body);
       }
 
       const tradeCommodity = /^\/api\/trade\/commodity\/(\d+)$/.exec(path);
       if (tradeCommodity) {
-        const id = Number(tradeCommodity[1]);
-        const [terminals, prices] = await Promise.all([uex.terminals(), uex.prices()]);
-        const term = new Map(terminals.filter((t) => t.is_available_live && t.is_visible).map((t) => [t.id, t]));
-        const rows = prices
-          .filter((p) => p.id_commodity === id && term.has(p.id_terminal))
-          .map((p) => {
-            const t = term.get(p.id_terminal)!;
-            return {
-              terminal: t.name,
-              system: t.star_system_name,
-              body: t.moon_name ?? t.planet_name,
-              buy: p.price_buy,
-              sell: p.price_sell,
-              scuBuy: p.scu_buy,
-              updated: new Date(1000 * p.date_modified).toISOString(),
-            };
-          });
-        return json(res, 200, {
-          name: prices.find((p) => p.id_commodity === id)?.commodity_name ?? null,
-          buy: rows.filter((r) => r.buy > 0).sort((a, b) => a.buy - b.buy).slice(0, 10),
-          sell: rows.filter((r) => r.sell > 0).sort((a, b) => b.sell - a.sell).slice(0, 10),
-        });
+        const result = await economyApplication.commodity(Number(tradeCommodity[1]));
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/trade') {

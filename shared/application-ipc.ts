@@ -1,12 +1,19 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade';
+export type ApplicationOperation = 'balance' | 'trade' | 'economy' | 'commodity' | 'marketToken';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
+  economy(): Promise<ApplicationResult>;
+  commodity(id: number): Promise<ApplicationResult>;
+  marketToken(token: string): Promise<ApplicationResult>;
 }
+export const validCommodityId = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+export const validMarketToken = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 1024;
 export const unavailable = (): ApplicationResult => ({
   status: 503, body: { code: 'worker_unavailable', error: 'Application worker unavailable. Retry the request.' },
 });

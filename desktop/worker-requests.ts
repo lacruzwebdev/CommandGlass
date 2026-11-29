@@ -31,7 +31,7 @@ export class WorkerRequests {
     this.worker = null;
     for (const settle of this.pending.values()) settle(unavailable());
   }
-  request(operation: ApplicationOperation, request?: TradeRequest): Promise<ApplicationResult> {
+  request(operation: ApplicationOperation, request?: TradeRequest | number | string): Promise<ApplicationResult> {
     const worker = this.worker;
     if (!worker || this.pending.size >= 256) return Promise.resolve(unavailable());
     return new Promise(resolve => {
