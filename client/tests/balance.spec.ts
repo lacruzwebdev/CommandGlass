@@ -86,8 +86,12 @@ test('wallet routes refresh on amount and freshness changes, keep zero enabled a
 });
 
 test('a server-side unavailable budget is explained and retried after a new game reading', async ({ page }) => {
+  // This scenario controls server rejection/recovery, not elapsed-time expiry.
+  // Keep browser time and game readings aligned even during slow CI navigation.
+  const now = new Date('2026-11-29T12:00:00Z');
+  await page.clock.setFixedTime(now);
   const game = await setup(page);
-  game.set({ amount: 1000, receivedAt: new Date().toISOString(), status: 'fresh' });
+  game.set({ amount: 1000, receivedAt: now.toISOString(), status: 'fresh' });
   let rejected = false;
   let accepted = false;
   await page.route('**/api/trade?*', async (route) => {
@@ -96,7 +100,7 @@ test('a server-side unavailable budget is explained and retried after a new game
       rejected = true;
       return route.fulfill({ status: 409, json: {
         code: 'balance_unavailable', error: 'Balance unavailable',
-        balance: { amount: 1000, receivedAt: new Date().toISOString(), status: 'stale' },
+        balance: { amount: 1000, receivedAt: now.toISOString(), status: 'stale' },
         budget: null, routesHere: [], routesSystem: [],
       } });
     }
@@ -105,9 +109,14 @@ test('a server-side unavailable budget is explained and retried after a new game
   });
   await page.goto('/#comercio');
   const wallet = page.getByRole('button', { name: /Within my wallet/ });
+  await expect(wallet).toBeEnabled();
   await wallet.click();
   await expect(page.getByRole('region', { name: 'Trade routes' })).toContainText('An up-to-date Balance is required');
-  game.set({ amount: 1000, receivedAt: new Date().toISOString(), status: 'fresh' });
+  expect(rejected).toBe(true);
+  expect(accepted).toBe(false);
+  const nextReading = new Date(now.getTime() + 1000);
+  await page.clock.setFixedTime(nextReading);
+  game.set({ amount: 1000, receivedAt: nextReading.toISOString(), status: 'fresh' });
   await expect.poll(() => accepted).toBe(true);
   await expect(page.getByText('No profitable routes with this data.')).toBeVisible();
 });
