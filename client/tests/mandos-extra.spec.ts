@@ -142,7 +142,7 @@ test('loading controls is explicit until the catalogue arrives', async ({ page }
   await expect(page.getByText('Loading controls…', { exact: true })).toHaveCSS('font-size', '18px');
   resume();
   await expect(page.getByText('Loading controls…', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'atc request', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ATC', exact: true })).toBeVisible();
 });
 
 test('send failures remain readable and dismissible without covering actions', async ({ page }, info) => {
@@ -164,7 +164,8 @@ test('send failures remain readable and dismissible without covering actions', a
   const notice = (await status.boundingBox())!;
   await page.getByRole('button', { name: 'salvage focus all heads', exact: true }).scrollIntoViewIfNeeded();
   const action = (await page.getByRole('button', { name: 'salvage focus all heads', exact: true }).boundingBox())!;
-  expect(action.y + action.height).toBeLessThanOrEqual(notice.y);
+  expect(action.x + action.width <= notice.x || notice.x + notice.width <= action.x
+    || action.y + action.height <= notice.y || notice.y + notice.height <= action.y).toBe(true);
   await expect(page.getByRole('button', { name: 'Emergency: lift the cover' })).toBeInViewport({ ratio: 1 });
   await info.attach('feedback', { body: await page.screenshot({ path: info.outputPath('feedback.png') }), contentType: 'image/png' });
   await dismiss.tap();

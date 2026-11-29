@@ -1,3 +1,30 @@
+## Ajustes de Controls → Ship aprobados — 2026-11-29
+
+Para Ship prevalece el apartado «Decisiones de diseño posteriores aprobadas»
+de `ship-console-redesign.md` sobre el resumen de #41–48 incluido más abajo.
+
+- Identidad e instrumentos dentro de Flight, sin resumen superior: Speed,
+  Heading centrado y ampliado, Vertical, Hydrogen, Boost, G-Force, altitudes
+  y Density. Quantum Fuel queda fuera hasta disponer de lectura confirmada.
+- Boost activo: tarjeta amarilla sin ACTIVE. G-Force: MAX a la derecha del
+  título en la misma línea.
+- Altitude/Radar altitude: «Sin dato en el espacio» ocupa el lugar de la lectura,
+  sin fila adicional ni guion simultáneo. Warning Lights usa cinco columnas,
+  sin título propio en Ship Systems.
+- Indicadores auxiliares de Power: iconos sin tooltip de hover ni detalle al
+  pulsar, conservando nombres accesibles y aviso de lectura desactualizada.
+- Excepción aprobada para las pestañas Operaciones/Asistencias: alto de 24 px
+  y texto de 15 px. Notas/etiquetas instrumentales de 18 px y botones de Flight
+  de al menos 48 px; los mínimos generales siguen vigentes para el resto.
+- Se retiran cooler rate, autoland, acoplado/crucero y los accesos de Systems
+  a MFD del juego anterior/siguiente, mobiGlas, mapa, cámara, ping, escáner y
+  seguimiento de cabeza. Systems conserva avisos, faros y amplificación.
+- Alimentación de armas y escudos pasa a Power. Se retiran las lecturas
+  eléctricas de central, gravedad y emisores de escudo; PWR conserva su acción.
+  Refrigeradores, soporte vital y sensores permanecen como indicadores.
+- La conservación del último estado y su marca de desactualizado sigue siendo
+  obligatoria ante interrupciones de telemetría.
+
 ## Decisión física aprobada — 2026-11-28 (#10)
 
 El usuario observa que Salud resulta bajo, exige scroll con más de dos heridas,

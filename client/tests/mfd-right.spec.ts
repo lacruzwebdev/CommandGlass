@@ -82,7 +82,7 @@ test('observed gear and VTOL retain freshness without inventing coupled state or
   await expect(panel.getByText('No data', { exact: true })).toHaveCount(2);
   state.telemetry.vehicle = { name: 'Partial', className: '', speed: 0, hydrogen: 0, power: [], ifcs: [false] };
   await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('Partial');
-  await expect(panel.getByText('No data', { exact: true })).toHaveCount(2);
+  await expect(panel.getByText('State unknown', { exact: true })).toHaveCount(3);
   await expect(panel).toContainText('State unknown');
 });
 

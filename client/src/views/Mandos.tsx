@@ -304,12 +304,11 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
   const catalogueStatus = !data
     ? <div className="mx-error" role="status">{t('Cargando controles…', 'Loading controls…')}</div>
     : data.error ? <div className="mx-error" role="alert">{data.error}</div> : null;
-  const feedback = toast && <div className={`mx-toast ${toast.kind}`} role="status">
+  const feedback = toast && <div className={`toast command-feedback ${toast.kind}`} role="status">
     <span className="mx-toast-dot" />
     <span className="mx-toast-text">{toast.text}</span>
-    <button type="button" className="mx-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss message')}><X size={20} aria-hidden /></button>
+    <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label={t('Cerrar aviso', 'Dismiss message')}><X size={20} aria-hidden /></button>
   </div>;
-  const inlineFeedback = modeId === 'nave' && overlay === 'none';
 
   return (
     <MandosCtx.Provider value={ctx}>
@@ -344,7 +343,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
         </div>}
 
         <div className="mx-body">
-          {modeId === 'nave' ? <ShipControls status={<>{catalogueStatus}{inlineFeedback && feedback}</>} inert={overlay !== 'none'} action={Pad} onContextChange={() => setShipContext(value => value + 1)} />
+          {modeId === 'nave' ? <ShipControls status={catalogueStatus} inert={overlay !== 'none'} action={Pad} onContextChange={() => setShipContext(value => value + 1)} />
             : modeId === 'combate' ? <CombatControls inert={overlay !== 'none'} action={Pad} /> : <>
           <div className="mx-side left" inert={overlay !== 'none'}>{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero" inert={overlay !== 'none'}>
@@ -360,7 +359,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
           {overlay === 'search' && <SearchSheet missingOnly={searchMissing} setMissingOnly={setSearchMissing} onClose={() => setOverlay('none')} />}
         </div>
 
-        {!inlineFeedback && feedback}
+        {feedback}
 
         {integrated ? navigation : <footer className="mx-dock" aria-label={t('Siempre a mano', 'Always at hand')}>
           {DOCK_LEFT.map((btn, i) => <Pad key={`dl${i}`} btn={btn} className="dock" />)}

@@ -256,10 +256,10 @@ test('Auto keeps following vehicles through navigation and immersive controls; m
   await expect(page.locator('.brand img')).toHaveAttribute('alt', 'Anvil logo');
   await page.getByRole('button', { name: 'Controls', exact: true }).click();
   await expect(page.locator('.app.immersive')).toHaveAttribute('data-theme', 'Anvil');
-  await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('ANVL_Carrack');
+  await expect(page.getByRole('region', { name: 'Flight', exact: true })).toContainText('ANVL_Carrack');
   value.vehicle.className = 'DRAK_Cutlass_Black';
   await expect(page.locator('.app.immersive')).toHaveAttribute('data-theme', 'Drake');
-  await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('DRAK_Cutlass');
+  await expect(page.getByRole('region', { name: 'Flight', exact: true })).toContainText('DRAK_Cutlass');
   await page.getByRole('button', { name: /CommandGlass/ }).click();
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Drake');
   await page.getByRole('button', { name: 'Contacts', exact: true }).click();
@@ -458,7 +458,7 @@ test('desktop Auto preference reaches an open dashboard and shares MFD telemetry
   await selector.selectOption('Auto');
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
   await page.getByRole('button', { name: 'Controls', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('ANVL_Carrack');
+  await expect(page.getByRole('region', { name: 'Flight', exact: true })).toContainText('ANVL_Carrack');
   value.vehicle.className = 'DRAK_Cutlass_Black';
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Drake');
   await expect(selector.locator('option:checked')).toHaveText('Auto · Drake');

@@ -18,3 +18,12 @@
 .ship-systems-tabs button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); }
 .ship-systems .ship-action-grid { gap: 6px; }
 .ship-systems .ship-action-grid .mpad { min-height: 56px; padding: 4px; gap: 4px; }
+
+.ship-systems .ship-warning-lights { height:auto; }
+.ship-warning-lights.tl .tl-ann { grid-template-columns:repeat(5,minmax(0,1fr));gap:6px; }
+.ship-warning-lights.tl .tl-light { display:flex;flex-direction:column;align-items:flex-start;min-width:0; }
+
+.ship-console .ship-systems .ship-light-controls {grid-template-columns:minmax(0,1fr); grid-auto-rows:minmax(52px,auto); gap:6px;}
+.ship-console .ship-light-controls .mpad {min-height:52px;padding:4px 10px;}
+
+.ship-warning-lights.tl .tl-light .name { display:none; }

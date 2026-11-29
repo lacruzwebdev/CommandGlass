@@ -8,12 +8,13 @@ test('Ship presents four permanent columns and native Power controls beside obse
   await mockMfd(page, state);
   const ids = [
     ...['weapons', 'engine', 'shields'].flatMap(system => ['increase', 'decrease'].map(direction => `spaceship_power.v_engineering_assignment_${system}_${direction}`)),
-    'spaceship_general.v_cooler_throttle_up', 'spaceship_general.v_cooler_throttle_down',
     'spaceship_power.v_engineering_assignment_reset', 'spaceship_power.v_power_toggle',
     'spaceship_power.v_power_toggle_thrusters', 'spaceship_general.v_flightready',
+    'spaceship_power.v_power_toggle_weapons', 'spaceship_power.v_power_toggle_shields',
   ];
   const labels = ['Increase Weapons', 'Decrease Weapons', 'Increase Engines', 'Decrease Engines', 'Increase Shields', 'Decrease Shields',
-    'Increase Cooling', 'Decrease Cooling', 'Reset allocation', 'Main power', 'Engine power', 'Flight Ready'];
+    'Reset allocation', 'Main power', 'Toggle power: Engines · Unpowered', 'Flight Ready',
+    'Toggle power: Weapons · Unpowered', 'Toggle power: Shields · Unpowered'];
   await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: ids.map((id, index) => ({
     id, label: labels[index], keys: 'a', sendable: true, mode: 'tap', plan: { holdMs: 50 },
   })) }] } } }));
@@ -37,8 +38,8 @@ test('Ship presents four permanent columns and native Power controls beside obse
     await button.click();
   }
   expect(state.requests).toEqual(ids.map(id => ({ id, phase: 'tap', confirm: false })));
-  await expect(power.getByRole('region', { name: 'Main power', exact: true })).toContainText('Unpowered');
-  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
+  await expect(power.getByRole('button', { name: 'Toggle power: Engines · Unpowered', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
 });
 
 test('Ship unavailable Power remains legible and emergency covers retain native confirmation', async ({ page }) => {
@@ -51,7 +52,7 @@ test('Ship unavailable Power remains legible and emergency covers retain native 
   ].map(action => ({ ...action, mode: 'press', plan: { holdMs: 50 } })) }] } } }));
   await page.goto('/#mandos');
   const power = page.getByRole('region', { name: 'Power', exact: true });
-  for (const name of ['Main power, Unbound', 'Engine power, Mouse only', 'Flight Ready, Unavailable']) {
+  for (const name of ['Main power, Unbound', 'Toggle power: Engines · No data, Mouse only', 'Flight Ready, Unavailable']) {
     await expect(power.getByRole('button', { name, exact: true })).toBeDisabled();
   }
   const bottom = (await power.boundingBox())!;

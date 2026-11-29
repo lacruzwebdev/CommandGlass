@@ -70,7 +70,7 @@ test('Combat circular pages persist across sections and reload independently of 
   await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Ship', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Ship summary' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Flight', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button')).toHaveCount(10);
   expect(requests).toEqual([]);
 });
@@ -114,7 +114,7 @@ test('Configuration groups send catalog actions without inventing state from IFC
   await page.getByRole('button', { name: 'Next MFD page' }).click();
   const configuration = page.getByRole('region', { name: 'Configuration MFD page' });
   const expected: unknown[] = [];
-  await expect(page.getByRole('complementary', { name: 'Game shortcuts' }).getByText('State unknown', { exact: true })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Game shortcuts' }).getByText('State unknown', { exact: true })).toHaveCount(3);
   for (const [tab, actions] of Object.entries(groups)) {
     await configuration.getByRole('tab', { name: tab, exact: true }).click();
     await expect(configuration.getByText('State unknown', { exact: true })).toHaveCount(actions.length);
@@ -288,7 +288,7 @@ test('page and tab navigation release held inputs in permanent side controls', a
     { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
     { id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false },
   ]);
-  await expect(side.getByText('State unknown', { exact: true })).toBeVisible();
+  await expect(side.getByText('State unknown', { exact: true })).toHaveCount(3);
 });
 
 test('page and tab navigation cancel side emergency confirmations and release startup holds', async ({ page }) => {

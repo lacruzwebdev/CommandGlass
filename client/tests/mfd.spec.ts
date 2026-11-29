@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockMfd } from './fixtures/mfd';
+import { telemetry } from './telemetry-fixture';
 
 const prefix = 'spaceship_power.v_engineering_assignment_';
 const ids = ['weapons_increase', 'weapons_decrease', 'engine_increase', 'engine_decrease', 'shields_increase', 'shields_decrease', 'reset'];
@@ -27,11 +28,11 @@ async function setup(page: Page, bindings = false, hold = false) {
 test('Ship Power and Combat Energy do not change observed electrical power', async ({ page }) => {
   const state = await setup(page);
   await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
-  const engines = page.getByRole('region', { name: 'Engine power', exact: true });
-  await expect(engines).toContainText('Unpowered');
+  const engines = page.getByRole('button', { name: /^Toggle power: Engines/ });
+  await expect(engines).toHaveAccessibleName(/Unpowered/);
   await page.getByRole('button', { name: 'Increase Engines', exact: true }).click();
   await expect.poll(() => state.requests).toEqual([{ id: prefix + 'engine_increase', phase: 'tap', confirm: false }]);
-  await expect(engines).toContainText('Unpowered');
+  await expect(engines).toHaveAccessibleName(/Unpowered/);
   await expect(page.getByRole('status')).toContainText('Input sent');
   for (const system of ['Weapons', 'Engines', 'Shields']) {
     await page.getByRole('button', { name: `Decrease ${system}`, exact: true }).click();
@@ -59,7 +60,7 @@ test('unavailable bindings keep their positions and explain why; server focus an
   await expect(page.getByText('Game not focused', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Reset allocation', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Star Citizen is not focused');
-  await expect(page.getByRole('region', { name: 'Engine power', exact: true })).toContainText('Unpowered');
+  await expect(page.getByRole('button', { name: /^Toggle power: Engines/ })).toHaveAccessibleName(/Unpowered/);
   state.error = 'Input could not be sent';
   await page.getByRole('button', { name: 'Decrease Weapons', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Input could not be sent');
@@ -84,8 +85,9 @@ test('Ship and Combat release holds and close covers while retaining independent
     await expect.poll(() => state.requests.at(-1)).toEqual({ id: action, phase: 'down', confirm: false });
     await page.getByRole('tab', { name: destination, exact: true }).click();
     await expect.poll(() => state.requests.at(-1)).toEqual({ id: action, phase: 'up', confirm: false });
-    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('ANVL Arrow');
-    await expect(page.getByRole('region', { name: destination === 'Ship' ? 'Engine power' : 'Engines', exact: true })).toContainText('Unpowered');
+    await expect(page.getByRole('region', { name: destination === 'Ship' ? 'Flight' : 'Ship summary', exact: true })).toContainText('ANVL Arrow');
+    if (destination === 'Ship') await expect(page.getByRole('button', { name: /^Toggle power: Engines/ })).toHaveAccessibleName(/Unpowered/);
+    else await expect(page.getByRole('region', { name: 'Engines', exact: true })).toContainText('Unpowered');
   }
   expect(state.requests).toHaveLength(4);
   await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining', exact: true }).click();
@@ -138,41 +140,40 @@ test('block age, interrupted reads and recovery keep observations honest', async
   await expect(page.getByRole('region', { name: 'Engines', exact: true })).not.toContainText('Unpowered');
   state.telemetry.vehicle = { ...vehicle, power: [true] };
   await expect(summary).toContainText('Live');
-  await expect(page.getByRole('region', { name: 'Weapons', exact: true })).toContainText('No data');
+  await expect(page.getByRole('region', { name: 'Weapons', exact: true }).locator('.mfd-electrical strong')).toHaveText('—');
 });
 
 test('expired vehicle blocks retain stale values while the global link is still live', async ({ page }) => {
   const state = await setup(page);
-  const summary = page.getByRole('region', { name: 'Ship summary' });
-  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
+  const engines = page.getByRole('button', { name: /^Toggle power: Engines/ });
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/123\s*m\/s/);
   state.telemetry = { link: 'live', blocks: { vehicle: 1700 }, vehicle: null };
-  await expect(summary).toContainText('Outdated');
-  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
-  await expect(page.getByRole('region', { name: 'Engine power', exact: true })).toContainText('Unpowered');
+  await expect(engines).toHaveAccessibleName(/Unpowered · Stale reading/);
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/123\s*m\/s/);
   await page.reload();
-  await expect(summary).toContainText('No data');
+  await expect(engines).toHaveAccessibleName(/No data/);
   state.telemetry = { link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 42 } };
-  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
-  await expect(summary).toContainText('Live');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
+  await expect(engines).not.toHaveAccessibleName(/Stale/);
 });
 
 test('hung telemetry ages, retries, recovers and aborts on navigation', async ({ page }) => {
   await setup(page);
-  const summary = page.getByRole('region', { name: 'Ship summary' });
-  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
+  const engines = page.getByRole('button', { name: /^Toggle power: Engines/ });
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/123\s*m\/s/);
   let reads = 0;
   await page.route('**/api/telemetry', () => { reads++; });
   await expect.poll(() => reads).toBe(1);
   // Freshness expires before the 2 s request timeout; it cannot depend on a response.
-  await expect(summary).toContainText('Outdated', { timeout: 1800 });
+  await expect(engines).toHaveAccessibleName(/Stale reading/, { timeout: 1800 });
   expect(reads).toBe(1);
-  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('123 m/s');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/123\s*m\/s/);
   await expect.poll(() => reads).toBeGreaterThan(1);
   await page.route('**/api/telemetry', route => route.fulfill({ json: {
-    link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 42 },
+    link: 'live', blocks: { vehicle: 0 }, vehicle: { ...telemetry().vehicle, ...vehicle, speed: 42 },
   } }));
-  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
-  await expect(summary).toContainText('Live');
+  await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
+  await expect(engines).not.toHaveAccessibleName(/Stale/);
   let started = false;
   let aborted = false;
   page.on('requestfailed', request => { if (request.url().endsWith('/api/telemetry')) aborted = true; });
@@ -257,7 +258,7 @@ for (const size of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, 
     const state = await setup(page);
     state.telemetry.blocks.vehicle = 9000;
     await page.setViewportSize(size);
-    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('Outdated');
+    await expect(page.getByRole('button', { name: /^Toggle power: Engines/ })).toHaveAccessibleName(/Stale reading/);
     for (const mode of ['Combat']) {
       await page.getByRole('tab', { name: mode, exact: true }).click();
       for (const view of ['Energy', 'Flight', 'Weapons', 'HUD']) {

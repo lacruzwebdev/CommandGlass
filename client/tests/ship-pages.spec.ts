@@ -76,8 +76,8 @@ test('local pages expose only approved settings and send their native actions', 
       await expect.poll(() => state.requests).toEqual(expected);
     }
     await expect(local).not.toContainText(/Fire laser|Fracture|Disintegrate|Missile|Countermeasure|Coupled mode|Light amplification/);
-    await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText('42 m/s');
-    await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('Aurora');
+    await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
+    await expect(page.getByRole('region', { name: 'Flight', exact: true })).toContainText('Aurora');
     await expect(page.getByRole('region', { name: 'Emergency', exact: true })).toBeVisible();
   }
 });

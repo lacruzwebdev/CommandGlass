@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockMfd } from './fixtures/mfd';
+import { checkShipGeometry } from './fixtures/ship-geometry';
+import { telemetry } from './telemetry-fixture';
 
 test.use({ hasTouch: true });
 
@@ -35,8 +37,8 @@ test('catalogue loading and failure preserve the complete console and readable f
 
 const holds = [
   ['Increase Weapons', 'spaceship_power.v_engineering_assignment_weapons_increase'],
-  ['Landing gear', 'spaceship_movement.v_toggle_landing_system'],
-  ['Weapons power', 'spaceship_power.v_power_toggle_weapons'],
+  ['Landing gear, No reading', 'spaceship_movement.v_toggle_landing_system'],
+  ['Headlights · No reading', 'lights_controller.v_lights'],
   ['Gimbals', 'spaceship_weapons.v_weapon_gimbals_state_toggle'],
 ] as const;
 
@@ -50,10 +52,9 @@ test('both emergencies cancel on every local navigation, overlay, blur and mode 
   await page.goto('/#mandos');
   await expect(page.getByText('Game ready', { exact: true })).toBeVisible();
   for (const label of ['Ejection', 'Self-destruct']) {
-    for (const cancel of ['flight', 'systems', 'mfd', 'secondary', 'search', 'blur', 'mode']) {
+    for (const cancel of ['flight', 'mfd', 'secondary', 'search', 'blur', 'mode']) {
       await page.getByRole('tab', { name: 'Ship', exact: true }).click();
       await page.getByRole('tab', { name: 'Operations', exact: true }).click();
-      await page.getByRole('tab', { name: 'Screens', exact: true }).click();
       const nav = page.getByRole('navigation', { name: 'Ship MFD pages' });
       await nav.getByRole('button', { name: 'Salvage', exact: true }).click();
       const close = page.getByRole('button', { name: `${label}: close the cover` });
@@ -62,7 +63,6 @@ test('both emergencies cancel on every local navigation, overlay, blur and mode 
       await page.getByRole('button', { name: `${label}, Hold 1.5 s`, exact: true }).dispatchEvent('pointerdown');
       await page.clock.runFor(500);
       if (cancel === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
-      if (cancel === 'systems') await page.getByRole('tab', { name: 'Vision' }).click();
       if (cancel === 'mfd') await nav.getByRole('button', { name: 'Mining', exact: true }).click();
       if (cancel === 'secondary') await page.getByRole('button', { name: 'Next settings' }).click();
       if (cancel === 'search') await page.getByRole('button', { name: 'Search any action' }).click();
@@ -83,7 +83,7 @@ test('every Ship column releases held inputs across contexts and keeps independe
   }] } } }));
   await page.goto('/#mandos');
   for (const [label, id] of holds) {
-    for (const cancel of ['pointerup', 'pointercancel', 'blur', 'systems', 'flight', 'mfd', 'search', 'mode']) {
+    for (const cancel of ['pointerup', 'pointercancel', 'blur', 'flight', 'mfd', 'search', 'mode']) {
       await page.getByRole('tab', { name: 'Ship', exact: true }).click();
       await page.getByRole('tab', { name: 'Operations', exact: true }).click();
       await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Configuration' }).click();
@@ -92,11 +92,7 @@ test('every Ship column releases held inputs across contexts and keeps independe
       await button.dispatchEvent('pointerdown');
       await expect.poll(() => state.requests).toEqual([{ id, phase: 'down', confirm: false }]);
       if (cancel === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-      else if (cancel === 'systems') {
-        const tabs = page.getByRole('tablist', { name: 'Systems shortcuts' });
-        const next = await tabs.getByRole('tab', { name: 'Utilities' }).getAttribute('aria-selected') === 'true' ? 'Screens' : 'Utilities';
-        await tabs.getByRole('tab', { name: next }).click();
-      } else if (cancel === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
+      else if (cancel === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
       else if (cancel === 'mfd') await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining' }).click();
       else if (cancel === 'mode') await page.getByRole('tab', { name: 'Combat', exact: true }).click();
       else if (cancel === 'search') await page.getByRole('button', { name: 'Search any action' }).click();
@@ -106,20 +102,21 @@ test('every Ship column releases held inputs across contexts and keeps independe
     }
   }
   await page.getByRole('tab', { name: 'Ship', exact: true }).click();
-  await page.getByRole('tab', { name: 'Vision', exact: true }).click();
   await page.getByRole('tab', { name: 'Assists' }).click();
-  await expect(page.getByRole('tab', { name: 'Vision' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Assists' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining' }).click();
-  await expect(page.getByRole('tab', { name: 'Vision' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Assists' })).toHaveAttribute('aria-selected', 'true');
 });
 
 for (const lang of ['en', 'es']) {
   for (const theme of ['RSI', 'Anvil', 'Grey', 'Drake', 'Auto']) {
     test(`integrated Edge geometry and permanent observations: ${lang}/${theme}`, async ({ page }, info) => {
-      const state = { requests: [], telemetry: { link: 'live', blocks: { vehicle: 0 }, vehicle: {
-        className: 'DRAK_Cutlass_Black', name: 'Cutlass Black', speed: 0, heading: 0, altitude: 0, hydrogen: 0,
+      const vehicle = { ...telemetry().vehicle,
+        className: 'DRAK_Cutlass_Black', name: 'Cutlass Black', speed: 1234, heading: 0, altitude: null, hydrogen: 0,
+        verticalSpeed: -123.4, gear: 3, vtol: 1, boost: { engaged: true, reserves: .8, output: 1 },
         power: [false, true, null, false, true, false, true, false, true],
-      } } };
+      };
+      const state = { requests: [], telemetry: { link: 'live', blocks: { vehicle: 0 }, vehicle: vehicle as typeof vehicle | null } };
       await mockMfd(page, state);
       await page.route('**/api/settings', route => route.fulfill({ json: { lang, theme } }));
       await page.route('**/api/stream', route => route.fulfill({ contentType: 'text/event-stream',
@@ -127,63 +124,29 @@ for (const lang of ['en', 'es']) {
       await page.goto('/#mandos');
       await expect(page.locator('.app')).toHaveAttribute('data-theme', theme === 'Auto' ? 'Drake' : theme);
       await page.evaluate(() => document.fonts.ready);
-      const names = lang === 'en' ? ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency']
-        : ['Energía', 'Vuelo', 'Sistemas de nave', 'MFD', 'Emergencia'];
-      const summary = page.getByRole('region', { name: lang === 'en' ? 'Ship summary' : 'Resumen de nave' });
+      const summary = page.getByRole('region', { name: lang === 'en' ? 'Flight' : 'Vuelo', exact: true });
       await expect(summary).toContainText('DRAK_Cutlass_Black');
-      await expect(summary).toContainText('0%');
+      await expect(summary).toContainText(lang === 'en' ? '0.0%' : '0,0%');
       const nav = page.getByRole('navigation', { name: lang === 'en' ? 'Ship MFD pages' : 'Páginas del MFD de nave' });
       for (const entry of await nav.getByRole('button').all()) {
         await entry.tap();
         const mfd = page.getByRole('region', { name: 'MFD', exact: true });
         const title = (await mfd.getByRole('heading', { level: 1 }).boundingBox())!;
         expect((await nav.boundingBox())!.y).toBeGreaterThan(title.y + title.height);
-        let right = 0;
-        for (const name of names) {
-          const region = page.getByRole('region', { name, exact: true });
-          const box = (await region.boundingBox())!;
-          expect(box.x).toBeGreaterThanOrEqual(right);
-          expect(box.y + box.height).toBeLessThanOrEqual(720);
-          right = box.x + box.width;
-          for (const control of await region.getByRole('button').or(region.getByRole('tab')).all()) {
-            const rect = (await control.boundingBox())!;
-            expect(rect.width).toBeGreaterThanOrEqual(48);
-            expect(rect.height).toBeGreaterThanOrEqual(48);
-            expect(rect.y).toBeGreaterThanOrEqual(box.y);
-            expect(rect.y + rect.height).toBeLessThanOrEqual(box.y + box.height);
-            const icon = control.locator('..').locator(':scope > svg');
-            if (await icon.count() === 1) {
-              const glyph = (await icon.boundingBox())!;
-              for (const label of await control.locator('span').all()) {
-                const text = await label.boundingBox();
-                if (!text || text.width <= 1 || !(await label.innerText())) continue;
-                expect(glyph.x + glyph.width <= text.x || text.x + text.width <= glyph.x
-                  || glyph.y + glyph.height <= text.y || text.y + text.height <= glyph.y,
-                  `${await control.getAttribute('aria-label')}: ${await label.innerText()}`).toBe(true);
-              }
-            }
-          }
-          for (const text of await region.locator('span, strong, h1, h2').all()) {
-            if (!(await text.isVisible())) continue;
-            const m = await text.evaluate(el => {
-              const r = el.getBoundingClientRect();
-              return { width: r.width, bottom: r.bottom, size: parseFloat(getComputedStyle(el).fontSize),
-                scroll: el.scrollWidth, client: el.clientWidth };
-            });
-            if (m.width <= 1) continue; // Accessible names of icon-only +/- controls.
-            expect(m.size).toBeGreaterThanOrEqual(18);
-            expect(m.scroll).toBeLessThanOrEqual(m.client + 1);
-            expect(m.bottom).toBeLessThanOrEqual(box.y + box.height);
-          }
-        }
+        await checkShipGeometry(page);
         await expect(summary).toBeInViewport({ ratio: 1 });
-        const global = page.locator('.app > .rail').getByRole('button');
-        await expect(global).toHaveCount(10);
-        for (const button of await global.all()) await expect(button).toBeInViewport({ ratio: 1 });
-        expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight
-          && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
-      await page.screenshot({ path: info.outputPath(`ship-${lang}-${theme}.png`) });
+      for (const link of ['live', 'stale', 'missing']) {
+        await summary.getByRole('tab').first().tap();
+        state.telemetry = { link: link === 'missing' ? 'live' : link, blocks: { vehicle: 0 }, vehicle: link === 'missing' ? null : vehicle };
+        if (link === 'stale') await expect(page.locator('.ship-flight .observation-stale').first()).toBeVisible();
+        if (link === 'missing') await expect(summary).toContainText(lang === 'en' ? 'No ship data' : 'Sin datos de nave');
+        for (const tab of await summary.getByRole('tab').all()) {
+          await tab.tap();
+          await checkShipGeometry(page);
+        }
+        await page.screenshot({ path: info.outputPath(`ship-${lang}-${theme}-${link}.png`) });
+      }
     });
   }
 }

@@ -1,3 +1,50 @@
+## Decisiones de diseño posteriores aprobadas — 2026-11-29
+
+Este apartado prevalece sobre el inventario y la composición originales descritos
+más abajo. El usuario confirmó estas retiradas durante la revisión del diseño.
+
+- Se conserva la consola de cuatro columnas y emergencias. La identidad de nave
+  y los instrumentos se integran en Flight, sustituyendo el resumen superior.
+- Flight muestra Speed, Heading centrado con una cinta ampliada y Vertical.
+  Debajo: Hydrogen, Boost, G-Force, Altitude, Radar altitude y Density.
+  Quantum Fuel queda fuera mientras no exista una lectura confirmada del juego.
+- Boost activo resalta toda su tarjeta en amarillo, sin etiqueta ACTIVE.
+  G-Force muestra MAX en la misma línea que el título, alineado a la derecha.
+- Altitude y Radar altitude sustituyen la lectura por «Sin dato en el espacio»
+  cuando no hay altitud disponible en una nave observada; no muestran además
+  un guion ni reservan una fila extra para el aviso. Sin nave, conservan «—».
+- Warning Lights se distribuye en cinco columnas, sin título propio en Ship Systems.
+- Los indicadores auxiliares de Power conservan el diseño de iconos aprobado,
+  sin tooltip de hover ni detalle adicional al pulsar. Se mantienen sus nombres
+  accesibles y la indicación de lectura desactualizada.
+- Excepción específica aprobada tras probar el diseño: las pestañas
+  Operaciones/Asistencias conservan 24 px de alto y texto de 15 px.
+  Las notas y etiquetas instrumentales mantienen 18 px y los botones de Flight
+  un mínimo de 48 px. La excepción no se extiende al resto de controles.
+- Power conserva reparto de armas/motores/escudos, reset, alimentación general
+  y Flight Ready. Los controles de alimentación de armas y escudos se trasladan
+  aquí junto al de motores. Se retiran los controles de refrigeración.
+- Flight conserva tren, ATC, VTOL y bloqueo de puertos; en Asistencias,
+  limitador, compensación de gravedad, G-safe, ESP y proximidad.
+  Se retiran aterrizaje automático, acoplado/desacoplado y crucero.
+- Ship Systems contiene luces de aviso, faros y amplificación de luz.
+  Se retiran los accesos a MFD del juego anterior/siguiente, mobiGlas, mapa
+  estelar, cámara exterior, ping, escáner y seguimiento de cabeza, junto a su
+  paginación anterior.
+- Se retiran las observaciones eléctricas de central, generadores de gravedad
+  y emisores de escudo. PWR conserva su acción, sin lectura de la central.
+  Se mantienen armas, motores y generadores de escudo junto a sus controles,
+  y refrigeradores, soporte vital y sensores como indicadores en Power.
+- Estas retiradas afectan a Controls → Ship. No exigen retirar acciones del
+  catálogo ni de otros modos.
+- Sigue vigente el requisito de conservar el último estado observado ante una
+  interrupción y marcarlo como desactualizado. Valor y vigencia se representan
+  por separado: posición/estado eléctrico retenidos, aviso «Desactualizado»
+  y borde discontinuo ámbar. Un campo nunca recibido sigue sin datos.
+
+Las pruebas deberán contrastar este inventario y las excepciones anteriores;
+las capturas y validaciones previas documentan el diseño anterior.
+
 ## Problem Statement
 
 Controls → Ship separa controles e información que el jugador necesita consultar juntos. Su composición actual no reproduce la consola panorámica deseada y dedica espacio a acciones rápidas de combate que el usuario realiza mejor desde el HOTAS/HOSAS.

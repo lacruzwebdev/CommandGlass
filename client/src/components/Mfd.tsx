@@ -3,7 +3,7 @@ import { useLang } from '../lang.tsx';
 import { blockFresh, POWER_INDEX, useTelemetry, type Vehicle } from '../telemetry.ts';
 import './mfd.css';
 
-export interface MfdActionProps { btn: { id: string }; label?: string; fallbackLabel?: string }
+export interface MfdActionProps { btn: { id: string }; label?: string; fallbackLabel?: string; children?: ReactNode }
 export type MfdAction = ComponentType<MfdActionProps>;
 export interface ObservedShip { vehicle: Vehicle | null; freshness: 'missing' | 'stale' | 'live' }
 const ShipContext = createContext<ObservedShip>({ vehicle: null, freshness: 'missing' });
@@ -58,7 +58,7 @@ export function ElectricalState({ index, label }: { index: number; label?: strin
   return (
     <div className={`mfd-electrical ${freshness}`}>
       <span>{label ?? t('Alimentación', 'Electrical power')}</span>
-      <strong>{power == null ? t('Sin datos', 'No data') : power ? t('Con energía', 'Powered') : t('Sin energía', 'Unpowered')}</strong>
+      <strong>{power == null ? '—' : power ? t('Con energía', 'Powered') : t('Sin energía', 'Unpowered')}</strong>
       {power != null && freshness === 'stale' && <Freshness />}
     </div>
   );
