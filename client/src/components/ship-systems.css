@@ -1,0 +1,20 @@
+.ship-systems { display: flex; flex-direction: column; gap: 8px; min-height: min-content; }
+.ship-systems-modules { display: flex; flex-direction: column; gap: 4px; position: relative; }
+.ship-system-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.ship-system-row > div:first-child { flex: 1; min-width: 0; }
+.ship-system-row .mfd-electrical { flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ship-system-row .mfd-electrical > span:first-child { flex-basis: auto; font-size: 20px; }
+.ship-system-row .mfd-electrical strong { font-size: 18px; white-space: nowrap; }
+.ship-system-row .mfd-electrical > span:last-child:not(:first-child) { display: none; }
+.ship-system-switch { flex: 0 0 128px; position: relative; }
+.ship-system-switch > svg { position: absolute; z-index: 1; pointer-events: none; top: 4px; left: calc(50% - 12px); color: var(--accent); }
+.ship-system-switch .mpad { height: 54px; justify-content: flex-end; padding: 0 2px 3px; }
+.ship-system-switch:has(.mpad:not(.off)) > svg { top: 15px; }
+.ship-system-switch .mpad-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.ship-system-switch .mpad-badge { padding: 0 2px; line-height: 1.1; }
+.ship-systems-freshness { font-size: 18px; color: var(--amber); }
+.ship-systems-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ship-systems-tabs button { min-width: 0; min-height: 48px; font-size: 20px; color: var(--text); background: var(--panel); border: 1px solid var(--seam); }
+.ship-systems-tabs button[aria-selected="true"] { color: var(--accent); border-color: var(--accent); }
+.ship-systems .ship-action-grid { gap: 6px; }
+.ship-systems .ship-action-grid .mpad { min-height: 56px; }

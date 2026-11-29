@@ -248,6 +248,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
   const [saved, setSaved] = useState<Saved>(loadSaved);
   const [overlay, setOverlay] = useState<'none' | 'emergency' | 'search'>('none');
   const [searchMissing, setSearchMissing] = useState(false);
+  const [shipContext, setShipContext] = useState(0);
   const [toast, setToast] = useState<{ kind: 'warn' | 'err' | 'ok'; text: string } | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const focus = useFocus();
@@ -280,7 +281,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
     return recent?.type === 'health.downed' && Date.now() - Date.parse(recent.ts) < 10 * 60_000;
   }, [liveEvents]);
 
-  const releaseContext = JSON.stringify([modeId, overlay, snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused]);
+  const releaseContext = JSON.stringify([modeId, overlay, snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused, shipContext]);
   const ctx: Ctx = useMemo(() => ({
     releaseContext,
     byId,
@@ -335,7 +336,7 @@ export function Mandos({ onExit, theme, navigation }: { onExit: () => void; them
         </div>}
 
         <div className="mx-body">
-          {modeId === 'nave' ? <ShipControls inert={overlay !== 'none'} action={Pad} />
+          {modeId === 'nave' ? <ShipControls inert={overlay !== 'none'} action={Pad} onContextChange={() => setShipContext(value => value + 1)} />
             : modeId === 'combate' ? <CombatControls inert={overlay !== 'none'} action={Pad} /> : <>
           <div className="mx-side left" inert={overlay !== 'none'}>{mode.left.map((s, i) => <SideBlock key={`${mode.id}-l${i}`} side={s} />)}</div>
           <div className="mx-hero" inert={overlay !== 'none'}>
