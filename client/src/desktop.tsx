@@ -14,6 +14,7 @@ import { ThemeSwitch } from './components/ThemeSwitch.tsx';
 import { hhmm } from './format.ts';
 import { LangProvider, LangSwitch, useLang, useTheme } from './lang.tsx';
 import { startClientLog } from './clientLog.ts';
+import { Diagnostics } from './components/Diagnostics.tsx';
 
 startClientLog('ventana del PC');
 
@@ -210,8 +211,9 @@ function useDesktopInfo() {
   useEffect(() => {
     let alive = true;
     const tick = () =>
-      fetch('/api/desktop', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      (window.commandglassApplication
+        ? window.commandglassApplication.desktopInfo().then(r => r.status === 200 ? r.body : Promise.reject(new Error(String(r.status))))
+        : fetch('/api/desktop', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then((d: DesktopInfo) => alive && (setInfo(d), setError(false)))
         .catch(() => alive && setError(true));
     tick();
@@ -387,6 +389,7 @@ function Desktop() {
                 <FolderOpen size={15} aria-hidden /> {t('Abrir carpeta', 'Open folder')}
               </button>
             </div>
+            <Diagnostics />
           </section>
         )}
           <section className="panel desk-community" aria-label={t('Comunidad', 'Community')}>

@@ -30,3 +30,25 @@ Architecture checks include these adapters and prohibit migrated presentation
 from importing Electron, Node or server/desktop code. Existing module privacy
 and cycle checks apply. Native screen management, unrelated HTTP handlers and
 other inventoried legacy capabilities remain transitional.
+
+## Installation information and diagnostics (#69)
+
+- Named preload operations: `desktopInfo`, `clientReport`, `saveDiagnostics`.
+  `desktop/diagnostics-ipc.ts` is the native extension seam, registered with the
+  same owned top-level-window authorization as Balance/Trade.
+- `server/src/adapters/desktop-operations.ts` owns the shared operations used by
+  HTTP and IPC. During transition `startServer` composes and returns `desktop`;
+  both worker entry points pass that exact instance to `serveApplication`.
+  When removing HTTP, compose it in the worker root with configuration, store,
+  tailer, source summaries and connected-device summaries.
+- Client reports retain renderer deduplication / 20-report cap, an 8192-byte
+  input bound, 600/2000-character text bounds, the last 100 reports, and a shared
+  30-report/minute worker limit (all local windows share the budget).
+- Saving accepts only `{ gameLog: boolean }`. Main owns the native save dialog,
+  selected destination and file write; the worker generates the existing ZIP.
+  Neither destination nor archive bytes are exposed to the renderer. Cancellation
+  skips generation, concurrent saves are rejected, failures settle without replay.
+  Game.log remains opt-in/out with the existing 40 MiB tail bound.
+- Real Electron coverage is `client/desktop-tests/diagnostics.spec.ts`. Native
+  dialog choices are controlled from Playwright's main-process seam, never via
+  a production renderer API; data, archives and profiles are temporary.

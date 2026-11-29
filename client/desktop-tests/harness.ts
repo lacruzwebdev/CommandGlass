@@ -1,4 +1,4 @@
-import { _electron as electron } from '@playwright/test';
+import { _electron as electron, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import { rmSync } from 'node:fs';
 
@@ -8,6 +8,7 @@ export async function startDesktop() {
     args: [resolve('../desktop/test-dist/main.mjs')],
     env: { ...process.env, CG_CLIENT_DIST: resolve('dist') },
   });
+  await expect.poll(() => app.evaluate(() => typeof (globalThis as any).fixtureDirectory)).toBe('string');
   const directory = await app.evaluate(() => (globalThis as any).fixtureDirectory as string);
   const control = (command: string, value?: number) => app.evaluate(async (_electron, args) => {
     await (globalThis as any).fixtureControl(args);

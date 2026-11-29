@@ -108,8 +108,8 @@ const trade = new Trade({
   context: () => tradeContext(tailer, store),
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
-const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade });
-if (parent) serveApplication(parent, { balance, trade, telemetry });
+const { server, desktop } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade });
+if (parent) serveApplication(parent, { balance, trade, telemetry, desktop });
 
 server.on('listening', () => {
   started = true;

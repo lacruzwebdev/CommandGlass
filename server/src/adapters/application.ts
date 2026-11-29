@@ -2,11 +2,14 @@ import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
 import { validTradeRequest, type ApplicationResult } from '../../../shared/application-ipc.ts';
 import { tx } from '../i18n.ts';
+import type { DesktopOperations } from './desktop-operations.ts';
+import { validDiagnosticsOptions } from '../../../shared/diagnostics-ipc.ts';
 
 export interface ApplicationDependencies {
   balance: GameBalance;
   trade: Trade;
   telemetry: { touch(): void };
+  desktop?: DesktopOperations;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
 export function applicationOperations({ balance, trade, telemetry }: ApplicationDependencies) {
@@ -39,6 +42,10 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
     try {
       if (m.operation === 'balance') result = operations.balance();
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
+      else if (m.operation === 'desktopInfo' && deps.desktop) result = { status: 200, body: deps.desktop.info() };
+      else if (m.operation === 'clientReport' && deps.desktop) result = deps.desktop.report(m.request);
+      else if (m.operation === 'diagnostics' && deps.desktop && validDiagnosticsOptions(m.request))
+        result = { status: 200, body: deps.desktop.diagnostics(m.request) };
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {
       result = { status: 500, body: { error: tx('Error interno', 'Internal error') } };

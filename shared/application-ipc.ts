@@ -1,9 +1,13 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
+import type { ClientReportInput } from './diagnostics-ipc.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade';
+export type ApplicationOperation = 'balance' | 'trade' | 'desktopInfo' | 'clientReport' | 'diagnostics';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
+  desktopInfo(): Promise<ApplicationResult>;
+  clientReport(report: ClientReportInput): Promise<ApplicationResult>;
+  saveDiagnostics(options: { gameLog: boolean }): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
 }

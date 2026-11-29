@@ -63,14 +63,14 @@ const trade = new Trade({
   market, balance, acquireBalance: () => telemetry.touch(), channel: 'LIVE',
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
-const { server } = startServer({
+const { server, desktop } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: 0 }, store, tailer,
   telemetry, balance, trade, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
   wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
   community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
 });
-serveApplication(parent, { telemetry, balance, trade });
+serveApplication(parent, { telemetry, balance, trade, desktop });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
