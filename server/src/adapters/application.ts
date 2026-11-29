@@ -4,12 +4,15 @@ import { validTradeRequest, type ApplicationResult } from '../../../shared/appli
 import { tx } from '../i18n.ts';
 import type { DesktopOperations } from './desktop-operations.ts';
 import { validDiagnosticsOptions } from '../../../shared/diagnostics-ipc.ts';
+import type { Contacts } from '../../../modules/contacts/index.ts';
+import { contactOperation } from './contacts/application.ts';
 
 export interface ApplicationDependencies {
   balance: GameBalance;
   trade: Trade;
   telemetry: { touch(): void };
   desktop?: DesktopOperations;
+  contacts?: Contacts;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
 export function applicationOperations({ balance, trade, telemetry }: ApplicationDependencies) {
@@ -36,7 +39,7 @@ export interface ApplicationPort {
 export function serveApplication(port: ApplicationPort, deps: ApplicationDependencies) {
   const operations = applicationOperations(deps);
   port.on('message', async ({ data }) => {
-    const m = data as { type?: string; id?: number; operation?: string; request?: TradeRequest };
+    const m = data as { type?: string; id?: number; operation?: string; request?: unknown };
     if (m?.type !== 'application:request' || !Number.isSafeInteger(m.id)) return;
     let result: ApplicationResult;
     try {
@@ -46,6 +49,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       else if (m.operation === 'clientReport' && deps.desktop) result = deps.desktop.report(m.request);
       else if (m.operation === 'diagnostics' && deps.desktop && validDiagnosticsOptions(m.request))
         result = { status: 200, body: deps.desktop.diagnostics(m.request) };
+      else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {
       result = { status: 500, body: { error: tx('Error interno', 'Internal error') } };

@@ -1,8 +1,9 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
 import type { ClientReportInput } from './diagnostics-ipc.ts';
+import type { ContactNoteRequest } from './contacts-ipc.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade' | 'desktopInfo' | 'clientReport' | 'diagnostics';
+export type ApplicationOperation = 'balance' | 'trade' | 'desktopInfo' | 'clientReport' | 'diagnostics' | 'contacts' | 'contact' | 'contactNote';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   desktopInfo(): Promise<ApplicationResult>;
@@ -10,6 +11,9 @@ export interface ApplicationBridge {
   saveDiagnostics(options: { gameLog: boolean }): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
+  contacts(): Promise<ApplicationResult>;
+  contact(name: string): Promise<ApplicationResult>;
+  contactNote(request: ContactNoteRequest): Promise<ApplicationResult>;
 }
 export const unavailable = (): ApplicationResult => ({
   status: 503, body: { code: 'worker_unavailable', error: 'Application worker unavailable. Retry the request.' },

@@ -7,5 +7,8 @@ const application: ApplicationBridge = {
   desktopInfo: () => ipcRenderer.invoke('cg:desktop-info'),
   clientReport: report => ipcRenderer.invoke('cg:client-report', report),
   saveDiagnostics: options => ipcRenderer.invoke('cg:save-diagnostics', options),
+  contacts: () => ipcRenderer.invoke('cg:contacts'),
+  contact: name => ipcRenderer.invoke('cg:contact', name),
+  contactNote: request => ipcRenderer.invoke('cg:contactNote', request),
 };
 contextBridge.exposeInMainWorld('commandglassApplication', application);

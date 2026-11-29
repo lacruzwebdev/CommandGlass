@@ -6,7 +6,7 @@ import type { WorkerRequests } from './worker-requests.ts';
 
 /** Native save owns the destination; renderer supplies only the game-log choice. */
 export function registerDiagnosticsIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean,
-  title = () => app.getLocale().startsWith('es') ? 'Guardar informe de diagnóstico' : 'Save diagnostic report') {
+  title: () => string = () => app.getLocale().startsWith('es') ? 'Guardar informe de diagnóstico' : 'Save diagnostic report') {
   let saving = false;
   ipcMain.handle('cg:desktop-info', e => allowed(e)
     ? requests.request('desktopInfo') : { status: 403, body: { error: 'Not allowed' } });
