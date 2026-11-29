@@ -144,7 +144,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     mounted.current = true;
     // Comparte la conexión con los datos del juego; también funciona fuera de Electron.
-    const { stream, release } = acquireStream();
+    const { stream, release, replay } = acquireStream();
     const onSettings = (event: Event) => {
       observed.current = JSON.parse((event as MessageEvent).data) as Preferences;
       receive(observed.current);
@@ -152,6 +152,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     const onOpen = () => void flush();
     stream.addEventListener('settings', onSettings);
     stream.addEventListener('open', onOpen);
+    replay('settings', onSettings);
     if (stream.readyState === EventSource.OPEN) onOpen();
     return () => {
       mounted.current = false;

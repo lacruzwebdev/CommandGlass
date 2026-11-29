@@ -48,6 +48,8 @@ test('servidor local: paneles sin emparejar, solo loopback y protección de Host
   t.after(async () => {
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+    assert.equal(tailer.listenerCount('events'), 0);
+    assert.equal(tailer.listenerCount('session'), 0);
     store.close();
     rmSync(dir, { recursive: true, force: true });
   });

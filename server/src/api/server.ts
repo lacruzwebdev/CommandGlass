@@ -25,14 +25,12 @@ import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade } from '../../../modules/trade/index.ts';
 import { saveUexToken } from '../store/uexToken.ts';
 import { buildWrapped } from '../store/wrapped.ts';
-import { alertsFor } from '../alerts.ts';
 import { loadCombat } from '../store/combat.ts';
 import { buildSessionSummary, summaryText } from '../store/sessionSummary.ts';
-import { hostileNames } from '../store/contacts.ts';
 import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
-import { shardInfo } from '../parser/names.ts';
 import type { LiveState } from '../state/reducer.ts';
 import { applicationOperations } from '../adapters/application.ts';
+import { createLiveData } from '../adapters/live.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -88,6 +86,7 @@ const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego es
 
 export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry });
+  const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -96,76 +95,30 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
   // Conexiones en directo de las ventanas locales.
   const clients = new Map<ServerResponse, { since: string; agent: string }>();
   const settings = () => ({ lang: gameLang(), theme: getSetting<string>(store, 'theme') });
-  const settingsEvent = () => `event: settings\ndata: ${JSON.stringify(settings())}\n\n`;
   // Límite de informes por dirección, por si una interfaz manda errores sin parar.
   const clientLogHits = new Map<string, number[]>();
-
-  const broadcast = (event: string, data: unknown) => {
-    const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-    for (const res of clients.keys()) res.write(payload);
-  };
 
   // Idioma de la interfaz guardado; si no hay, el de Windows.
   const saved = getSetting<string>(store, 'lang');
   setLang(saved === 'es' || saved === 'en' ? saved : defaultLang());
 
-  tailer.on('events', (raw: StoredEvent[], state: LiveState) => {
+  const onEvents = (raw: StoredEvent[], state: LiveState) => {
     balance.observe({ build: state.build ?? undefined });
     for (const event of raw) {
       if (event.type === 'session.login') balance.login(event.data);
       if (event.type === 'session.quit') balance.disconnect();
     }
-    const events = raw.map(localizeEvent);
-    broadcast('events', events);
-    broadcast('state', snapshot(state));
-    // Solo lo reciente: al ponerse al día tras arrancar no deben saltar avisos antiguos.
-    const fresh = events.filter((e) => Date.now() - Date.parse(e.ts) < 120_000);
-    const alerts = fresh.length ? alertsFor(fresh, { hostiles: hostileNames(store) }) : [];
-    if (alerts.length) broadcast('alerts', alerts);
-  });
-  tailer.on('session', (state: LiveState) => {
+  };
+  const onSession = (state: LiveState) => {
     balance.session(tailer.status().sessionId, state.build);
     balance.disconnect();
-    broadcast('state', snapshot(state));
-  });
-
-  // Mantiene viva la conexión y refresca el indicador "en directo".
-  const heartbeat = setInterval(() => broadcast('status', tailer.status()), 15_000);
+  };
+  tailer.on('events', onEvents);
+  tailer.on('session', onSession);
 
   /** Estado para la interfaz: a cada contrato activo se le añade lo que da (reputación, recompensa) según la wiki. */
   // Versión del juego según la carpeta: LIVE, PTU, EPTU…
   const channel = (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase();
-
-  function snapshot(state: LiveState | null) {
-    if (!state) return { state, status: tailer.status(), channel };
-    const shard = state.shard ? { ...state.shard, label: shardInfo(state.shard.id).label } : null;
-    const missions = state.missions.map((m) => {
-      const i = wiki.lookup(m.contract, m.title);
-      const c = community.lookup(m.contract, m.title);
-      // Reputación: la de StarStrings (extraída del juego en este build) y, si no, la de la wiki.
-      const reputation = c?.reputationValue
-        ? [{ faction: i?.faction ?? i?.giver ?? tx('reputación', 'reputation'), amount: c.reputationValue, scope: null }]
-        : (i?.reputation ?? []);
-      return {
-        ...m,
-        intel: i || c
-          ? {
-              faction: i?.faction ?? null,
-              giver: i?.giver ?? null,
-              rankRequired: i?.rankRequired ?? null,
-              reputation,
-              rewardMin: i?.rewardMin ?? null,
-              rewardMax: i?.rewardMax ?? null,
-              illegal: i?.illegal ?? false,
-              cooldown: c?.cooldown ?? null,
-              blueprints: c?.hasBlueprints ?? false,
-              waves: c?.hostiles.length ?? 0,
-            }
-          : null,
-      };
-    });
-    return { state: { ...state, shard, missions }, status: tailer.status(), channel };
-  }
 
 
   /** Idioma de la interfaz y de los nombres del juego (el que usas en Star Citizen). */
@@ -254,7 +207,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
 
-      if (path === '/api/state') return json(res, 200, snapshot(tailer.state));
+      if (path === '/api/state') return json(res, 200, live.snapshot());
 
       if (path === '/api/overview') return json(res, 200, store.overview());
 
@@ -515,10 +468,9 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
           if (body.lang !== undefined) {
             setSetting(store, 'lang', body.lang);
             setLang(body.lang);
-            broadcast('state', snapshot(tailer.state));
           }
           if (body.theme !== undefined) setSetting(store, 'theme', body.theme);
-          broadcast('settings', settings());
+          live.refresh();
         }
         return json(res, 200, settings());
       }
@@ -593,10 +545,12 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
           'Cache-Control': 'no-cache, no-transform',
           Connection: 'keep-alive',
         });
-        res.write(`retry: 3000\nevent: state\ndata: ${JSON.stringify(snapshot(tailer.state))}\n\n`);
-        res.write(settingsEvent());
+        res.write('retry: 3000\n\n');
+        const release = live.subscribe(({ event, data }) => {
+          res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+        });
         clients.set(res, { since: new Date().toISOString(), agent: deviceName(req.headers['user-agent']) });
-        req.on('close', () => clients.delete(res));
+        req.on('close', () => { release(); clients.delete(res); });
         return;
       }
 
@@ -610,12 +564,14 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
   });
 
   server.on('close', () => {
-    clearInterval(heartbeat);
+    live.dispose();
+    tailer.off('events', onEvents);
+    tailer.off('session', onSession);
     telemetry.off('frame', onFrame);
     telemetry.off('disconnected', onDisconnect);
   });
   server.listen(config.port, '127.0.0.1');
-  return { server };
+  return { server, live };
 }
 
 // ---------------------------------------------------------------- auth

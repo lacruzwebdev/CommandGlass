@@ -1,9 +1,28 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ApplicationBridge } from '../shared/application-ipc.ts';
+import type { LiveMessage } from '../modules/live/index.ts';
 
+let sequence = 0;
 const application: ApplicationBridge = {
   balance: () => ipcRenderer.invoke('cg:balance'),
   trade: request => ipcRenderer.invoke('cg:trade', request),
+  subscribeLive(listener) {
+    const token = ++sequence;
+    let active = true;
+    const receive = (_event: Electron.IpcRendererEvent, id: number, message: LiveMessage) => {
+      if (active && id === token) listener(message);
+    };
+    ipcRenderer.on('cg:live-message', receive);
+    void ipcRenderer.invoke('cg:live-subscribe', token).then(ok => {
+      if (!ok && active) listener({ event: 'connection', data: false });
+    }).catch(() => { if (active) listener({ event: 'connection', data: false }); });
+    return () => {
+      if (!active) return;
+      active = false;
+      ipcRenderer.removeListener('cg:live-message', receive);
+      void ipcRenderer.invoke('cg:live-unsubscribe', token).catch(() => {});
+    };
+  },
   contacts: () => ipcRenderer.invoke('cg:contacts'),
   contact: name => ipcRenderer.invoke('cg:contact', name),
   contactNote: request => ipcRenderer.invoke('cg:contactNote', request),

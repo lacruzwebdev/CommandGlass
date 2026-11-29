@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { createServer, type ServerHttp2Stream } from 'node:http2';
 import { join } from 'node:path';
 import { startServer } from '../../server/src/api/server.ts';
@@ -17,6 +18,7 @@ import { GameBalance, BALANCE_FRESHNESS_MS } from '../../modules/balance/index.t
 import { Trade, type UexTerminal, type UexPrice } from '../../modules/trade/index.ts';
 import { sqliteBalance } from '../../server/src/adapters/balance/sqlite.ts';
 import { serveApplication, type ApplicationPort } from '../../server/src/adapters/application.ts';
+import { serveLive } from '../../server/src/adapters/live-ipc.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 
@@ -34,7 +36,10 @@ if (!address || typeof address === 'string') throw new Error('No game port');
 let now = Date.now();
 const telemetry = new GameTelemetry({ ports: [address.port], now: () => now });
 const balance = new GameBalance(sqliteBalance(store), () => now, dir);
-const tailer = new LiveTailer(store, join(dir, 'Game.log'));
+const log = join(dir, 'Game.log');
+if (!existsSync(log)) writeFileSync(log, '<2026-11-28T12:00:00.000Z> BackupNameAttachment=" Build(10000055) 28 Nov 26 (12 00 00)"\n');
+const tailer = new LiveTailer(store, log, 20);
+tailer.start();
 const market = new UexMarket(dir, () => 'simulated-token');
 const terminal = (id: number, name: string): UexTerminal => ({
   id, name, displayname: name, nickname: name, star_system_name: 'Stanton',
@@ -66,13 +71,14 @@ const trade = new Trade({
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
 const contacts = new Contacts(sqliteContacts(store), () => null);
-const { server } = startServer({
-  config: { gameDir: dir, gameDirFound: false, port: 0 }, store, tailer,
+const { server, live } = startServer({
+  config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
   telemetry, balance, trade, contacts, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
   wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
   community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
 });
+serveLive(parent, live);
 serveApplication(parent, { telemetry, balance, trade, contacts });
 await once(server, 'listening');
 const httpAddress = server.address();
@@ -82,7 +88,12 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
-  if (command === 'contacts-seed') {
+  if (command === 'log') {
+    const ts = new Date(Date.now() - value).toISOString();
+    const received = once(tailer, 'events');
+    appendFileSync(log, `<${ts}> [Notice] <SHUDEvent_OnNotification> Added notification "Received Blueprint: Live IPC ${ts}: " [1] to queue. New queue size: 1, MissionId: [], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]\n`);
+    await received;
+  } else if (command === 'contacts-seed') {
     const session = store.openSession('contacts', null, 1);
     store.insertEvents(session.id, [{
       ts: '2026-11-20T10:00:00Z', type: 'social.party_member_joined', category: 'social',

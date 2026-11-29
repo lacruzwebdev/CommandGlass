@@ -1,7 +1,10 @@
 import { app, BrowserWindow, ipcMain, utilityProcess } from 'electron';
+import { once } from 'node:events';
 import { join } from 'node:path';
 import { WorkerRequests } from '../worker-requests.ts';
 import { registerApplicationIpc } from '../application-ipc.ts';
+import { WorkerLive } from '../worker-live.ts';
+import { registerLiveIpc } from '../live-ipc.ts';
 
 // Test-only composition: real Electron windows, preloads and isolated worker.
 // Simulation controls exist only in this entry point, never in the renderer bridge.
@@ -20,21 +23,22 @@ function boot() {
     'cg:get-open-at-login': false, 'cg:get-channels': { current: 'LIVE', available: ['LIVE'] },
     'cg:can-launch-telemetry': false,
   })) ipcMain.handle(channel, () => value);
-  const spawnWorker = () => utilityProcess.fork(join(import.meta.dirname, 'worker.mjs'), [], {
-    env: { ...process.env, CG_DATA_DIR: directory, CG_SHARED_DIR: directory, CG_LOCALE: 'en' },
-    stdio: 'pipe',
-  });
-  let worker = spawnWorker();
-  worker.stdout?.on('data', data => process.stdout.write(data));
-  worker.stderr?.on('data', data => process.stderr.write(data));
   const requests = new WorkerRequests();
-  requests.attach(worker);
+  const live = new WorkerLive();
   let origin = '';
+  let port = 0;
+  let opened = false;
+  let late: (() => void) | undefined;
+  registerLiveIpc(live, e =>
+    e.senderFrame === e.sender.mainFrame && e.senderFrame.url.startsWith(`${origin}/`)
+    && BrowserWindow.fromWebContents(e.sender) !== null);
   registerApplicationIpc(requests, e =>
     e.senderFrame === e.sender.mainFrame && e.senderFrame.url.startsWith(`${origin}/`)
     && BrowserWindow.fromWebContents(e.sender) !== null);
   let sequence = 0;
   const controls = new Map<number, () => void>();
+  let lastLiveMessage: Record<string, unknown> | undefined;
+  let worker = launch();
   Object.assign(globalThis, {
     fixtureDirectory: directory,
     fixtureControl: (args: unknown) => new Promise<void>(resolve => {
@@ -44,38 +48,57 @@ function boot() {
     }),
     fixtureKill: () => worker.kill(),
     fixtureRestart: async () => {
-      requests.detach();
-      await new Promise<void>(resolve => { worker.once('exit', () => resolve()); worker.kill(); });
-      worker = spawnWorker();
-      requests.attach(worker);
-      await new Promise<void>(resolve => worker.on('message', async message => {
-        if (message.type !== 'ready') return;
-        origin = `http://127.0.0.1:${message.port}`;
-        for (const window of BrowserWindow.getAllWindows()) {
-          const url = new URL(window.webContents.getURL());
-          await window.loadURL(origin + url.pathname + url.hash);
-        }
-        resolve();
-      }));
-    },
-  });
-  worker.on('message', async message => {
-    if (message.type === 'fixture:done') {
-      controls.get(message.id)?.();
-      controls.delete(message.id);
-    }
-    if (message.type !== 'ready') return;
-    origin = `http://127.0.0.1:${message.port}`;
-    for (const [path, preload] of [['/', 'screen-preload.cjs'], ['/escritorio', 'preload.cjs']]) {
-      const window = new BrowserWindow({
-        width: 1920, height: 1080, show: true,
-        webPreferences: {
-          preload: join(import.meta.dirname, '..', 'dist', preload!),
-          sandbox: true, contextIsolation: true, nodeIntegration: false,
-        },
+      const old = worker;
+      const callbacks = old.listeners('message');
+      const captured = lastLiveMessage;
+      late = () => {
+        for (const callback of callbacks) callback({ ...captured, message: { event: 'state', data: 'retired' } });
+      };
+      const exited = once(old, 'exit');
+      old.kill();
+      await exited;
+      worker = launch();
+      await new Promise<void>(resolve => {
+        const ready = (m: any) => {
+          if (m.type === 'ready') { worker.removeListener('message', ready); resolve(); }
+        };
+        worker.on('message', ready);
       });
-      await window.loadURL(origin + path);
-    }
+    },
+    fixtureLate: () => late?.(),
   });
-  app.on('before-quit', () => { requests.detach(); worker.kill(); });
+  function launch() {
+    const child = utilityProcess.fork(join(import.meta.dirname, 'worker.mjs'), [], {
+      env: { ...process.env, CG_DATA_DIR: directory, CG_SHARED_DIR: directory, CG_LOCALE: 'en', CG_FIXTURE_PORT: String(port) },
+      stdio: 'pipe',
+    });
+    child.stdout?.on('data', data => process.stdout.write(data));
+    child.stderr?.on('data', data => process.stderr.write(data));
+    requests.attach(child);
+    live.attach(child);
+    child.on('message', async message => {
+      if (message.type === 'live:message') lastLiveMessage = message;
+      if (message.type === 'fixture:done') {
+        controls.get(message.id)?.();
+        controls.delete(message.id);
+      }
+      if (message.type !== 'ready') return;
+      port = message.port;
+      origin = `http://127.0.0.1:${message.port}`;
+      if (opened) return;
+      opened = true;
+      for (const [path, preload] of [['/', 'screen-preload.cjs'], ['/escritorio', 'preload.cjs']]) {
+        const window = new BrowserWindow({
+          width: 1920, height: 1080, show: true,
+          webPreferences: {
+            preload: join(import.meta.dirname, '..', 'dist', preload!),
+            sandbox: true, contextIsolation: true, nodeIntegration: false,
+          },
+        });
+        await window.loadURL(origin + path);
+      }
+    });
+    return child;
+  }
+  app.on('before-quit', () => { requests.detach(); live.detach(); worker.kill(); });
 }

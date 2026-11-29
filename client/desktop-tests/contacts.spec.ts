@@ -29,6 +29,8 @@ test('Contacts lists, opens and saves notes over IPC, recovering persisted notes
     await page.getByRole('button', { name: 'Ally', exact: true }).click();
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
+    expect(await page.evaluate(() => window.commandglassApplication!.contact('Pilot')))
+      .toMatchObject({ status: 200, body: { note: 'Wingmate', mark: 'ally' } });
     await expect(note).toHaveValue('Wingmate');
     await expect(page.getByRole('button', { name: 'Ally', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.commandglassApplication!.contact('missing'))).toMatchObject({ status: 404 });

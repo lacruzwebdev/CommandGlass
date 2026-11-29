@@ -23,6 +23,7 @@ import { sqliteBalance } from './adapters/balance/sqlite.ts';
 import { Trade } from '../../modules/trade/index.ts';
 import { tradeContext } from './adapters/trade/context.ts';
 import { serveApplication, type ApplicationPort } from './adapters/application.ts';
+import { serveLive } from './adapters/live-ipc.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from './adapters/contacts/sqlite.ts';
 
@@ -111,8 +112,9 @@ const trade = new Trade({
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
-const { server } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts });
+const { server, live } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts });
 if (parent) serveApplication(parent, { balance, trade, telemetry, contacts });
+if (parent) serveLive(parent, live);
 
 server.on('listening', () => {
   started = true;
@@ -132,6 +134,7 @@ server.on('error', (err: NodeJS.ErrnoException) => {
 console.log(`\nEn este PC:   http://localhost:${config.port}`);
 
 const shutdown = () => {
+  live.dispose();
   tailer.stop();
   keys.stop();
   telemetry.stop();

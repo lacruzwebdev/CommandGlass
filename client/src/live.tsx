@@ -40,6 +40,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     };
     const onError = () => {
       setConnected(false);
+      // A recovered worker may use another game context/database. Event IDs are local to it.
+      setLiveEvents([]);
+      setAlerts([]);
       // El navegador reintenta solo; si en 15 s no ha vuelto, queda constancia en el PC (una vez por página).
       lost ??= setTimeout(() => {
         if (es.readyState !== EventSource.OPEN) reportClientError('Conexión en directo perdida más de 15 s');
@@ -52,11 +55,14 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     };
     const onEvents = (e: Event) => {
       const incoming = (JSON.parse((e as MessageEvent).data) as GameEvent[]).reverse();
-      setLiveEvents((prev) => [...incoming, ...prev].slice(0, 300));
+      setLiveEvents((prev) => mergeEvents(incoming, prev).slice(0, 300));
     };
     const onAlerts = (e: Event) => {
       const incoming = (JSON.parse((e as MessageEvent).data) as Alert[]).reverse();
-      setAlerts((prev) => [...incoming, ...prev]);
+      setAlerts((prev) => {
+        const seen = new Set<string>();
+        return [...incoming, ...prev].filter(alert => seen.has(alert.id) ? false : (seen.add(alert.id), true));
+      });
     };
     const listeners = { open: onOpen, error: onError, state: onState, status: onStatus, events: onEvents, alerts: onAlerts };
     for (const [event, listener] of Object.entries(listeners)) es.addEventListener(event, listener);
