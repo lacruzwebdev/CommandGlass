@@ -75,3 +75,13 @@ test('architecture CLI rejects technology hidden in TypeScript import types', (t
   assert.equal(result.status, 1);
   assert.match(result.stderr, /forbidden dependency.*node:sqlite/);
 });
+
+test('migrated presentation cannot bypass the restricted bridge to import Electron or the server', (t) => {
+  const result = check(t, {
+    'client/src/application.ts': "import 'electron'; import '../../server/src/main.ts';",
+    'server/src/main.ts': '',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /presentation transport bypass.*electron/);
+  assert.match(result.stderr, /presentation transport bypass.*server/);
+});

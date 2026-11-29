@@ -24,6 +24,7 @@
     "build": "npm --prefix client run build",
     "setup": "npm install && npm --prefix client install && npm run build",
     "desktop:build": "npm run build && node scripts/build-desktop.mjs",
+    "test:desktop": "node scripts/build-desktop-tests.mjs && npm --prefix client run test:desktop",
     "desktop": "npm run desktop:build && install-electron && electron .",
     "desktop:restart": "node scripts/restart-desktop.mjs",
     "dist:win": "npm run desktop:build && electron-builder --win --publish never --config electron-builder.config.cjs",

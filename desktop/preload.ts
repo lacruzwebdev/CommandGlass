@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import './application-preload.ts';
 
-// Lo único que la ventana puede pedir a Windows. Todo lo demás va por la API HTTP del servidor local.
+// Native settings; migrated application operations use the separate restricted bridge.
 contextBridge.exposeInMainWorld('commandglass', {
   chooseGameDir: () => ipcRenderer.invoke('cg:choose-game-dir'),
   getOpenAtLogin: () => ipcRenderer.invoke('cg:get-open-at-login'),

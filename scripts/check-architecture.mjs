@@ -9,6 +9,7 @@ function walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (['node_modules', 'dist', 'build'].includes(entry.name)) continue;
     const path = join(dir, entry.name);
+    if (['desktop/test', 'desktop/test-dist'].includes(relative(root, path).replaceAll('\\', '/'))) continue;
     if (entry.isDirectory()) walk(path);
     else if (/\.(?:ts|tsx|mjs|js)$/.test(path)) paths.push(path);
   }
@@ -20,7 +21,13 @@ const errors = [];
 const inventoryPath = join(root, 'docs/agents/legacy-architecture.json');
 const inventory = existsSync(inventoryPath) ? JSON.parse(readFileSync(inventoryPath, 'utf8')) : {};
 const legacy = new Set(Object.entries(inventory).flatMap(([dir, files]) => files.map(file => `${dir}/${file}`)));
-const migrated = new Set(['server/src/main.ts', 'client/src/balance.tsx', 'shared/balance.ts']);
+const migrated = new Set([
+  'server/src/main.ts', 'client/src/balance.tsx', 'shared/balance.ts',
+  'client/src/application.ts', 'shared/application-ipc.ts',
+  'desktop/worker-requests.ts', 'desktop/application-ipc.ts', 'desktop/application-preload.ts',
+  'desktop/main.ts', 'desktop/preload.ts', 'desktop/screen-preload.ts',
+  'client/src/components/Mercado.tsx',
+]);
 const graph = new Map(paths.map(path => [path, []]));
 for (const file of paths) {
   if (!capability(file) && !name(file).startsWith('server/src/adapters/') && !migrated.has(name(file)) && !legacy.has(name(file))) {
@@ -36,6 +43,10 @@ for (const file of paths) {
     if (specifier && ts.isStringLiteralLike(specifier)) {
       const value = specifier.text;
       const target = value.startsWith('.') ? resolve(dirname(file), value) : null;
+      if (migrated.has(name(file)) && name(file).startsWith('client/') &&
+          (value === 'electron' || value.startsWith('node:') || target && /^(server|desktop)\//.test(name(target)))) {
+        errors.push(`${name(file)}: presentation transport bypass ${value}`);
+      }
       const resolved = target && [target, `${target}.ts`, `${target}.tsx`, join(target, 'index.ts')].find(path => graph.has(path));
       if (resolved) graph.get(file).push(resolved);
       if (capability(file) && (!target || !capability(target))) {
