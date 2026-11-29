@@ -17,7 +17,10 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         reads++;
         return route.fulfill(failed ? { status: 503, json: {} } : { json: { focused: focus, available } });
       });
-      await page.clock.install({ time: new Date(2026, 10, 28, 11, 11) });
+      await page.clock.install({ time: new Date(2026, 10, 28, 11, 10) });
+      // install() alone still advances with wall time, including while assertions
+      // and routed requests settle. Only explicit runFor() calls should tick.
+      await page.clock.pauseAt(new Date(2026, 10, 28, 11, 11));
       await page.goto('/#mandos');
       await setPreferences(page, { lang });
       await page.evaluate(() => document.fonts.ready);
@@ -28,7 +31,11 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         focus = state === 'wait' ? null : state !== 'warn';
         available = state !== 'off';
         failed = state === 'error';
-        await page.clock.runFor(3100);
+        // Timer callbacks start fetches; runFor() does not await their responses.
+        await Promise.all([
+          page.waitForResponse('**/api/controls/focus'),
+          page.clock.runFor(3100),
+        ]);
         const name = state === 'live' ? (lang === 'en' ? 'Game ready' : 'Juego listo')
           : state === 'warn' ? (lang === 'en' ? 'Game not focused' : 'Juego sin foco')
           : state === 'off' ? (lang === 'en' ? 'Sending unavailable' : 'Envío no disponible')
@@ -47,7 +54,10 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         expect(await value.boundingBox()).toEqual(baseline);
       }
       const before = reads;
-      await page.clock.runFor(3000);
+      await Promise.all([
+        page.waitForResponse('**/api/controls/focus'),
+        page.clock.runFor(3000),
+      ]);
       await expect.poll(() => reads - before).toBe(1);
       const old = await value.innerText();
       await page.clock.runFor(60000);
