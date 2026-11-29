@@ -1,23 +1,47 @@
-import { _electron as electron } from '@playwright/test';
-import { resolve } from 'node:path';
-import { rmSync } from 'node:fs';
+import { _electron as electron, expect } from '@playwright/test';
+import { join, resolve } from 'node:path';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 /** Reusable real desktop seam; simulation controls stay outside renderer APIs. */
-export async function startDesktop() {
-  const app = await electron.launch({
-    args: [resolve('../desktop/test-dist/main.mjs')],
-    env: { ...process.env, CG_CLIENT_DIST: resolve('dist') },
-  });
-  const directory = await app.evaluate(() => (globalThis as any).fixtureDirectory as string);
-  const control = (command: string, value?: number) => app.evaluate(async (_electron, args) => {
+export async function startDesktop(options: { bootDelayMs?: number } = {}) {
+  // Own the path before launch so failed/partial startup can also be cleaned up.
+  const directory = mkdtempSync(join(tmpdir(), 'cg-desktop-'));
+  const removeDirectory = () => rmSync(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  let app: Awaited<ReturnType<typeof electron.launch>> | undefined;
+  try {
+    app = await electron.launch({
+      args: [resolve('../desktop/test-dist/main.mjs')],
+      env: {
+        ...process.env, CG_CLIENT_DIST: resolve('dist'), CG_DESKTOP_DIRECTORY: directory,
+        CG_DESKTOP_BOOT_DELAY_MS: String(options.bootDelayMs ?? process.env.CG_DESKTOP_BOOT_DELAY_MS ?? 0),
+      },
+    });
+    const launched = app;
+    await expect.poll(() => launched.evaluate(() => ({
+      directory: (globalThis as any).fixtureDirectory,
+      control: typeof (globalThis as any).fixtureControl,
+    })), { message: 'Desktop fixture must initialize before use', timeout: 10_000 })
+      .toEqual({ directory, control: 'function' });
+  } catch (error) {
+    try {
+      await app?.close();
+      removeDirectory();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Desktop startup and cleanup failed');
+    }
+    throw error;
+  }
+  const launched = app;
+  const control = (command: string, value?: number) => launched.evaluate(async (_electron, args) => {
     await (globalThis as any).fixtureControl(args);
   }, { command, value });
   return {
-    app, control,
+    app: launched, control,
     async close() {
-      await app.close();
+      await launched.close();
       // Chromium must release the profile before Windows can remove it.
-      rmSync(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+      removeDirectory();
     },
   };
 }

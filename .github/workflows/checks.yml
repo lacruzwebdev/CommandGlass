@@ -71,5 +71,6 @@ jobs:
             client/test-results/
             client/playwright-report/
             client/playwright-evidence/
+            client/desktop-test-results/
           retention-days: 14
           if-no-files-found: ignore
