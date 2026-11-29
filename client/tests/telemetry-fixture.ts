@@ -38,9 +38,22 @@ export async function telemetryFixture(page: Page, value: unknown = telemetry())
   await isolate(page);
   await liveFixture(page);
   await page.route('**/api/telemetry*', route => route.fulfill({ json: value }));
-  await page.route('**/api/balance', async route => route.fulfill({ json: {
-    amount: (value as ReturnType<typeof telemetry>).actor?.uecBalance ?? null,
-    receivedAt: await page.evaluate(() => new Date().toISOString()),
-    status: (value as ReturnType<typeof telemetry>).actor?.uecBalance == null ? 'unavailable' : 'fresh',
-  } }));
+  await page.route('**/api/balance', async route => {
+    let receivedAt: string;
+    try {
+      receivedAt = await page.evaluate(() => new Date().toISOString());
+    } catch (error) {
+      // A request from the departing document can race with a full navigation.
+      if (error instanceof Error && /Execution context was destroyed/.test(error.message)) {
+        await route.abort();
+        return;
+      }
+      throw error;
+    }
+    await route.fulfill({ json: {
+      amount: (value as ReturnType<typeof telemetry>).actor?.uecBalance ?? null,
+      receivedAt,
+      status: (value as ReturnType<typeof telemetry>).actor?.uecBalance == null ? 'unavailable' : 'fresh',
+    } });
+  });
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FocusEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 
 /** A fresh reading window after arrival or after both pointer and focus leave. */
 export function useNoticeExpiry(content: unknown, active: boolean, duration: number, expire: () => void) {
@@ -9,11 +9,12 @@ export function useNoticeExpiry(content: unknown, active: boolean, duration: num
   onExpire.current = expire;
 
   // Removing a focused action need not dispatch blur. Read the committed DOM.
-  useEffect(() => {
+  useLayoutEffect(() => {
     setFocused(ref.current?.contains(document.activeElement) ?? false);
   }, [content]);
 
-  useEffect(() => {
+  // Arm/clear expiry in the same commit as focus removal, before paint.
+  useLayoutEffect(() => {
     if (!active) {
       setHovered(false);
       setFocused(false);
