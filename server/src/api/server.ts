@@ -583,9 +583,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       // Telemetría del juego: cada petición la mantiene conectada; ?debug=1 añade el fotograma en crudo.
       if (path === '/api/telemetry') {
-        telemetry.touch();
-        const snap = { ...telemetry.snapshot(), balance: balance.snapshot() };
-        return json(res, 200, url.searchParams.get('debug') === '1' ? { ...snap, debug: telemetry.debug() } : snap);
+        const result = application.telemetry(url.searchParams.get('debug') === '1');
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/stream') {

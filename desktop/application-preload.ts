@@ -7,5 +7,7 @@ const application: ApplicationBridge = {
   contacts: () => ipcRenderer.invoke('cg:contacts'),
   contact: name => ipcRenderer.invoke('cg:contact', name),
   contactNote: request => ipcRenderer.invoke('cg:contactNote', request),
+  telemetry: () => ipcRenderer.invoke('cg:telemetry'),
+  telemetryDebug: () => ipcRenderer.invoke('cg:telemetry-debug'),
 };
 contextBridge.exposeInMainWorld('commandglassApplication', application);

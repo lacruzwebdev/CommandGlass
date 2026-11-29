@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { getJson } from './live.tsx';
+import { readTelemetry } from './telemetry-read.ts';
 import type { TelemetrySnapshot as Snapshot } from './telemetry-types.ts';
 export type { Actor, Vehicle, Weapons, Vital, Link, TelemetrySnapshot as Snapshot } from './telemetry-types.ts';
 
@@ -24,7 +24,7 @@ async function poll() {
     const timeout = setTimeout(() => request.abort(), 2000);
     try {
       const acquiredAt = performance.now();
-      const snap = await getJson<Snapshot>(debug ? '/api/telemetry?debug=1' : '/api/telemetry', request.signal);
+      const snap = await readTelemetry(debug, request.signal);
       if (current !== generation) return;
       if (consumers.size) state = { snap, failed: false, acquiredAt };
     } catch {
