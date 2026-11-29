@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { EventRow } from '../components/EventRow.tsx';
 import { ago, day, duration, n, sameDay, shortDay } from '../format.ts';
 import { useLang, type Translate } from '../lang.tsx';
-import { getJson, mergeEvents, postJson, useLive } from '../live.tsx';
+import { getJson, mergeEvents, useLive } from '../live.tsx';
+import { listContacts, contactDetail, saveContactNote } from '../contacts.ts';
 import type { Contact, ContactDetail, GameEvent, Mark } from '../types.ts';
 import './contactos.css';
 
@@ -91,7 +92,7 @@ export function Contactos() {
 
   const load = () => {
     setLoadError(false);
-    return getJson<Contact[]>('/api/contacts').then(setContacts).catch(() => setLoadError(true));
+    return listContacts().then(setContacts).catch(() => setLoadError(true));
   };
   useEffect(() => {
     load();
@@ -274,7 +275,7 @@ function ContactCard({
 
   const loadDetail = () => {
     setDetail(null);
-    getJson<ContactDetail>(`/api/contacts/${encodeURIComponent(name)}`)
+    contactDetail(name)
       .then(setDetail)
       .catch((error: unknown) => setDetail(error instanceof Error && error.message.startsWith('404 ') ? 'missing' : 'error'));
   };
@@ -441,7 +442,7 @@ function NoteEditor({ contact, onSaved }: { contact: Contact; onSaved: (mark: Ma
     const current = ++revision.current;
     setStatus('saving');
     // A note blur and a tag tap can happen together; preserve their ordering.
-    saves.current = saves.current.then(() => postJson<{ mark: Mark | null; note: string | null }>(`/api/contacts/${encodeURIComponent(contact.name)}/note`, {
+    saves.current = saves.current.then(() => saveContactNote(contact.name, {
       mark: nextMark,
       note: nextNote,
     }))

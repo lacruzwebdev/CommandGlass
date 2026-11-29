@@ -8,5 +8,8 @@ const application: ApplicationBridge = {
   shipDetail: className => ipcRenderer.invoke('cg:shipDetail', className),
   shipNames: () => ipcRenderer.invoke('cg:shipNames'),
   catalogItemName: className => ipcRenderer.invoke('cg:catalogItemName', className),
+  contacts: () => ipcRenderer.invoke('cg:contacts'),
+  contact: name => ipcRenderer.invoke('cg:contact', name),
+  contactNote: request => ipcRenderer.invoke('cg:contactNote', request),
 };
 contextBridge.exposeInMainWorld('commandglassApplication', application);

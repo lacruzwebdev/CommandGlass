@@ -4,12 +4,15 @@ import { validTradeRequest, type ApplicationResult } from '../../../shared/appli
 import { tx } from '../i18n.ts';
 import type { Ships } from '../../../modules/ships/index.ts';
 import { shipOperation } from './ships-ipc.ts';
+import type { Contacts } from '../../../modules/contacts/index.ts';
+import { contactOperation } from './contacts/application.ts';
 
 export interface ApplicationDependencies {
   balance: GameBalance;
   trade: Trade;
   telemetry: { touch(): void };
   ships: Ships;
+  contacts?: Contacts;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
 export function applicationOperations({ balance, trade, telemetry }: ApplicationDependencies) {
@@ -43,6 +46,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       if (m.operation === 'balance') result = operations.balance();
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
       else if (['ships', 'shipDetail', 'shipNames', 'catalogItemName'].includes(m.operation ?? '')) result = await shipOperation(m.operation!, m.request, deps.ships);
+      else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {
       result = { status: 500, body: { error: tx('Error interno', 'Internal error') } };
