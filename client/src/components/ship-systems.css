@@ -6,10 +6,10 @@
 .ship-system-row .mfd-electrical > span:first-child { flex-basis: auto; font-size: 20px; }
 .ship-system-row .mfd-electrical strong { font-size: 18px; white-space: nowrap; }
 .ship-system-row .mfd-electrical > span:last-child:not(:first-child) { display: none; }
-.ship-system-switch { flex: 0 0 128px; position: relative; }
-.ship-system-switch > svg { position: absolute; z-index: 1; pointer-events: none; top: 4px; left: calc(50% - 12px); color: var(--accent); }
-.ship-system-switch .mpad { height: 54px; justify-content: flex-end; padding: 0 2px 3px; }
-.ship-system-switch:has(.mpad:not(.off)) > svg { top: 15px; }
+.ship-system-switch { flex: 0 0 152px; position: relative; }
+.ship-system-switch > svg { position: absolute; z-index: 1; pointer-events: none; top: calc(50% - 12px); left: 4px; color: var(--accent); }
+.ship-console .ship-system-switch .mpad { height: 54px; justify-content: center; padding: 2px 4px 2px 34px; }
+.ship-system-switch:not(:has(.mpad-badge)) > svg { left: calc(50% - 12px); }
 .ship-system-switch .mpad-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .ship-system-switch .mpad-badge { padding: 0 2px; line-height: 1.1; }
 .ship-systems-freshness { font-size: 18px; color: var(--amber); }

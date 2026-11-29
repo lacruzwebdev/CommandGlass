@@ -59,16 +59,6 @@ export function ShipPages({ action: Action, context, onContextChange }: {
   const entries = settings[selected];
   const parts = Math.ceil(entries.length / 6);
   return <section className="ship-pages" aria-label={t('MFD local de nave', 'Ship local MFD')}>
-    <nav className="ship-pages-nav" aria-label={t('Páginas del MFD de nave', 'Ship MFD pages')}>
-      {pages.map(entry => <button type="button" key={entry.id} aria-current={selected === entry.id ? 'page' : undefined}
-        onClick={() => {
-          if (entry.id === selected) return;
-          onContextChange();
-          setSelected(entry.id);
-          setPart(0);
-          try { localStorage.setItem(STORE, entry.id); } catch { /* storage unavailable */ }
-        }}>{t(entry)}</button>)}
-    </nav>
     <h1>{t(page)}</h1>
     <div className="ship-page-settings" key={`${selected}-${part}-${context}`}>
       {entries.slice(part * 6, part * 6 + 6).map(entry =>
@@ -83,5 +73,15 @@ export function ShipPages({ action: Action, context, onContextChange }: {
         onContextChange(); setPart((part + 1) % parts);
       }}>›</button>
     </nav>}
+    <nav className="ship-pages-nav ship-pages-primary" aria-label={t('Páginas del MFD de nave', 'Ship MFD pages')}>
+      {pages.map(entry => <button type="button" key={entry.id} aria-current={selected === entry.id ? 'page' : undefined}
+        onClick={() => {
+          if (entry.id === selected) return;
+          onContextChange();
+          setSelected(entry.id);
+          setPart(0);
+          try { localStorage.setItem(STORE, entry.id); } catch { /* storage unavailable */ }
+        }}>{t(entry)}</button>)}
+    </nav>
   </section>;
 }

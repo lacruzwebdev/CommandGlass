@@ -22,7 +22,7 @@ test('Ship and Combat show legible actions and separated touch targets', async (
       const a = boxes[i], b = boxes[j];
       expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);
     }
-    const label = page.getByText('Increase Engines', { exact: true });
+    const label = page.getByText(mode === 'Ship' ? 'Engines' : 'Increase Engines', { exact: true });
     expect(await label.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
     expect(await label.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await expect(page.getByText('Game ready', { exact: true })).toHaveCSS('font-size', '18px');
@@ -34,7 +34,7 @@ test('tap, hold/release and emergency confirmation preserve the action protocol'
   const sent = await controlsFixture(page);
   await page.clock.install();
   await page.goto('/#mandos');
-  await page.getByRole('button', { name: 'atc request', exact: true }).tap();
+  await page.getByRole('button', { name: 'Request hangar / ATC', exact: true }).tap();
   await expect.poll(() => sent).toEqual([{ id: 'spaceship_movement.v_atc_request', phase: 'tap', confirm: false }]);
   for (const [mode, name, id] of [['Ship', 'Increase Engines', holdId], ['Combat', 'Increase Weapons', combatHoldId]]) {
     await page.getByRole('tab', { name: new RegExp(`^${mode}`) }).tap();

@@ -234,7 +234,7 @@ for (const lang of ['en', 'es']) {
         body: `event: settings\ndata: ${JSON.stringify({ lang, theme })}\n\n` }));
       await page.reload();
       const local = page.getByRole('region', { name: lang === 'en' ? 'Ship local MFD' : 'MFD local de nave', exact: true });
-      const nav = local.getByRole('navigation').first();
+      const nav = local.getByRole('navigation', { name: lang === 'en' ? 'Ship MFD pages' : 'Páginas del MFD de nave' });
       for (const name of lang === 'en' ? ['Configuration', 'Mining', 'Salvage'] : ['Configuración', 'Minería', 'Chatarreo']) {
         await nav.getByRole('button', { name, exact: true }).click();
         for (let part = 0; part < (name === 'Salvage' || name === 'Chatarreo' ? 2 : 1); part++) {

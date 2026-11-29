@@ -13,9 +13,10 @@ for (const lang of ['en', 'es']) {
     await page.route('**/api/settings', route => route.fulfill({ json: { lang } }));
     await page.goto('/#mandos');
     await setPreferences(page, { lang });
-    await expect(page.getByRole('tab')).toHaveCount(5);
+    const modes = page.getByRole('tablist', { name: lang === 'es' ? 'Modo' : 'Mode', exact: true });
+    await expect(modes.getByRole('tab')).toHaveCount(5);
     await page.evaluate(() => document.fonts.ready);
-    const measure = () => page.getByRole('tablist').evaluate(tabs => {
+    const measure = () => modes.evaluate(tabs => {
       const header = tabs.parentElement!;
       const clock = header.querySelector('strong')!.parentElement!;
       const box = (el: Element) => {
@@ -61,7 +62,7 @@ for (const lang of ['en', 'es']) {
       expect(geometry.digitBox).toEqual(baseline.digitBox);
       expect(geometry.search).toEqual(baseline.search);
       expect(geometry.tabs).toEqual(baseline.tabs);
-      for (const tab of await page.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 });
+      for (const tab of await modes.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 });
       for (let i = 0; i < geometry.controls.length; i++) for (let j = i + 1; j < geometry.controls.length; j++) {
         const a = geometry.controls[i]!, b = geometry.controls[j]!;
         expect(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1).toBe(true);

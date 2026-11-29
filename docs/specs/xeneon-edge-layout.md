@@ -38,7 +38,7 @@ CommandGlass no aprovecha adecuadamente el formato panorámico táctil de la Cor
 
 La auditoría estática identifica rejillas genéricas, controles centrales de tamaño fijo en Mandos, laterales estrechos en Telemetría, un mapa cuadrado y numerosos documentos verticales. La navegación lateral requiere desplazamiento y algunos controles incumplen incluso el mínimo táctil documentado de 44 px.
 
-El objetivo es redistribuir la información existente para hacerla más legible. El acuerdo posterior #31 permite detalles de sistemas dentro de la Página del MFD seleccionada en Controles/Nave y Combate; el resumen y la navegación permanecen visibles.
+El objetivo es redistribuir la información existente para hacerla más legible. El acuerdo #31 permite detalles de sistemas dentro de la Página del MFD seleccionada en Combate; para Nave, #41 lo sustituye por cuatro columnas y paginación local secundaria. El resumen y la navegación permanecen visibles.
 
 ## Solution
 
@@ -96,9 +96,11 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - Medidas iniciales acordadas: texto operativo de 20–24 px, secundario de 18 px y controles de al menos 48 px, con separación suficiente. Ajustar tras validación física, sin tratar los tamaños CSS como garantía de legibilidad.
 - No usar reducción global mediante zoom para hacer caber una composición que vuelve pequeñas sus etiquetas. Resolver el espacio mediante distribución y dimensionado.
 - Mantener toda la información actual salvo la eliminación de Salud de Ahora aprobada arriba. La redistribución no debe convertir contenido visible en detalles ocultos por defecto para ganar espacio, con la excepción expresa del selector Detalle / Ruta / Saltos del Mapa.
-  Excepción acordada en #31 para Controles/Nave y Combate: los detalles de sistemas pueden estar en
+  Excepción acordada en #31, vigente para Combate: los detalles de sistemas pueden estar en
   la Página del MFD seleccionada (Energía o Configuración). Permanecen visibles identidad de nave,
   velocidad, hidrógeno, vigencia y los diez accesos globales. Telemetría conserva su experiencia independiente.
+  En Nave, #41 permite paginación secundaria en Flight, Systems y MFD, con instrumentos
+  y observaciones permanentes en sus columnas y persistencia propia de las páginas locales.
 - Los diez accesos de navegación deben estar visibles sin desplazamiento. Resolver también su integración en Mandos, que actualmente utiliza un marco inmersivo distinto.
 - Integrar ubicación, nave, sesión y otros datos comunes en cada composición sin repetición dentro de la misma pantalla. La forma exacta del antiguo HUD puede cambiar.
 - Separar bloques de información de listas de registros: los bloques deben aprovechar el espacio simultáneamente (salvo el selector del Mapa aprobado); los registros que crecen pueden desplazarse dentro de su área.
@@ -134,7 +136,7 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 - Rediseñar la ventana de administración de escritorio, la configuración inicial o la bandeja para el formato Edge.
 - Reactivar Hangar como sección navegable.
 - Añadir funciones de juego, fuentes de datos o más información para rellenar espacio.
-- Ocultar información existente o añadir pulsaciones para consultar detalles como estrategia de compactación, salvo la alternancia Detalle / Ruta / Saltos del Mapa y la paginación del MFD acordada en #31.
+- Ocultar información existente o añadir pulsaciones para consultar detalles como estrategia de compactación, salvo la alternancia Detalle / Ruta / Saltos del Mapa, la paginación del MFD de Combat acordada en #31 y la paginación local secundaria de Ship acordada en #41.
 - Cambiar la semántica de las acciones de Mandos o sus confirmaciones.
 - Corregir problemas funcionales ajenos al rediseño, como ampliar el número de sesiones históricas disponibles.
 - Fijar una nueva matriz universal de soporte de monitores o escalas Windows sin validación.
@@ -151,15 +153,19 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 
 ## Controles integrado (#31 / #36)
 
-**Sustituido para Nave por #41 / #44:** cuatro columnas Power, Flight,
+**Sustituido para Nave por #41–48:** cuatro columnas Power, Flight,
 Ship Systems y MFD, con franja independiente de emergencias a la derecha.
 Resumen e instrumentos permanecen visibles; Power contiene el reparto nativo,
 cooler rate, alimentación general/motores y Flight Ready. Los tamaños Edge
 siguen vigentes. La descripción de tres zonas y persistencia compartida que
-sigue corresponde a Combat; Flight, Systems y páginas de Ship se completan
-en #45–47. Véase `ship-console-redesign.md`.
+sigue corresponde exclusivamente a Combat. Flight pagina Operaciones/Asistencias;
+Systems mantiene módulos observados y pagina Pantallas/Utilidades/Visión.
+El MFD de Ship contiene Configuration/Mining/Salvage, con paginación secundaria
+de Salvage. Su selección persiste independientemente de Combat; inicia en
+Configuration ante ausencia o valores inválidos. Véase `ship-console-redesign.md`
+y la evidencia integrada en `../validation/ship-48.md`.
 
-En Nave y Combate hay tres zonas. Izquierda: alimentación general, alimentación de
+En Combate hay tres zonas. Izquierda: alimentación general, alimentación de
 motores, Flight Ready (solo acción nativa), eyección y autodestrucción con tapa y
 confirmación mantenida de 1,5 s. Derecha: VTOL, tren, solicitar aterrizaje (ATC),
 cámara exterior, luces, llamar al objetivo, modo acoplado, Quantum, señuelos
@@ -172,7 +178,7 @@ La Página del MFD central alterna circularmente mediante flechas locales:
   de gravedad, G-safe, ESP, proximidad), Armas (gimbals, apuntado, disparo escalonado,
   PIP adelantado/atrasado) y HUD (amplificación de luz, Look Ahead, HUD avanzado).
 
-La selección de página se guarda y se comparte entre Nave y Combate. La identidad
+La selección de página de Combat se guarda sin compartirse con Nave. La identidad
 de nave, velocidad, hidrógeno, vigencia y diez accesos de sección son permanentes.
 Los otros tres modos y Telemetría independiente conservan su experiencia.
 Los modos se seleccionan manualmente; la telemetría no selecciona modos.

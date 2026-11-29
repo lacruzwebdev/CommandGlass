@@ -5,8 +5,8 @@ import { ElectricalState, useObservedShip, type MfdAction } from './Mfd.tsx';
 import './ship-systems.css';
 
 /** Observations remain visible while secondary game shortcuts change. */
-export function ShipSystems({ action: Action, onContextChange }: {
-  action: MfdAction; onContextChange?: () => void;
+export function ShipSystems({ action: Action, context, onContextChange }: {
+  action: MfdAction; context: number; onContextChange?: () => void;
 }) {
   const { t } = useLang();
   const { freshness } = useObservedShip();
@@ -22,7 +22,7 @@ export function ShipSystems({ action: Action, onContextChange }: {
   ];
   const pages = [t('Pantallas', 'Screens'), t('Utilidades', 'Utilities'), t('Visión', 'Vision')];
   return <div className="ship-systems">
-    <section key={`modules-${page}`} className={`ship-systems-modules ${freshness}`} aria-label={t('Alimentación de módulos', 'Module power')}>
+    <section key={`modules-${page}-${context}`} className={`ship-systems-modules ${freshness}`} aria-label={t('Alimentación de módulos', 'Module power')}>
       {modules.map(module => <section className="ship-system-row" aria-label={module.label} key={module.index}>
         <ElectricalState index={module.index} label={module.label} />
         {module.action && <div className="ship-system-switch"><Power aria-hidden size={24} />
@@ -48,7 +48,7 @@ export function ShipSystems({ action: Action, onContextChange }: {
           onContextChange?.();
         }}>{label}</button>)}
     </div>
-    <div className="ship-action-grid" role="tabpanel" id="ship-systems-shortcuts" aria-labelledby={`ship-systems-tab-${page}`} key={`shortcuts-${page}`}>
+    <div className="ship-action-grid" role="tabpanel" id="ship-systems-shortcuts" aria-labelledby={`ship-systems-tab-${page}`} key={`shortcuts-${page}-${context}`}>
       {page === 0 && <>
         <Action btn={{ id: 'vehicle_mfd.v_mfd_interact_cycle_backwards_short' }} label={t('MFD juego anterior', 'Previous game MFD')} />
         <Action btn={{ id: 'vehicle_mfd.v_mfd_interact_cycle_forwards_short' }} label={t('MFD juego siguiente', 'Next game MFD')} />

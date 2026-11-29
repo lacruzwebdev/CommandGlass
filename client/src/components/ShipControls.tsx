@@ -10,16 +10,16 @@ import { ShipPages } from './ShipPages.tsx';
 import './ship-console.css';
 
 /** Ship owns its composition; telemetry and action delivery remain shared. */
-export function ShipControls({ action, inert, onContextChange }: { action: MfdAction; inert?: boolean; onContextChange?: () => void }) {
+export function ShipControls({ action, inert, onContextChange, status }: { action: MfdAction; inert?: boolean; onContextChange?: () => void; status?: ReactNode }) {
   const [context, setContext] = useState(0);
   const { t } = useLang();
   return (
     <Mfd inert={inert} action={action}
-      summary={<ShipSummary compact />}
+      summary={<div className="ship-summary-row"><ShipSummary compact />{status}</div>}
       zones={<div className="ship-console">
         <ShipColumn title={t('Energía', 'Power')} icon={Zap}><ShipPower key={context} action={action} /></ShipColumn>
         <ShipColumn title={t('Vuelo', 'Flight')} icon={Navigation}><ShipFlightInstruments /><ShipFlight context={context} action={action} onContextChange={() => { setContext(value => value + 1); onContextChange?.(); }} /></ShipColumn>
-        <ShipColumn title={t('Sistemas de nave', 'Ship Systems')} icon={PanelsTopLeft}><ShipSystems key={context} action={action} onContextChange={onContextChange} /></ShipColumn>
+        <ShipColumn title={t('Sistemas de nave', 'Ship Systems')} icon={PanelsTopLeft}><ShipSystems context={context} action={action} onContextChange={() => { setContext(value => value + 1); onContextChange?.(); }} /></ShipColumn>
         <ShipColumn title="MFD" icon={Monitor}><ShipPages context={context} action={action} onContextChange={() => { setContext(value => value + 1); onContextChange?.(); }} /></ShipColumn>
         <ShipColumn title={t('Emergencia', 'Emergency')} icon={TriangleAlert} emergency>
           <div key={context} className="ship-emergencies">
