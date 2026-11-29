@@ -2,11 +2,14 @@ import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
 import { validTradeRequest, type ApplicationResult } from '../../../shared/application-ipc.ts';
 import { tx } from '../i18n.ts';
+import type { Contacts } from '../../../modules/contacts/index.ts';
+import { contactOperation } from './contacts/application.ts';
 
 export interface ApplicationDependencies {
   balance: GameBalance;
   trade: Trade;
   telemetry: { touch(): void };
+  contacts?: Contacts;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
 export function applicationOperations({ balance, trade, telemetry }: ApplicationDependencies) {
@@ -33,12 +36,13 @@ export interface ApplicationPort {
 export function serveApplication(port: ApplicationPort, deps: ApplicationDependencies) {
   const operations = applicationOperations(deps);
   port.on('message', async ({ data }) => {
-    const m = data as { type?: string; id?: number; operation?: string; request?: TradeRequest };
+    const m = data as { type?: string; id?: number; operation?: string; request?: unknown };
     if (m?.type !== 'application:request' || !Number.isSafeInteger(m.id)) return;
     let result: ApplicationResult;
     try {
       if (m.operation === 'balance') result = operations.balance();
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
+      else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {
       result = { status: 500, body: { error: tx('Error interno', 'Internal error') } };
