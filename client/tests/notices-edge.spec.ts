@@ -4,6 +4,13 @@ import { extraFixture, tractorLabel } from './mandos-extra-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true, reducedMotion: 'reduce' });
 
+async function freezeClock(page: Page) {
+  // Node and Chromium need not observe the same wall-clock instant on CI.
+  // Install at a known earlier time before pausing at the test's fixed date.
+  await page.clock.install({ time: new Date('2026-11-28T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-11-29T00:00:00Z'));
+}
+
 async function emit(page: Page, type: string, data: unknown) {
   await page.evaluate(({ type, data }) => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: { type, data } })), { type, data });
 }
@@ -21,8 +28,7 @@ for (const kind of ['alert', 'contract'] as const) {
     await liveFixture(page);
     await page.goto('/');
     await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
-    await page.clock.install();
-    await page.clock.pauseAt(new Date());
+    await freezeClock(page);
     if (kind === 'alert') {
       await emit(page, 'alerts', [{ id: 'overlap', ts: new Date().toISOString(), kind: 'crime', level: 'danger', title: 'Overlap report', body: 'Read me', href: '#combate' }]);
     } else {
@@ -51,8 +57,7 @@ test('dismissing a focused alert with others remaining lets unattended and futur
   await liveFixture(page);
   await page.goto('/');
   await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  await freezeClock(page);
   const report = (id: string) => ({ id, ts: new Date().toISOString(), kind: 'crime', level: 'danger', title: `Report ${id}`, body: 'Read me', href: '#combate' });
   await emit(page, 'alerts', [report('first'), report('second')]);
   const alerts = page.getByRole('region', { name: 'Alerts', exact: true });
@@ -76,8 +81,7 @@ test('live contract and multiple long alerts remain readable, dismissible and le
   await page.goto('/');
   await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
   // Freeze only timeouts: exercise notices without racing their normal expiry.
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  await freezeClock(page);
   const next = structuredClone(snapshot);
   next.state!.missions.push({
     ...next.state!.missions[0]!, id: 'new-contract',
@@ -132,8 +136,7 @@ test('focused notice actions survive expiry and preferences survive notice navig
   await liveFixture(page);
   await page.goto('/');
   await expect(page.getByText('Edge pilot', { exact: true }).first()).toBeVisible();
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  await freezeClock(page);
   await setPreferences(page, { theme: 'Anvil' });
   const next = structuredClone(snapshot);
   next.state!.missions.push({ ...next.state!.missions[0]!, id: 'focus-contract', title: 'Keyboard recovery briefing' });
@@ -185,8 +188,7 @@ test('incoming notices do not intercept search or emergency close and confirmati
   const sent = await extraFixture(page);
   await page.goto('/#mandos');
   await page.getByRole('button', { name: 'Search any action' }).tap();
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
+  await freezeClock(page);
   await emit(page, 'alerts', Array.from({ length: 4 }, (_, i) => ({
     id: `urgent-${i}`, ts: new Date().toISOString(), kind: 'crime', level: 'danger',
     title: `Urgent report ${i}`, body: 'Hostile contact identified near the expedition destination. '.repeat(6), href: '#combate',
@@ -213,8 +215,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
     await liveFixture(page);
     await page.goto('/');
     await setPreferences(page, { theme: 'Anvil', lang: 'es' });
-    await page.clock.install();
-    await page.clock.pauseAt(new Date());
+    await freezeClock(page);
     const next = structuredClone(snapshot);
     next.state!.missions.push({
       ...next.state!.missions[0]!, id: 'intel-contract', title: 'Operación de recuperación de cargamento y personal civil',
