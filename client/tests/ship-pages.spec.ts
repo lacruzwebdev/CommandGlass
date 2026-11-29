@@ -224,11 +224,10 @@ test('catalog-localized long labels remain readable beside input delivery feedba
   }
 });
 
-for (const lang of ['en', 'es']) {
-  test(`local pages fit Edge with unavailable bindings in ${lang} and every manufacturer theme`, async ({ page }) => {
+for (const lang of ['en', 'es']) for (const theme of ['RSI', 'Anvil', 'Grey', 'Drake']) {
+  test(`local pages fit Edge with unavailable bindings in ${lang}/${theme}`, async ({ page }) => {
     await setup(page);
     await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [] } } }));
-    for (const theme of ['RSI', 'Anvil', 'Grey', 'Drake']) {
       await page.route('**/api/settings', route => route.fulfill({ json: { lang, theme } }));
       await page.route('**/api/stream', route => route.fulfill({ contentType: 'text/event-stream',
         body: `event: settings\ndata: ${JSON.stringify({ lang, theme })}\n\n` }));
@@ -257,6 +256,5 @@ for (const lang of ['en', 'es']) {
           }
         }
       }
-    }
   });
 }
