@@ -131,6 +131,8 @@ test('mouse pan, wheel, zoom controls and two-finger browser touch pinch move vi
   await fixture(page);
   const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
   const planet = map.getByRole('button', { name: /ArcCorp/ });
+  await expect(planet).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
   const original = (await planet.boundingBox())!;
   const bounds = (await map.boundingBox())!;
   const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
