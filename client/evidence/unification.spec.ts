@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { contractsFixture } from '../tests/contracts-fixture';
+import { contractsFixture, detail, missions } from '../tests/contracts-fixture';
 import { combatFixture } from '../tests/combat-review-fixture';
 import { tradeFixture } from '../tests/trade-review-fixture';
 import { archiveFixture } from '../tests/archive-24-fixture';
@@ -52,8 +52,13 @@ for (const theme of ['Anvil', 'RSI']) for (const section of ['telemetria', 'cont
     await expect(page.getByRole('alert', { name: 'Notice' })).toBeVisible();
     await capture('warning');
     const next = structuredClone(snapshot);
+    if (section === 'contratos') next.state!.missions = Array.from({ length: 3 }, (_, i) => ({
+      ...snapshot.state!.missions[0]!, id: `contract-${i}`, title: `Expedition recovery ${i + 1}`,
+    }));
     next.state!.missions.push({ ...next.state!.missions[0]!, id: 'evidence-contract', title: 'Expedition rescue briefing' });
-    await page.route('**/api/missions/evidence-contract', route => route.fulfill({ json: { mission: next.state!.missions.at(-1), briefing: null } }));
+    await page.route('**/api/missions/evidence-contract', route => route.fulfill({ json: detail({
+      ...missions.missions[0]!, id: 'evidence-contract', title: 'Expedition rescue briefing',
+    }) }));
     await page.evaluate(data => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: { type: 'state', data } })), next);
     await expect(page.getByRole('status', { name: 'Notice' })).toContainText('Expedition rescue briefing');
     await capture('contract-over-warning');
