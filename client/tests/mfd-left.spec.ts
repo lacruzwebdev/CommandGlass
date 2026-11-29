@@ -26,7 +26,7 @@ async function setup(page: Page, unavailable = false, hold = false) {
 
 test('left systems operate in Ship and Combat and keep observed power separate from input delivery', async ({ page }) => {
   const state = await setup(page);
-  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const left = page.getByRole('region', { name: 'Power', exact: true }).or(page.getByRole('complementary', { name: 'Ship systems' }));
   await expect(left).toContainText('Powered');
   await expect(left).toContainText('Unpowered');
   for (const label of ['Main power', 'Engine power', 'Flight Ready']) {
@@ -35,8 +35,8 @@ test('left systems operate in Ship and Combat and keep observed power separate f
   await expect.poll(() => state.requests).toEqual(ids.slice(0, 3).map(id => ({ id, phase: 'tap', confirm: false })));
   await expect(left).toContainText('Unpowered');
   await expect(page.getByRole('status')).toContainText('Input sent');
-  await expect(left.getByRole('button', { name: 'Ejection: lift the cover' })).toBeVisible();
-  await expect(left.getByRole('button', { name: 'Self-destruct: lift the cover' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ejection: lift the cover' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Self-destruct: lift the cover' })).toBeVisible();
   await page.getByRole('tab', { name: 'Combat', exact: true }).click();
   await expect(left.getByRole('button', { name: 'Flight Ready', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Ship summary' })).toContainText('ANVL Arrow');
@@ -52,7 +52,7 @@ test('left systems operate in Ship and Combat and keep observed power separate f
 
 test('covers require 1.5 seconds, cancel safely and send only the confirmed native emergency', async ({ page }) => {
   const state = await setup(page);
-  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const left = page.getByRole('region', { name: 'Emergency', exact: true });
   for (const [label, id] of [['Ejection', ids[3]!], ['Self-destruct', ids[4]!]]) {
     await left.getByRole('button', { name: `${label}: lift the cover`, exact: true }).click();
     const action = left.getByRole('button', { name: `${label}, Hold 1.5 s`, exact: true });
@@ -80,7 +80,7 @@ test('covers require 1.5 seconds, cancel safely and send only the confirmed nati
 
 test('mode and section changes cancel confirmation and release held startup input', async ({ page }) => {
   const state = await setup(page, false, true);
-  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const left = page;
   for (const target of ['Combat', 'Archive']) {
     await left.getByRole('button', { name: 'Ejection: lift the cover' }).click();
     await left.getByRole('button', { name: 'Ejection, Hold 1.5 s' }).dispatchEvent('pointerdown');
@@ -100,7 +100,7 @@ test('mode and section changes cancel confirmation and release held startup inpu
 
 test('bindings retain positions and reasons, and focus rejection is shown independently of observations', async ({ page }) => {
   const state = await setup(page, true);
-  const left = page.getByRole('complementary', { name: 'Ship systems' });
+  const left = page.getByRole('region', { name: 'Power', exact: true });
   for (const name of ['Main power, Unbound', 'Engine power, Mouse only', 'Flight Ready, Unavailable']) {
     await expect(left.getByRole('button', { name, exact: true })).toBeDisabled();
   }
@@ -108,8 +108,8 @@ test('bindings retain positions and reasons, and focus rejection is shown indepe
   state.focused = false;
   state.error = 'Star Citizen is not focused';
   await expect(page.getByText('Game not focused', { exact: true })).toBeVisible();
-  await left.getByRole('button', { name: 'Ejection: lift the cover' }).click();
-  await left.getByRole('button', { name: 'Ejection, Hold 1.5 s' }).dispatchEvent('pointerdown');
+  await page.getByRole('button', { name: 'Ejection: lift the cover' }).click();
+  await page.getByRole('button', { name: 'Ejection, Hold 1.5 s' }).dispatchEvent('pointerdown');
   await expect(page.getByRole('status')).toContainText('Star Citizen is not focused');
   await expect(left).toContainText('Powered');
 });

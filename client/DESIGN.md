@@ -355,7 +355,14 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
 - **Marco inmersivo.** En `#mandos`, `App` pinta `.app.immersive` con `<Mandos onExit>`: sin barra
   lateral, cabecera global ni franja de estado. En Edge conserva la navegación derecha
   común. «‹ CommandGlass» vuelve a Ahora.
-- **Nave y Combate: MFD integrado (#31, entrega Energía #32).** Cabecera de modos, resumen permanente
+- **Nave: consola panorámica (#44).** Cuatro columnas Power, Flight, Ship Systems
+  y MFD más franja roja de emergencias; resumen permanente e instrumentos en Flight.
+  Encabezados angulares con acento del fabricante y rayado decorativo, botones
+  recortados y Power nativo sin indicadores de reparto simulados. La alimentación
+  observada acompaña a general/motores; Flight Ready está destacado debajo.
+  Flight, Systems y páginas tienen puntos de integración independientes para #45–47.
+  Detalles y pruebas: `../docs/validation/ship-44.md`.
+- **Combate: MFD integrado (#31, entrega Energía #32).** Cabecera de modos, resumen permanente
   (identidad, velocidad, hidrógeno y vigencia), tres zonas y diez accesos de sección:
   navegación derecha compartida en Edge y franja compacta fuera de Edge.
   La página Energía contiene asignación de armas/motores/escudos y restablecimiento; la alimentación

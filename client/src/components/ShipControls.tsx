@@ -1,20 +1,41 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Zap, Navigation, PanelsTopLeft, Monitor, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { Mfd, ShipSummary, useObservedShip, type MfdAction } from './Mfd.tsx';
 import { useLang } from '../lang.tsx';
-import { MfdLeft } from './MfdLeft.tsx';
-import { MfdPages } from './MfdPages.tsx';
-import { MfdRight } from './MfdRight.tsx';
+import { CoveredAction } from './MfdLeft.tsx';
+import { ShipPower } from './ShipPower.tsx';
+import { ShipFlight } from './ShipFlight.tsx';
+import { ShipSystems } from './ShipSystems.tsx';
+import { ShipPages } from './ShipPages.tsx';
+import './ship-console.css';
 
 /** Ship owns its composition; telemetry and action delivery remain shared. */
 export function ShipControls({ action, inert }: { action: MfdAction; inert?: boolean }) {
   const [context, setContext] = useState(0);
+  const { t } = useLang();
   return (
     <Mfd inert={inert} action={action}
-      summary={<div className="ship-observations"><ShipSummary compact /><ShipFlightInstruments /></div>}
-      left={<MfdLeft key={context} action={action} />} right={<MfdRight key={context} action={action} />}>
-      <MfdPages action={action} onContextChange={() => setContext(value => value + 1)} />
-    </Mfd>
+      summary={<ShipSummary compact />}
+      zones={<div className="ship-console">
+        <ShipColumn title={t('Energía', 'Power')} icon={Zap}><ShipPower key={context} action={action} /></ShipColumn>
+        <ShipColumn title={t('Vuelo', 'Flight')} icon={Navigation}><ShipFlightInstruments /><ShipFlight key={context} action={action} /></ShipColumn>
+        <ShipColumn title={t('Sistemas de nave', 'Ship Systems')} icon={PanelsTopLeft}><ShipSystems key={context} action={action} /></ShipColumn>
+        <ShipColumn title="MFD" icon={Monitor}><ShipPages action={action} onContextChange={() => setContext(value => value + 1)} /></ShipColumn>
+        <ShipColumn title={t('Emergencia', 'Emergency')} icon={TriangleAlert} emergency>
+          <div key={context} className="ship-emergencies">
+            <CoveredAction action={action} id="seat_general.v_eject" label={t('Eyección', 'Ejection')} />
+            <CoveredAction action={action} id="spaceship_general.v_self_destruct" label={t('Autodestrucción', 'Self-destruct')} />
+          </div>
+        </ShipColumn>
+      </div>} />
   );
+}
+
+function ShipColumn({ title, icon: Icon, children, emergency }: { title: string; icon: LucideIcon; children: ReactNode; emergency?: boolean }) {
+  return <section className={`ship-column${emergency ? ' ship-emergency' : ''}`} aria-label={title}>
+    <h2><Icon size={24} aria-hidden /><span>{title}</span></h2>
+    <div className="ship-column-content">{children}</div>
+  </section>;
 }
 
 /** Observed instruments, independent of the selected local MFD page. */

@@ -10,8 +10,8 @@ const ShipContext = createContext<ObservedShip>({ vehicle: null, freshness: 'mis
 export const useObservedShip = () => useContext(ShipContext);
 
 /** One telemetry subscription for all three zones; later pages and side panels share this observation. */
-export function Mfd({ action: Action, left, right, children, inert, summary }: {
-  action: MfdAction; left?: ReactNode; right?: ReactNode; children?: ReactNode; inert?: boolean; summary?: ReactNode;
+export function Mfd({ action: Action, left, right, children, inert, summary, zones }: {
+  action: MfdAction; left?: ReactNode; right?: ReactNode; children?: ReactNode; inert?: boolean; summary?: ReactNode; zones?: ReactNode;
 }) {
   const { snap, failed } = useTelemetry(true, false, true);
   const vehicle = snap?.vehicle ?? null;
@@ -22,11 +22,11 @@ export function Mfd({ action: Action, left, right, children, inert, summary }: {
     <ShipContext.Provider value={observed}>
       <div className="mfd" inert={inert}>
         {summary ?? <ShipSummary />}
-        <div className="mfd-zones">
+        {zones ?? <div className="mfd-zones">
           <aside className="mfd-side" aria-label={t('Sistemas de nave', 'Ship systems')}>{left ?? <h2>{t('Sistemas de nave', 'Ship systems')}</h2>}</aside>
           <div className="mfd-page">{children ?? <EnergyPage action={Action} />}</div>
           <aside className="mfd-side" aria-label={t('Accesos del juego', 'Game shortcuts')}>{right ?? <h2>{t('Accesos del juego', 'Game shortcuts')}</h2>}</aside>
-        </div>
+        </div>}
       </div>
     </ShipContext.Provider>
   );

@@ -151,6 +151,14 @@ Validar primero Ahora, Telemetría y Mandos como muestra de resumen, informació
 
 ## Controles integrado (#31 / #36)
 
+**Sustituido para Nave por #41 / #44:** cuatro columnas Power, Flight,
+Ship Systems y MFD, con franja independiente de emergencias a la derecha.
+Resumen e instrumentos permanecen visibles; Power contiene el reparto nativo,
+cooler rate, alimentación general/motores y Flight Ready. Los tamaños Edge
+siguen vigentes. La descripción de tres zonas y persistencia compartida que
+sigue corresponde a Combat; Flight, Systems y páginas de Ship se completan
+en #45–47. Véase `ship-console-redesign.md`.
+
 En Nave y Combate hay tres zonas. Izquierda: alimentación general, alimentación de
 motores, Flight Ready (solo acción nativa), eyección y autodestrucción con tapa y
 confirmación mantenida de 1,5 s. Derecha: VTOL, tren, solicitar aterrizaje (ATC),
