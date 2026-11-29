@@ -1,9 +1,19 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { WorkerRequests } from './worker-requests.ts';
 import { validTradeRequest } from '../shared/application-ipc.ts';
+import { validContactName, validContactNote } from '../shared/contacts-ipc.ts';
 
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
 export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean) {
+  for (const operation of ['contacts', 'contact', 'contactNote'] as const) {
+    ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
+      if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+      const valid = operation === 'contacts' ? request === undefined
+        : operation === 'contact' ? validContactName(request) : validContactNote(request);
+      if (!valid) return { status: 400, body: { error: 'Invalid contacts request' } };
+      return requests.request(operation, request);
+    });
+  }
   ipcMain.handle('cg:balance', e => {
     if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
     return requests.request('balance');
