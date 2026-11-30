@@ -30,6 +30,8 @@ const migrated = new Set([
   'client/src/live.tsx', 'client/src/stream.ts',
   'desktop/worker-live.ts', 'desktop/live-ipc.ts',
   'client/src/contacts.ts', 'client/src/views/Contactos.tsx', 'shared/contacts-ipc.ts',
+  'client/src/contracts.ts', 'client/src/views/Contratos.tsx', 'shared/contracts-ipc.ts',
+  'client/src/components/ContractGains.tsx',
   'client/src/telemetry.ts', 'client/src/telemetry-read.ts', 'client/src/telemetry-types.ts',
   'client/src/components/Mfd.tsx', 'client/src/views/Telemetria.tsx',
 ]);

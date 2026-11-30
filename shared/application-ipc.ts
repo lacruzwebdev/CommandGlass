@@ -3,9 +3,13 @@ import type { LiveMessage } from '../modules/live/index.ts';
 import type { ContactNoteRequest } from './contacts-ipc.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug';
+export type ApplicationOperation = 'balance' | 'trade' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug'
+  | 'contracts' | 'contract' | 'blueprints';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
+  contracts(limit?: number): Promise<ApplicationResult>;
+  contract(id: string): Promise<ApplicationResult>;
+  blueprints(): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
   subscribeLive(listener: (message: LiveMessage) => void): () => void;

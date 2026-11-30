@@ -8,7 +8,7 @@ import { runAsAdminMarked, type KeySender, type SendResult } from '../game/keyse
 import { Contacts } from '../../../modules/contacts/index.ts';
 import { sqliteContacts } from '../adapters/contacts/sqlite.ts';
 import { contactOperation } from '../adapters/contacts/application.ts';
-import { briefingFor, factionStats, kindStats, loadMissions } from '../store/missions.ts';
+import { createContracts, contractsOperation, type ContractsApplication } from '../adapters/contracts.ts';
 import type { WikiMissions } from '../game/wiki.ts';
 import type { CommunityContracts } from '../game/starstrings.ts';
 import { UexMarket } from '../game/uex.ts';
@@ -59,6 +59,7 @@ export interface ServerDeps {
   balance: GameBalance;
   trade: Trade;
   contacts?: Contacts;
+  contracts?: ContractsApplication;
 }
 
 /** Acciones que no se envían sin una confirmación explícita desde la interfaz. */
@@ -84,7 +85,7 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), contracts = createContracts(store, wiki, community) }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
@@ -236,36 +237,14 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/missions') {
-        const missions = loadMissions(store).map((m) => ({ ...m, faction: wiki.lookup(m.contract, m.title)?.faction ?? null }));
-        const done = missions.filter((m) => m.outcome !== 'open');
-        return json(res, 200, {
-          missions: missions.slice(0, Number(url.searchParams.get('limit') ?? 400)),
-          kinds: kindStats(missions),
-          factions: factionStats(missions, (m) => wiki.lookup(m.contract, m.title)),
-          wiki: wiki.info,
-          totals: {
-            total: missions.length,
-            completed: missions.filter((m) => m.outcome === 'completed').length,
-            failed: missions.filter((m) => m.outcome === 'failed').length,
-            abandoned: missions.filter((m) => m.outcome === 'abandoned').length,
-            successRate: done.length ? Math.round((100 * done.filter((m) => m.outcome === 'completed').length) / done.length) : null,
-          },
-        });
+        const result = contractsOperation(contracts, 'contracts', Number(url.searchParams.get('limit') ?? 400));
+        return json(res, result.status, result.body);
       }
 
       const missionRoute = /^\/api\/missions\/([^/]+)$/.exec(path);
       if (missionRoute) {
-        const all = loadMissions(store);
-        const mission = all.find((m) => m.id === decodeURIComponent(missionRoute[1]!));
-        if (!mission) return json(res, 404, { error: tx('No encuentro ese contrato', 'Contract not found') });
-        return json(res, 200, {
-          mission,
-          briefing: briefingFor(mission, all),
-          intel: wiki.lookup(mission.contract, mission.title),
-          wiki: wiki.info,
-          community: community.lookup(mission.contract, mission.title),
-          communityInfo: community.info,
-        });
+        const result = contractsOperation(contracts, 'contract', decodeURIComponent(missionRoute[1]!));
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/combat') return json(res, 200, loadCombat(store));
@@ -280,13 +259,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/blueprints') {
-        const rows = store.db
-          .prepare("SELECT ts, json_extract(data, '$.name') AS name FROM events WHERE type = 'blueprint.received' ORDER BY id DESC")
-          .all() as { ts: string; name: string }[];
-        // Una entrada por blueprint, con la primera vez que la conseguiste.
-        const first = new Map<string, string>();
-        for (const r of rows) first.set(r.name, r.ts);
-        return json(res, 200, { received: [...first.entries()].map(([name, ts]) => ({ name, ts })).sort((a, b) => b.ts.localeCompare(a.ts)) });
+        const result = contractsOperation(contracts, 'blueprints');
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/wrapped') {

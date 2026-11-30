@@ -9,7 +9,7 @@ import { LiveTailer } from '../../server/src/ingest/tailer.ts';
 import { GameTelemetry } from '../../server/src/game/telemetry.ts';
 import { BindingsService } from '../../server/src/game/bindings.ts';
 import { KeySender } from '../../server/src/game/keysender.ts';
-import { WikiMissions } from '../../server/src/game/wiki.ts';
+import { WikiMissions, slimMission } from '../../server/src/game/wiki.ts';
 import { WikiCatalog } from '../../server/src/game/catalog.ts';
 import { CommunityContracts } from '../../server/src/game/starstrings.ts';
 import { GameStarmap } from '../../server/src/game/starmap.ts';
@@ -21,6 +21,7 @@ import { serveApplication, type ApplicationPort } from '../../server/src/adapter
 import { serveLive } from '../../server/src/adapters/live-ipc.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
+import { createContracts } from '../../server/src/adapters/contracts.ts';
 
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
@@ -71,15 +72,22 @@ const trade = new Trade({
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
 const contacts = new Contacts(sqliteContacts(store), () => null);
+const wiki = new WikiMissions(dir);
+wiki.lookup = () => null;
+wiki.lastError = 'Simulated offline source';
+const community = new CommunityContracts(dir, dir);
+community.lookup = () => null;
+community.lastError = 'Simulated offline source';
+const contracts = createContracts(store, wiki, community);
 const { server, live } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, contacts, uex: market,
+   telemetry, balance, trade, contacts, contracts, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
-  wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
-  community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
+  wiki, catalog: new WikiCatalog(dir),
+  community, starmap: new GameStarmap(dir),
 });
 serveLive(parent, live);
-serveApplication(parent, { telemetry, balance, trade, contacts });
+serveApplication(parent, { telemetry, balance, trade, contacts, contracts });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -88,6 +96,24 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'contracts-cached') {
+    wiki.lookup = () => slimMission({
+      debug_name: 'Guild_Bounty', faction: { name: 'Guild' }, reward_min: 2500, reward_max: 5000,
+      reputation_gained: [{ faction: 'Guild', amount: 25 }],
+    });
+    community.lookup = () => ({
+      debugNames: ['Guild_Bounty'], title: 'IPC Bounty', reputation: '150', reputationValue: 150,
+      cooldown: '10 min', hostiles: ['Arrow'], blueprints: [{ rank: 'Member', items: ['Arrow'] }], hasBlueprints: true,
+    });
+  }
+  if (command === 'contracts-accept' || command === 'contracts-complete' || command === 'contracts-objective') {
+    const ts = new Date().toISOString();
+    const received = once(tailer, 'events');
+    const text = command === 'contracts-objective' ? 'New Objective: Protect the convoy'
+      : `${command === 'contracts-accept' ? 'Contract Accepted' : 'Contract Complete'}: IPC Bounty`;
+    appendFileSync(log, `<${ts}> [Notice] <SHUDEvent_OnNotification> Added notification "${text}: " [59] to queue. New queue size: 1, MissionId: [6c1a2b3c-0000-4000-8000-000000000059], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]\n`);
+    await received;
+  }
   if (command === 'log') {
     const ts = new Date(Date.now() - value).toISOString();
     const received = once(tailer, 'events');
