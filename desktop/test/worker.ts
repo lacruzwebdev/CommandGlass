@@ -17,7 +17,9 @@ import { CommunityContracts } from '../../server/src/game/starstrings.ts';
 import { GameStarmap } from '../../server/src/game/starmap.ts';
 import { UexMarket } from '../../server/src/game/uex.ts';
 import { GameBalance, BALANCE_FRESHNESS_MS } from '../../modules/balance/index.ts';
-import { Trade, type UexTerminal, type UexPrice } from '../../modules/trade/index.ts';
+import { Trade, MarketDetails, type UexTerminal, type UexPrice } from '../../modules/trade/index.ts';
+import { createEconomyCapabilities } from '../../server/src/adapters/economy.ts';
+import { saveUexToken } from '../../server/src/store/uexToken.ts';
 import { sqliteBalance } from '../../server/src/adapters/balance/sqlite.ts';
 import { serveApplication, type ApplicationPort } from '../../server/src/adapters/application.ts';
 import { serveLive } from '../../server/src/adapters/live-ipc.ts';
@@ -30,6 +32,8 @@ import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 import { importBackups } from '../../server/src/ingest/importer.ts';
 import { createContracts } from '../../server/src/adapters/contracts.ts';
+import { createMap } from '../../server/src/adapters/map.ts';
+import type { MapSource } from '../../modules/map/index.ts';
 
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
@@ -85,9 +89,29 @@ catalog.vehicleNames = async () => [{ className: 'ANVL_Arrow', name: 'Arrow', ga
 catalog.ship = async () => null;
 catalog.itemName = async () => null;
 const ships = createShips(store, tailer, catalog);
+const capabilities = createEconomyCapabilities({ store, balance, telemetry, ships, uex: market, sharedDir: dir });
+capabilities.marketDetails = new MarketDetails({
+  terminals: () => market.terminals(), prices: () => market.prices(),
+  check: token => UexMarket.check(token, async () => {
+    if (token.startsWith('Network')) throw new Error('Simulated network unavailable');
+    return token.startsWith('Valid') ? Response.json({ status: 'ok' }) : new Response('', { status: 401 });
+  }),
+  save: token => saveUexToken(store, dir, token), forget: () => market.forget(),
+});
 const contacts = new Contacts(sqliteContacts(store), () => null);
 const bindings = simulatedBindings();
 const controls = new Controls(bindings, workerKeyboard(parent), getLang);
+const mapSource: MapSource = {
+  get info() { return { source: 'simulated', build: existsSync(join(dir, 'map-ready')) ? 'test' : null, fetchedAt: null, error: null }; },
+  get: () => existsSync(join(dir, 'map-ready')) ? {
+    systems: [{ name: 'Stanton', belts: [], bodies: [
+      { id: 'star', name: 'Stanton', kind: 'star', parent: null, x: 0, y: 0 },
+      { id: 'hur', name: 'Hurston', kind: 'planet', parent: 'star', x: -900, y: -100 },
+      { id: 'arc', name: 'ArcCorp', kind: 'planet', parent: 'star', x: 1000, y: 100 },
+    ] }], jumps: [],
+  } : null,
+};
+const map = createMap(store, tailer, mapSource);
 const wiki = new WikiMissions(dir);
 wiki.lookup = () => null;
 wiki.lastError = 'Simulated offline source';
@@ -97,9 +121,9 @@ community.lastError = 'Simulated offline source';
 const contracts = createContracts(store, wiki, community);
 const { server, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, combat, ships, contracts, contacts, uex: market,
+  telemetry, balance, trade, combat, ships, contracts, contacts, map, uex: market,
   controls,
-  wiki, catalog,
+  wiki, catalog, ...capabilities,
   community, starmap: new GameStarmap(dir),
 });
 serveLive(parent, live);
@@ -119,7 +143,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, combat, ships, contracts, contacts, preferences, history, controls });
+}, { telemetry, balance, trade, combat, ships, contracts, contacts, preferences, history, controls, map, ...capabilities });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -129,6 +153,17 @@ parent.on('message', async ({ data }) => {
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
   if (command === 'remove-hold-binding') bindings.get('en').maps[0]!.actions.splice(1, 1);
+  if (command === 'map-seed') {
+    writeFileSync(join(dir, 'map-ready'), '');
+    const session = store.openSession('map', null, 1);
+    const ts = `2026-11-28T12:0${value ?? 1}:00Z`;
+    store.insertEvents(session.id, [{
+      ts, type: 'travel.location', category: 'travel',
+      importance: 1, summary: 'Lorville', data: { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston' },
+    }]);
+    if (tailer.state) tailer.state.location = { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston', since: ts };
+    live.refresh();
+  }
   if (command === 'combat-history') {
     const session = store.openSession('combat-archive', '2025', 1);
     const insert = store.db.prepare('INSERT INTO events(session_id, ts, type, category, importance, summary, summary_en, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
@@ -217,6 +252,14 @@ parent.on('message', async ({ data }) => {
     const received = once(telemetry, 'frame');
     stream!.write(Buffer.concat([header, payload]));
     await received;
+  } else if (command === 'economy-history') {
+    const session = store.openSession('economy-fixture', null, 1);
+    store.insertEvents(session.id, [
+      { ts: '2026-11-28T12:00:00Z', type: 'economy.buy', category: 'economy', importance: 1,
+        summary: 'Purchase', data: { item: 'Drink_water', quantity: 51, price: 306, shop: 'SCShop_Test' } },
+      { ts: '2026-11-28T12:00:01Z', type: 'economy.reward', category: 'economy', importance: 1,
+        summary: 'Reward', data: { amount: 500 } },
+    ]);
   } else if (command === 'telemetry-disconnect') {
     const disconnected = once(telemetry, 'disconnected');
     stream!.close();

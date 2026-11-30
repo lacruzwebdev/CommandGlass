@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test';
+import { startDesktop } from './harness';
+
+test('Map reads through restricted IPC, updates live and preserves navigation and geometry', async () => {
+  const desktop = await startDesktop();
+  try {
+    await expect.poll(() => desktop.app.windows().length).toBe(2);
+    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    await page.setViewportSize({ width: 2560, height: 720 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => Boolean(window.commandglassApplication));
+    const initial = await page.evaluate(async () => {
+      const ipc = await window.commandglassApplication!.map();
+      const http = await (await fetch('/api/map')).json();
+      return { ipc, http };
+    });
+    expect(initial.ipc).toEqual({ status: 200, body: initial.http });
+    expect(initial.http).toMatchObject({ places: [], current: null, systems: [] });
+    let requests = 0;
+    await page.route('**/api/map', route => { requests++; return route.abort(); });
+    await page.evaluate(() => { location.hash = 'mapa'; });
+    await expect(page.getByText("Downloading the game's starmap…")).toBeVisible();
+    await desktop.control('map-seed');
+    const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
+    await expect(map).toBeVisible();
+    const bounds = await map.boundingBox();
+    await map.getByRole('button', { name: /^Hurston/ }).click();
+    await expect(page.getByRole('region', { name: 'Hurston', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Route', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Route', exact: true })).toContainText('Lorville');
+    expect(await map.boundingBox()).toEqual(bounds);
+    await desktop.control('map-seed', 2);
+    await expect(map.getByRole('button', { name: 'Hurston · 2 visits', exact: true })).toBeVisible();
+    await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
+    await expect(map).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Route', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const planet = map.getByRole('button', { name: 'ArcCorp', exact: true });
+    const original = (await planet.boundingBox())!;
+    const rect = (await map.boundingBox())!;
+    const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 70, y + 25, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => (await planet.boundingBox())!.x - original.x).toBeGreaterThan(60);
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await expect.poll(async () => Math.abs((await planet.boundingBox())!.x - original.x)).toBeLessThan(1);
+    const cdp = await page.context().newCDPSession(page);
+    const touches = (distance: number) => [{ x: x - distance, y, id: 1 }, { x: x + distance, y, id: 2 }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touches(70) });
+    for (const distance of [75, 80, 85, 90]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touches(distance) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(async () => (await planet.boundingBox())!.x - original.x).toBeGreaterThan(50);
+    await page.getByRole('button', { name: 'Reset view' }).click();
+    await desktop.app.evaluate(() => (globalThis as any).fixtureKill());
+    await expect(page.getByRole('alert')).toContainText('Could not');
+    await expect(map).toBeVisible();
+    expect(await map.boundingBox()).toEqual(rect);
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Could not');
+    expect(requests).toBe(0);
+  } finally { await desktop.close(); }
+});

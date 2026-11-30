@@ -9,6 +9,7 @@ import { WikiMissions } from './game/wiki.ts';
 import { WikiCatalog } from './game/catalog.ts';
 import { CommunityContracts } from './game/starstrings.ts';
 import { GameStarmap } from './game/starmap.ts';
+import { createMap } from './adapters/map.ts';
 import { setupLog } from './log.ts';
 import { loadGameNames } from './game/gamenames.ts';
 import { setGameNames } from './parser/names.ts';
@@ -31,6 +32,7 @@ import { createShips } from './adapters/ships.ts';
 import { Combat } from '../../modules/combat/index.ts';
 import { sqliteCombat } from './adapters/combat/sqlite.ts';
 import { combatPresentation } from './adapters/combat/presentation.ts';
+import { createEconomyCapabilities } from './adapters/economy.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from './adapters/contacts/sqlite.ts';
 import { createContracts } from './adapters/contracts.ts';
@@ -122,10 +124,12 @@ const trade = new Trade({
 });
 const combat = new Combat(sqliteCombat(store), combatPresentation);
 const ships = createShips(store, tailer, catalog);
+const economyCapabilities = createEconomyCapabilities({ store, balance, telemetry, ships, uex, sharedDir: SHARED_DIR });
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
+const map = createMap(store, tailer, starmap);
 const contracts = createContracts(store, wiki, community);
-const { server, live, history, preferences } = startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, combat, ships, contracts, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, combat, ships, contracts, contacts, history, preferences, controls });
+const { server, live, history, preferences } = startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ...economyCapabilities, combat, ships, map, contracts, contacts });
+if (parent) serveApplication(parent, { balance, trade, telemetry, ...economyCapabilities, combat, ships, map, contracts, contacts, history, preferences, controls });
 if (parent) serveLive(parent, live);
 
 server.on('listening', () => {

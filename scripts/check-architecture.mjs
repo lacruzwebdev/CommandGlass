@@ -39,11 +39,13 @@ const migrated = new Set([
   'desktop/history-ipc.ts', 'shared/history-ipc.ts', 'client/src/history.ts',
   'client/src/views/Bitacora.tsx',
   'client/src/combat.ts', 'client/src/views/Combate.tsx', 'client/src/views/Comercio.tsx',
+  'client/src/economy.ts',
   'client/src/contacts.ts', 'client/src/views/Contactos.tsx', 'shared/contacts-ipc.ts',
   'client/src/contracts.ts', 'client/src/views/Contratos.tsx', 'shared/contracts-ipc.ts',
   'client/src/components/ContractGains.tsx',
   'client/src/telemetry.ts', 'client/src/telemetry-read.ts', 'client/src/telemetry-types.ts',
   'client/src/components/Mfd.tsx', 'client/src/views/Telemetria.tsx',
+  'client/src/map-read.ts', 'client/src/views/Mapa.tsx',
 ]);
 const graph = new Map(paths.map(path => [path, []]));
 for (const file of paths) {

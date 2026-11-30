@@ -1,25 +1,12 @@
 import { tx } from '../i18n.ts';
 import type { Store } from './db.ts';
+import type { Purchase, Reward } from '../../../modules/economy/index.ts';
+export type { Purchase, Reward } from '../../../modules/economy/index.ts';
 
 /**
  * Historial económico del registro del juego: recompensas ("Awarded N aUEC") y compras.
  * Independiente del Balance comunicado por la telemetría.
  */
-
-export interface Purchase {
-  ts: string;
-  item: string;
-  quantity: number;
-  price: number;
-  shop: string;
-  shopName: string;
-  kind: string;
-}
-
-export interface Reward {
-  ts: string;
-  amount: number;
-}
 
 /** "SCShop_ConscientiousObjects_Levski-001" → "Conscientious Objects · Levski". */
 export function shopName(raw: string): string {

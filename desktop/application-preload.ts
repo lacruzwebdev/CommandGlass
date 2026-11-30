@@ -15,9 +15,13 @@ const application: ApplicationBridge = {
   contracts: limit => ipcRenderer.invoke('cg:contracts', limit),
   contract: id => ipcRenderer.invoke('cg:contract', id),
   blueprints: () => ipcRenderer.invoke('cg:blueprints'),
+  map: () => ipcRenderer.invoke('cg:map'),
   balance: () => ipcRenderer.invoke('cg:balance'),
   combat: () => ipcRenderer.invoke('cg:combat'),
   trade: request => ipcRenderer.invoke('cg:trade', request),
+  economy: () => ipcRenderer.invoke('cg:economy'),
+  commodity: id => ipcRenderer.invoke('cg:commodity', id),
+  marketToken: token => ipcRenderer.invoke('cg:marketToken', token),
   subscribeLive(listener) {
     const token = ++sequence;
     let active = true;

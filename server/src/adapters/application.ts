@@ -1,7 +1,8 @@
 import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Combat } from '../../../modules/combat/index.ts';
 import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
-import { validControlRequest, validTradeRequest, type ApplicationResult } from '../../../shared/application-ipc.ts';
+import { validControlRequest, validTradeRequest, validCommodityId, validMarketToken, type ApplicationResult } from '../../../shared/application-ipc.ts';
+import { economyOperations, type EconomyCapabilities } from './economy.ts';
 import { sendControl } from './controls.ts';
 import { tx } from '../i18n.ts';
 import type { Ships } from '../../../modules/ships/index.ts';
@@ -15,8 +16,9 @@ import { validPreferenceChange, type Preferences } from '../../../modules/prefer
 import type { History } from '../../../modules/history/index.ts';
 import { historyOperation } from './history-application.ts';
 import { contractsOperation, type ContractsApplication } from './contracts.ts';
+import type { MapApplication } from '../../../modules/map/index.ts';
 
-export interface ApplicationDependencies {
+export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   preferences?: Preferences;
   combat: Combat;
   balance: GameBalance;
@@ -26,6 +28,7 @@ export interface ApplicationDependencies {
   controls?: Controls;
   history?: History;
   contracts?: ContractsApplication;
+  map?: MapApplication;
   telemetry: Pick<GameTelemetry, 'touch' | 'snapshot' | 'debug'>;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
@@ -58,6 +61,7 @@ export interface ApplicationPort {
 /** Worker-side allowlist; malformed requests cannot select arbitrary methods. */
 export function serveApplication(port: ApplicationPort, deps: ApplicationDependencies) {
   const operations = applicationOperations(deps);
+  const economy = deps.economy && deps.marketDetails ? economyOperations({ economy: deps.economy, marketDetails: deps.marketDetails }) : null;
   port.on('message', async ({ data }) => {
     const m = data as { type?: string; id?: number; operation?: string; request?: unknown };
     if (m?.type !== 'application:request' || !Number.isSafeInteger(m.id)) return;
@@ -72,10 +76,14 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       else if (m.operation === 'updatePreferences' && deps.preferences && validPreferenceChange(m.request))
         result = { status: 200, body: deps.preferences.update(m.request) };
       else if (deps.history && (m.operation === 'historySessions' || m.operation === 'historyOverview' || m.operation === 'historyEvents')) result = historyOperation(deps.history, m.operation, m.request);
+      else if (m.operation === 'map' && m.request === undefined && deps.map) result = { status: 200, body: deps.map.read() };
       else if (m.operation === 'telemetry' || m.operation === 'telemetryDebug') result = operations.telemetry(m.operation === 'telemetryDebug');
       else if (m.operation === 'combat' && m.request === undefined) result = operations.combat();
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
       else if (['ships', 'shipDetail', 'shipNames', 'catalogItemName'].includes(m.operation ?? '')) result = await shipOperation(m.operation!, m.request, deps.ships);
+      else if (m.operation === 'economy' && economy) result = await economy.economy();
+      else if (m.operation === 'commodity' && economy && validCommodityId(m.request)) result = await economy.commodity(m.request);
+      else if (m.operation === 'marketToken' && economy && validMarketToken(m.request)) result = await economy.marketToken(m.request);
       else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else if (deps.contracts && ['contracts', 'contract', 'blueprints'].includes(m.operation ?? '')) result = contractsOperation(deps.contracts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
