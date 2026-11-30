@@ -133,8 +133,7 @@ Las de la interfaz de CIG no son libres. Se usan alternativas libres vía `@font
 - **Barra lateral (`.rail`, `.rail-btn`)**: los botones se reparten la altura (entre 58 y 92 px).
   `.on` es la caja azul; `.soon` sale atenuado.
 - **HUD (`.statusbar`, `.seg-hud`, `.status-emblem`)**: ubicación, jurisdicción (ámbar si no hay
-  ley) y nave, el emblema, y después contratos activos, sesión y shard. Los segmentos `.opt`
-  (nave y contratos) se ocultan en vertical.
+  ley) y nave, el emblema, y después contratos activos, sesión y shard.
 - **Panel (`.panel`)**: chaflán arriba a la derecha (`clip-path` y el trazo en `::after`) y
   destello en el borde superior (`::before`). Variantes `.warn`, `.safe`, `.hostile` y
   `.danger-zone`.
@@ -160,14 +159,11 @@ solo fundido de 280 ms. No hay animaciones decorativas, salvo el pulso de «en d
 de una tecla armada y el emblema de «Próximamente». Con `prefers-reduced-motion` todo queda
 quieto.
 
-## Layout y responsive
+## Disposición de la consola táctil
 
 ### Composición panorámica Edge (#6)
 
-`src/edge.css` complementa el diseño tradicional únicamente desde 1600 px de ancho
-y hasta 900 px de alto (viewport CSS, no resolución física). La medición inicial de
-la Edge disponible es 2560×720 CSS, DPR 1, escala Electron/Windows 1 y zoom 1 en
-un renderer de diagnóstico. Véanse límites y evidencia en `../docs/edge-6-validation.md`.
+La consola táctil tiene una única disposición: Corsair Xeneon Edge horizontal a 2560×720 píxeles CSS, con escala de Windows al 100 %, zoom 1 y DPR 1. Ajustes se mantiene como ventana independiente en el otro monitor. Véanse límites y evidencia en `../docs/edge-6-validation.md`.
 
 - Navegación vertical derecha en diez filas, separadas 6 px, con todos los accesos
   simultáneos y objetivos de al menos 48×48 px. Se conserva en Mandos, que mantiene
@@ -192,24 +188,19 @@ un renderer de diagnóstico. Véanse límites y evidencia en `../docs/edge-6-val
   columna izquierda, refinada en #18–26 a 220 px (antes 260 px), y la navegación
   derecha ocupa 184 px y toda la altura.
   Se retira el emblema redundante del HUD, conservando los seis datos y la marca
-  de cabecera. A alturas de estrés ≤600 px, los accesos usan dos columnas derechas
-  y el contexto vuelve a una fila para preservar ancho útil. No promete soporte
-  físico a 125/150%. Evidencia: `../docs/edge-navigation-validation.md`.
-- Tema de fabricante, idioma, colores semánticos y diseño fuera del formato Edge
+  de cabecera. Evidencia: `../docs/edge-navigation-validation.md`.
+- Tema de fabricante, idioma, colores semánticos
   siguen sus reglas existentes. La administración de escritorio no carga estos estilos.
 - Carga, vacío y error del historial reciente tienen textos explícitos; el error permite
   reintentar sin perder los datos de estado ni los eventos en directo.
 
-Las tablas y reglas tradicionales siguientes se aplican fuera de esta composición.
-
 ### Refinamiento integrado de los siete paneles (#18–26)
 
-Estas decisiones complementan la composición Edge anterior, con la misma condición
-de viewport (ancho ≥1600 px y alto ≤900 px). Ahora conserva su composición aceptada.
+Ahora conserva su composición aceptada.
 No se reduce la tipografía ni se aplica zoom global para encajar contenido:
 texto operativo 20–24 px, secundario ≥18 px y controles ≥48×48 px; los indicadores
 protagonistas pueden ser mayores. Nombres completos envuelven y las listas tienen
-desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de Edge.
+desplazamiento local y foco visible.
 
 - **Marco y Bitácora:** el contexto de 220 px libera 40 px para el contenido.
   Ambos laterales comparten superficie, borde y chaflán del tema de fabricante.
@@ -235,8 +226,6 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
 - **Contactos:** lista con filtros fijos y ficha panorámica en tres zonas:
   identidad/marcas/notas, estadísticas/naves/sesiones e historial. Los registros
   y las notas desplazan localmente; errores recuperables conservan el borrador.
-  Estas reglas se acotan al rango Edge anterior; fuera de él, la ficha vuelve
-  al flujo vertical y tamaños tradicionales, sin imponer tres columnas desplazables.
 - **Contratos:** tres zonas contiguas: briefings, contexto auxiliar e historial.
   Estadísticas/tipos y facciones tienen áreas acotadas independientes de los
   briefings; el objetivo actual precede a la inteligencia comunitaria. Objetivos,
@@ -244,8 +233,7 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   largos envuelven. Texto operativo 20–22 px, secundario 18 px, cifras 24–28 px.
 - **Combate:** resumen superior y cinco regiones de listas (cuatro comparaciones
   e historial); nombres y cifras se separan de las barras. Cada lista desplaza
-  sin mover el resumen. A alturas ≤600 px las listas forman una sola fila para
-  conservar altura útil. Cifras principales de 36 px, nombres de 20 px y
+  sin mover el resumen. Cifras principales de 36 px, nombres de 20 px y
   etiquetas/causas/fechas de 18 px; se conservan límites y colores semánticos.
 - **Comercio:** mercado, rutas y mercancía seleccionada ocupan tres columnas
   iguales, con scroll propio. La selección muestra su resultado contiguo y
@@ -260,21 +248,19 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   de una caja ancha. La cartografía dibujada debe ocupar ≥60% del ancho interior;
   la medida de #25 fue 65,1%. La proyección esquemática adapta el eje horizontal
   de posiciones, órbitas y rutas, sin estirar símbolos, etiquetas ni objetivos.
-  Los ángulos no son rumbos de navegación. Fuera de Edge se conserva la proyección
-  cuadrada. El selector Detalle / Ruta / Saltos mantiene un único panel lateral
+  Los ángulos no son rumbos de navegación. El selector Detalle / Ruta / Saltos mantiene un único panel lateral
   contiguo al mapa, con desplazamiento local y las tres opciones siempre accesibles.
   Seleccionar un lugar o volver a la ubicación actual muestra Detalle. Es la
   excepción aprobada en #16 a la simultaneidad y a no añadir pulsaciones para
   compactar; se conserva toda la información. En Edge los saltos son enlaces
   de sistema con visitas/ausencia de datos. La ayuda distingue lugar registrado
-  de posición exacta. En estrés, ayuda y detalle desplazan localmente y los
-  controles de zoom pasan a una fila; se mantienen pan y pellizco.
+  de posición exacta. Se mantienen pan y pellizco.
 - **Archivo:** sesiones, resumen seleccionado y revisión anual/historial en tres
   columnas desplazables. Seleccionar no desplaza la lista y devuelve el resumen
   al inicio. Copiar y seleccionar año siguen disponibles arriba de sus tarjetas.
   Estadísticas en dos columnas y grupos/rankings apilados permiten envolver
   contenido largo. Texto operativo 20 px, secundario/texto copiable 18 px y cifras
-  32 px. Fuera de Edge se conserva la composición vertical.
+  32 px.
 - **Avisos globales:** contrato aceptado a la izquierda y hasta cuatro alertas
   a la derecha, antes de la navegación. Anchos 560 px, scroll local acotado,
   títulos 20–22 px, secundarios/insignias 18 px y cierres/acciones ≥48 px.
@@ -297,8 +283,7 @@ desplazamiento local y foco visible. Los tamaños tradicionales siguen fuera de 
   Buscar se sitúa junto a la marca, independiente de la anchura del estado.
   La caja del valor y su borde de texto derecho permanecen estables al entrar/salir
   y avanzar el minuto; los glifos distintos pueden tener anchuras de tinta distintas.
-  En estrés estrecho con navegación de dos columnas, los modos tienen una segunda
-  fila de cabecera para evitar solapamientos. El ajuste anterior centraba respecto
+  El ajuste anterior centraba respecto
   al contenido y fue rechazado físicamente. El usuario aprobó esta revisión en
   Electron con «Ahora está perfecto»; evidencia y límites en
   `../docs/edge-final-review-fixes.md`.
@@ -321,18 +306,9 @@ en `../docs/ui-review-26-validation.md` y #10–16. #10 registra aprobación hum
 de Ahora, Telemetría, cinco modos de Mandos, navegación/reloj y preferencias a
 60–70 cm: 2560×720 CSS, Windows/Electron 100%, zoom 1, DPR 1. Las vistas posteriores,
 avisos nuevos y digitalizador del Mapa siguen pendientes de observación física.
-2048×576 y 1707×480 son estrés CSS, no certificación de escalas Windows.
 La elección manual de fabricante es independiente de la nave; Auto sigue al
 vehículo activo en telemetría, conserva el último tema efectivo ante datos
 ausentes/antiguos y persiste como preferencia. Consultar una nave no lo selecciona.
-
-| Condición | Dispositivos | Cambios |
-| --- | --- | --- |
-| > 1150 px | Monitores secundarios y Corsair Xeneon Edge | Barra lateral de 104 px, rejillas de 3 y 4 columnas, HUD de 6 segmentos |
-| ≤ 1150 px | Ventanas de ancho medio | Barra lateral de 92 px, márgenes de 14 px |
-| alto ≤ 820 px en horizontal | Corsair Xeneon Edge (2560×720) y pantallas bajas | Cabecera y HUD más bajos, emblema más pequeño |
-| ≤ 900 px | Ventanas estrechas o monitores en vertical | Barra lateral de 80 px, rejillas a 2 columnas, Contactos de uno en uno, HUD de 4 segmentos |
-| ≤ 700 px | Ventanas estrechas | Cifras a 2 columnas; Archivo sin la columna «Build»; emblema sin texto |
 
 No hay scroll horizontal de página. El scroll ocurre solo dentro de `.view`; la cabecera, la barra
 lateral y el HUD quedan fijos.
@@ -388,8 +364,7 @@ Prototipo validado: el lienzo «CommandGlass · Mandos» (claude.ai/artifact/ScT
 - Las preferencias antiguas de cualquier modo se normalizan y persisten como Nave
   en `localStorage` (`cg-mandos`), compartido por las ventanas del mismo origen.
 - **Tamaños:** Edge usa distribución y medidas propias sin zoom global:
-  operativo 20–24 px, secundario 18 px y objetivos ≥48 px. Las reglas heredadas
-  fuera de Edge conservan sus adaptaciones; en vertical el control central pasa arriba.
+  operativo 20–24 px, secundario 18 px y objetivos ≥48 px.
 
 ## Telemetría
 
@@ -414,7 +389,5 @@ la especificación de la sesión de telemetría; lo esencial:
 - **Sin dato ≠ 0:** altitud `3.4e38` o densidad ausente se muestran como «—» con su motivo.
 - **Nombres del juego tal cual:** `class_name`, armas (sin el id de entidad, que va debajo en gris),
   asientos, Decoy/Noise. IFCS solo sale en Depuración, numerado, hasta saber qué es cada ajuste.
-- **Tamaños:** sin scroll en horizontal desde 1133×744; en vertical la nave va arriba a lo ancho y
-  la vista puede hacer scroll. Clases con prefijo `tl-`.
 - **Para probar sin el juego:** `node scripts/fake-telemetry.mjs` y el servidor con
   `CG_TELEMETRY_PORTS=29420`.

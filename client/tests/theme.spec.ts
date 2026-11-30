@@ -370,9 +370,10 @@ test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', asyn
   expect(frame.color).toBe('rgb(6, 26, 23)');
   expect(frame.image).toContain('42, 191, 147');
   expect(frame.image).not.toContain('40, 110, 190');
+  await page.getByRole('navigation').getByRole('button', { name: 'Telemetry', exact: true }).click();
   const hud = await page.locator('.statusbar').evaluate((element) => getComputedStyle(element, '::after').backgroundImage);
   expect(hud).toContain('rgb(11, 37, 33)');
-  expect(hud).toContain('rgb(6, 28, 24)');
+  expect(hud).toContain('rgb(16, 51, 45)');
   await page.getByRole('button', { name: /Mandos|Controls/ }).click();
   await expect(page.locator('.mx')).toBeVisible();
   const header = await page.getByRole('heading', { name: 'Power', exact: true }).evaluate(element => getComputedStyle(element).backgroundImage);

@@ -54,30 +54,28 @@
 .cg-lever:not([data-position=unknown])::before{content:'';position:absolute;left:3px;bottom:3px;width:13px;height:13px;border-radius:50%;background:#98b6c9}.cg-lever[data-position=on]::before{bottom:20px;background:var(--accent)}
 .cg-ignition{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.cg-ignition svg{box-sizing:content-box;padding:7px;border:1px dashed var(--accent);border-radius:50%}
 /* Landscape cockpit display, including proportional desktop scaling. */
-@media (min-aspect-ratio: 3/1) and (min-width: 1500px) {
-  .ship-console {
-    --touch-key: 56px;
-    --touch-gap: 8px;
-    grid-template-columns: clamp(316px, calc(42vh + 64px), 424px) minmax(0, 1.23fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(130px, .38fr);
-    gap: 12px;
-  }
-  .ship-console :is(.ship-column > h2,.ship-flight-header) { min-height: 32px; margin: 0; padding-block: 3px; }
-  .ship-column-content { padding: 8px; gap: var(--touch-gap); }
-  .ship-console button { touch-action: manipulation; }
-  .ship-console button:active:not([aria-disabled="true"]) { box-shadow: inset 0 0 0 2px var(--accent); }
-  .ship-console .mpad, .ship-console [role="tab"] { min-height: var(--touch-key); }
-  .ship-console .ship-flight-actions { grid-template-columns: minmax(0, 1fr); gap: var(--touch-gap); }
-  .ship-console .ship-flight-actions .mpad { height: 100%; min-height: 72px; padding: 6px; }
-  .cg-flight-key { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
-  .cg-flight-key > svg { grid-column: 1; grid-row: 1; }
-  .cg-flight-key > strong { grid-column: 1; grid-row: 2; font-size: 17px; }
-  .cg-flight-key > .cg-lever { grid-column: 2; grid-row: 1 / span 2; width: 28px; height: 46px; }
-  .cg-flight-key > .cg-lever::before { width: 18px; height: 18px; left: 4px; bottom: 4px; }
-  .cg-flight-key > .cg-lever[data-position="on"]::before { bottom: 22px; }
-  .ship-power-track { grid-template-columns: minmax(0,1fr) repeat(2,minmax(68px,.65fr)); }
-  .ship-power-tracks, .ship-console .ship-systems-tabs, .ship-console .ship-action-grid { gap: var(--touch-gap); }
-  .ship-emergencies { gap: 24px; }
+.ship-console {
+  --touch-key: 56px;
+  --touch-gap: 8px;
+  grid-template-columns: clamp(316px, calc(42vh + 64px), 424px) minmax(0, 1.23fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(130px, .38fr);
+  gap: 12px;
 }
+.ship-console :is(.ship-column > h2,.ship-flight-header) { min-height: 32px; margin: 0; padding-block: 3px; }
+.ship-column-content { padding: 8px; gap: var(--touch-gap); }
+.ship-console button { touch-action: manipulation; }
+.ship-console button:active:not([aria-disabled="true"]) { box-shadow: inset 0 0 0 2px var(--accent); }
+.ship-console .mpad, .ship-console [role="tab"] { min-height: var(--touch-key); }
+.ship-console .ship-flight-actions { grid-template-columns: minmax(0, 1fr); gap: var(--touch-gap); }
+.ship-console .ship-flight-actions .mpad { height: 100%; min-height: 72px; padding: 6px; }
+.cg-flight-key { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+.cg-flight-key > svg { grid-column: 1; grid-row: 1; }
+.cg-flight-key > strong { grid-column: 1; grid-row: 2; font-size: 17px; }
+.cg-flight-key > .cg-lever { grid-column: 2; grid-row: 1 / span 2; width: 28px; height: 46px; }
+.cg-flight-key > .cg-lever::before { width: 18px; height: 18px; left: 4px; bottom: 4px; }
+.cg-flight-key > .cg-lever[data-position="on"]::before { bottom: 22px; }
+.ship-power-track { grid-template-columns: minmax(0,1fr) repeat(2,minmax(68px,.65fr)); }
+.ship-power-tracks, .ship-console .ship-systems-tabs, .ship-console .ship-action-grid { gap: var(--touch-gap); }
+.ship-emergencies { gap: 24px; }
 
 .ship-flight-instruments { flex: none; gap: 12px; }
 .ship-console .ship-flight { flex: 1 0 auto; }
@@ -94,17 +92,14 @@
 .cg-flight-key > .cg-lever[data-position="on"]::before { background:var(--green); }
 .cg-flight-key > .cg-lever:is([data-position="deploying"],[data-position="retracting"])::before { content:none; }
 .cg-lever:is([data-position="deploying"],[data-position="retracting"]) { font:700 22px/1 var(--display); }
-@media (min-aspect-ratio:3/1) and (min-width:1500px) {
-  .ship-flight-actions .cg-flight-key { grid-template-columns:minmax(0,1fr) auto; padding:4px 8px;gap:6px; }
-  .ship-flight-actions .cg-flight-key svg { width:clamp(30px,1.45vw,40px);height:clamp(30px,1.45vw,40px); }
-  .ship-flight-actions .cg-flight-key strong { font-size:clamp(20px,.95vw,26px);line-height:1.04; }
-}
+.ship-flight-actions .cg-flight-key { grid-template-columns:minmax(0,1fr) auto; padding:4px 8px;gap:6px; }
+.ship-flight-actions .cg-flight-key svg { width:clamp(30px,1.45vw,40px);height:clamp(30px,1.45vw,40px); }
+.ship-flight-actions .cg-flight-key strong { font-size:clamp(20px,.95vw,26px);line-height:1.04; }
 
 .ship-column-content > .ship-instrument-scope { flex: none; height: auto; }
 .ship-instrument-scope.tl .tl-nave { display: block; }
 .ship-flight { container-type: inline-size; }
 .ship-console .ship-flight-actions { flex: 0 0 auto; grid-template-columns: minmax(0,1fr); grid-auto-rows: auto; gap: 8px; }
-
 
 .ship-console .ship-flight-actions .mpad { min-height: 60px; justify-content:center; align-items:stretch; padding:8px 12px; }
 .ship-console .ship-flight-actions .cg-flight-key { display:grid; grid-template-columns:24px minmax(0,1fr) auto; align-items:center; text-align:left; padding:0; gap:10px; }
@@ -169,7 +164,6 @@
 .ship-power .ship-power-supply { grid-template-columns:repeat(2,minmax(0,1fr));flex:none; }
 .ship-power .ship-power-supply .mpad { flex:none;min-height:52px;height:auto;font-size:20px; }
 
-
 .ship-power-track > .mpad:has(.channel-toggle-face) {
   --channel-color: var(--muted);
   border-color: var(--channel-color);
@@ -189,10 +183,8 @@
 .power-reading[data-stale="true"] {border-bottom-color:var(--amber);border-bottom-style:dashed;}
 .power-reading[data-state="unknown"] {border-bottom-style:dashed;}
 .ship-console .observation-stale {display:block;color:var(--amber);font:500 18px/1.1 var(--display);overflow-wrap:anywhere;text-transform:none;letter-spacing:normal;}
-@media (min-aspect-ratio: 3/1) and (min-width: 1500px) {
-  .ship-power .ship-power-step:has(.mpad-badge) .mpad { min-height: 60px; }
-  .ship-power .ship-flight-ready .mpad:has(.mpad-badge) { min-height: 80px; }
-}
+.ship-power .ship-power-step:has(.mpad-badge) .mpad { min-height: 60px; }
+.ship-power .ship-flight-ready .mpad:has(.mpad-badge) { min-height: 80px; }
 .cg-flight-key[data-stale="true"] .cg-lever {border-color:var(--amber);border-style:dashed;}
 
 .ship-power > .ship-power-tracks { grid-row:2; }
@@ -221,19 +213,17 @@
 .ship-instrument-scope .tl-ins:nth-child(-n+2) > :nth-child(3) {grid-column:1/-1;}
 .ship-instrument-scope .tl-ins:nth-child(3) .tl-note {grid-row:1;grid-column:2;text-align:right;}
 .ship-instrument-scope .tl-ins:nth-child(3) .v {grid-row:2;grid-column:1/-1;}
-@media (min-aspect-ratio:3/1) and (min-width:1500px) {
-  .ship-flight-header + .ship-column-content {gap:6px;}
-  .ship-instrument-scope.tl .tl-nave > .tl-hero {padding:4px 8px;}
-  .ship-instrument-scope.tl .tl-ins {padding:4px 8px;gap:2px;}
-  .ship-instrument-scope.tl .tl-ins .v {font-size:22px;}
-  .ship-instrument-scope.tl .tl-ins .tl-note {font-size:18px;}
-  .ship-instrument-scope.tl .tl-ins .k {font-size:18px;}
-  .ship-console .ship-flight {flex:1 1 auto;min-height:0;}
-  .ship-console .ship-flight-actions {flex:1;grid-auto-rows:minmax(48px,1fr);gap:6px;}
-  .ship-console .ship-flight .ship-flight-actions .mpad {min-height:48px;padding:3px 10px;gap:2px;}
-  .ship-flight-actions .mpad:has(.mpad-badge) {display:flex;flex-direction:row;align-items:center;}
-  .ship-flight-actions .mpad-badge {flex:none;}
-}
+.ship-flight-header + .ship-column-content {gap:6px;}
+.ship-instrument-scope.tl .tl-nave > .tl-hero {padding:4px 8px;}
+.ship-instrument-scope.tl .tl-ins {padding:4px 8px;gap:2px;}
+.ship-instrument-scope.tl .tl-ins .v {font-size:22px;}
+.ship-instrument-scope.tl .tl-ins .tl-note {font-size:18px;}
+.ship-instrument-scope.tl .tl-ins .k {font-size:18px;}
+.ship-console .ship-flight {flex:1 1 auto;min-height:0;}
+.ship-console .ship-flight-actions {flex:1;grid-auto-rows:minmax(48px,1fr);gap:6px;}
+.ship-console .ship-flight .ship-flight-actions .mpad {min-height:48px;padding:3px 10px;gap:2px;}
+.ship-flight-actions .mpad:has(.mpad-badge) {display:flex;flex-direction:row;align-items:center;}
+.ship-flight-actions .mpad-badge {flex:none;}
 
 .ship-flight-actions .mpad:has(.mpad-badge) .cg-flight-key { flex:1;min-width:0; }
 .ship-flight-actions .mpad:has(.mpad-badge) .mpad-badge { order:-1; }

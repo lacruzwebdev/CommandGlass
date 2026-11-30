@@ -3,7 +3,7 @@ import { mockMfd } from './fixtures/mfd';
 import { checkShipGeometry } from './fixtures/ship-geometry';
 import { telemetry } from './telemetry-fixture';
 
-test.use({ hasTouch: true });
+test.use({ hasTouch: true, reducedMotion: 'reduce' });
 
 test('catalogue loading and failure preserve the complete console and readable feedback', async ({ page }, info) => {
   await mockMfd(page, { requests: [], telemetry: { link: 'off', blocks: {}, vehicle: null } });

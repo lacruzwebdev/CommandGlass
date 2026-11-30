@@ -64,7 +64,6 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
   // Unidades del dibujo por píxel de pantalla: tamaño uniforme en todos los monitores.
   const [u, setU] = useState(1.5);
   const [aspect, setAspect] = useState(1);
-  const [panoramic, setPanoramic] = useState(false);
   useEffect(() => {
     const el = svgRef.current;
     if (!el) return;
@@ -72,9 +71,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
       const r = el.getBoundingClientRect();
       const side = Math.min(r.width, r.height || r.width);
       if (side > 0) setU(S / side);
-      const wide = getComputedStyle(el).getPropertyValue('--panoramic').trim() === '1';
-      setPanoramic(wide);
-      setAspect(wide && r.height > 0 ? Math.max(1, r.width / r.height) : 1);
+      setAspect(r.height > 0 ? Math.max(1, r.width / r.height) : 1);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -233,8 +230,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
       if (minor && !v && b.id !== selectedId && view.k < 3) continue;
       if (b.kind === 'station' && !v && b.id !== selectedId && !focus && view.k < 2) continue;
       const p = scr(posOf(b));
-      const big = b.kind === 'planet' || b.kind === 'moon';
-      const fs = (panoramic ? 20 : big ? 14 : 12.5) * u;
+      const fs = 20 * u;
       const w = b.name.length * fs * 0.46;
       const sz = size(b.kind) * u;
       const fits = (y: number) => {
@@ -242,7 +238,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
         const off = r.x1 < C - C * aspect || r.x2 > C + C * aspect || r.y1 < 0 || r.y2 > S;
         return off || placed.some((o) => r.x1 < o.x2 && r.x2 > o.x1 && r.y1 < o.y2 && r.y2 > o.y1) ? null : r;
       };
-      const below = fits(p.y + sz + (panoramic ? 23 : 15) * u);
+      const below = fits(p.y + sz + 23 * u);
       const above = below ? null : fits(p.y - sz - 7 * u);
       const r = below ?? above ?? (b.id === selectedId ? { x1: 0, y1: 0, x2: 0, y2: 0 } : null);
       if (!r) continue;
@@ -360,13 +356,13 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
                 }
               }}
             >
-              <circle cx={p.x} cy={p.y} r={Math.max(sz + 8 * u, (panoramic ? 24 : b.kind === 'outpost' || b.kind === 'poi' ? 12 : 20) * u)} className="sm-hit" />
+              <circle cx={p.x} cy={p.y} r={Math.max(sz + 8 * u, 24 * u)} className="sm-hit" />
               <Glyph kind={b.kind} x={p.x} y={p.y} s={sz} />
               {on && <circle cx={p.x} cy={p.y} r={sz + 6 * u} className="sm-sel" />}
               {labels.has(b.id) && (
                 <text
                   x={p.x}
-                  y={labels.get(b.id) === 'above' ? p.y - sz - 7 * u : p.y + sz + (panoramic ? 23 : 15) * u}
+                  y={labels.get(b.id) === 'above' ? p.y - sz - 7 * u : p.y + sz + 23 * u}
                   textAnchor="middle"
                   className={`sm-label ${b.kind === 'planet' || b.kind === 'moon' ? 'big' : ''}`}
                 >
@@ -374,7 +370,7 @@ export function StarMap({ sys, focus, selection, visits, beltVisits, hereId, her
                 </text>
               )}
               {v > 0 && (b.kind === 'planet' || b.kind === 'moon') && (
-                <text x={p.x} y={p.y + sz + (labels.get(b.id) === 'below' ? panoramic ? 45 : 29 : 15) * u} textAnchor="middle" className="sm-count">
+                <text x={p.x} y={p.y + sz + (labels.get(b.id) === 'below' ? 45 : 15) * u} textAnchor="middle" className="sm-count">
                   {v}×
                 </text>
               )}

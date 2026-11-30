@@ -179,12 +179,7 @@ export function Archivo() {
         {!sessions.length && <div className="empty">{t('Aún no hay sesiones registradas.', 'No sessions recorded yet.')}</div>}
         {sessions.map((s) => (
           <button className={`row session-row ${picked === s.id ? 'on' : ''}`} key={s.id} aria-pressed={picked === s.id}
-            onClick={() => {
-              setPicked(s.id);
-              if (!window.matchMedia('(min-width: 1600px) and (max-height: 900px)').matches) {
-                document.querySelector('.view')?.scrollTo({ top: 0, behavior: 'instant' });
-              }
-            }}>
+            onClick={() => setPicked(s.id)}>
             <span>{s.started_at ? day(s.started_at) : s.key}</span>
             <span>{s.started_at ? duration(s.started_at, s.ended_at) : '—'}</span>
             <span className="faint">{s.build}</span>

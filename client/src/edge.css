@@ -1,6 +1,4 @@
-/* Panoramic shell; ordinary desktop/portrait layouts retain their own sizing. */
-.app.immersive > .rail { display: none; }
-.app.immersive { grid-template: 'top' auto 'main' minmax(0, 1fr) / minmax(0, 1fr); padding-top: calc(var(--inset-t) + 12px); }
+/* Consola táctil de la Corsair Xeneon Edge (2560 × 720). */
 .game-focus-dot { display: inline-block; flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; background: #87929d; }
 .game-focus-dot.live { background: #69dca3; }
 .game-focus-dot.warn { background: #f5c26b; }
@@ -8,205 +6,184 @@
 .topbar .clock strong { display: block; width: 5ch; text-align: left; }
 .clock-reading { display: inline-flex; align-items: center; gap: 8px; }
 .now-shard { display: none; }
-@media (min-width: 1600px) and (max-height: 900px) {
-  /* Keep the shared navigation anchored when Controls switches to its immersive shell. */
-  .app, .app.immersive {
-    padding-top: calc(var(--inset-t) + 8px);
-    padding-bottom: calc(var(--inset-b) + 8px);
-  }
-  .app {
-    --tap: 48px;
-    --edge-side-surface: linear-gradient(180deg, var(--hull-2), var(--hull));
-    --edge-side-cut: polygon(0 0, calc(100% - var(--cut-s)) 0, 100% var(--cut-s), 100% 100%, 0 100%);
-    grid-template: 'top top rail' auto 'status main rail' minmax(0, 1fr) / 220px minmax(0, 1fr) 184px;
-    gap: 10px;
-  }
-  .app .rail, .app.immersive > .rail {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(10, minmax(48px, 1fr));
-    overflow: visible;
-    padding: 0;
-    gap: 6px;
-    border: 0;
-    position: relative;
-    isolation: isolate;
-    background: none;
-  }
-  .app .rail::before, .app .rail::after,
-  .app > .statusbar::before, .app > .statusbar::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    clip-path: var(--edge-side-cut);
-  }
-  .app .rail::before, .app > .statusbar::before {
-    inset: 0;
-    background: var(--seam);
-  }
-  .app .rail::after, .app > .statusbar::after {
-    inset: 1px;
-    background: var(--edge-side-surface);
-  }
-  .app .rail-btn {
-    min-height: 48px;
-    max-height: none;
-    flex-direction: row;
-    gap: 8px;
-    font-size: 20px;
-    letter-spacing: .03em;
-    padding: 4px;
-  }
-  .app.immersive { grid-template: 'top rail' auto 'main rail' minmax(0, 1fr) / minmax(0, 1fr) 184px; }
-  .app .topbar .pill, .app .topbar .clock small { font-size: 18px; }
-  .app .topbar-status { align-self: start; }
-  .app :is(.pill.clock, .mx-clock) {
-    display: flex;
-    flex: 0 0 auto;
-    width: max-content;
-    height: 48px;
-    min-height: 48px;
-    align-self: start;
-    align-items: flex-end;
-    justify-content: start;
-    gap: 4px;
-    padding: 0 0 0 12px;
-    border-left: 1px solid var(--line);
-    text-align: right;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .app :is(.pill.clock, .mx-clock) strong {
-    position: relative;
-    display: block;
-    width: 5ch;
-    font: 500 22px/24px var(--display);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: .06em;
-    text-align: right;
-    text-transform: uppercase;
-  }
-  .app :is(.pill.clock, .mx-clock) small {
-    display: block;
-    width: max-content;
-    font: 500 18px/20px var(--display);
-    letter-spacing: .03em;
-    text-align: right;
-    text-transform: uppercase;
-  }
-  .app .mx-clock .mx-focus-dot { position: absolute; left: 0; top: 8px; }
-  .app .pill.clock .clock-reading strong { text-align: left; }
-  .app .topbar :is(button, select) { min-width: 48px; min-height: 48px; font-size: 18px; }
-  /* Notices are siblings of the shell. Keep both stacks separate and clear of
-     the ten navigation targets; long messages scroll instead of covering them. */
-  .toast {
-    left: calc(env(safe-area-inset-left) + 24px);
-    right: auto;
-    bottom: 24px;
-    width: 560px;
-    max-height: calc(100dvh - 108px);
-    overflow: auto;
-    overscroll-behavior: contain;
-    overflow-wrap: anywhere;
-  }
-  .toast-head { font-size: 18px; line-height: 1.2; letter-spacing: .03em; }
-  .toast-title { font-size: 22px; }
-  .toast-sub, .toast .badge { font-size: 18px; }
-  .toast-link { min-width: 48px; min-height: 48px; font-size: 20px; }
-  .alerts {
-    right: calc(env(safe-area-inset-right) + 224px);
-    width: 560px;
-    max-height: calc(100dvh - 108px);
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-  }
-  .alert { flex: none; }
-  .alert-text { min-height: 48px; align-content: center; }
-  .alert-text strong { font-size: 20px; overflow-wrap: anywhere; }
-  .alert-text span { font-size: 18px; }
-  /* Task overlays take precedence over passive notices. The emergency dock
-     stays reachable even before its cover is opened. */
-  .app:has(.mx-overlay) { z-index: 46; }
-  :is(.toast, .alerts) :is(button, a):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
-  /* A composition owns its context: opt out of the legacy HUD only once
-     location, ship, session and shard have been integrated into that view. */
-  .app[data-context="integrated"] {
-    grid-template: 'top rail' auto 'main rail' minmax(0, 1fr) / minmax(0, 1fr) 184px;
-  }
-  .app[data-context="integrated"] > .statusbar { display: none; }
-  /* Context beside the content recovers height without dropping HUD fields. */
-  .app > .statusbar {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(6, auto);
-    align-content: space-around;
-    margin: 0;
-    min-height: 0;
-  }
-  .app > .statusbar .status-emblem { display: none; }
-  .app > .statusbar .seg-hud { padding: 6px 12px; gap: 8px; border-left: 0; }
-  .app > .statusbar .k { font-size: 18px; color: var(--muted); }
-  .app > .statusbar .v { font-size: 20px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-  .app[data-context="integrated"] .view { overflow: hidden; height: 100%; }
-  .now-layout {
-    height: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1.15fr 1.1fr 1.3fr;
-    grid-template-rows: minmax(0, .7fr) minmax(0, 1.3fr);
-    gap: 12px;
-    font-size: 20px;
-  }
-  .now-layout .now-context {
-    grid-column: 1;
-    grid-row: 1 / 3;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    min-height: 0;
-  }
-  .now-layout .now-activity { display: contents; }
-  .now-layout .now-missions { grid-column: 2; grid-row: 1 / 3; }
-  .now-layout .now-session { grid-column: 3; grid-row: 1 / 3; }
-  .now-layout .now-events { grid-column: 4; grid-row: 1 / 3; }
-  .now-layout .panel {
-    min-width: 0;
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    overflow-wrap: anywhere;
-  }
-  .now-layout :is(.big, .mission .t) { font-size: 22px; white-space: normal; }
-  .now-layout .ev .txt { font-size: 20px; }
-  .now-layout :is(.label, .sub, .badge, .kv, .mission .o, .stat .k, .ev .time, .empty) { font-size: 18px; }
-  .now-layout .stat .v { font-size: 24px; }
-  .now-layout .stat-grid { gap: 12px 0; }
-  .now-layout .stat { padding: 0 8px; }
-  .now-layout .now-shard { display: block; margin-bottom: 10px; }
-  .now-layout :is(a, button, select) { min-height: 48px; min-width: 48px; font-size: 20px; }
-  .now-layout a { display: inline-flex; align-items: center; }
-  .now-layout .panel:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-  .app[data-context="integrated"] .soon-view p { font-size: 20px; }
+/* Keep the shared navigation anchored when Controls switches to its immersive shell. */
+.app, .app.immersive {
+  padding-top: calc(var(--inset-t) + 8px);
+  padding-bottom: calc(var(--inset-b) + 8px);
 }
-/* Stress heights cannot fit 10 × 48px plus gaps in one column.
-   Keep every access visible in two right-hand columns rather than scrolling. */
-@media (min-width: 1600px) and (max-height: 600px) {
-  .alerts { right: calc(env(safe-area-inset-right) + 400px); width: 480px; }
-  .toast { width: 480px; }
-  .app, .app.immersive, .app[data-context="integrated"] { grid-template-columns: minmax(0, 1fr) 360px; }
-  .app[data-context="hud"] {
-    grid-template: 'top rail' auto 'main rail' minmax(0, 1fr) 'status rail' auto / minmax(0, 1fr) 360px;
-  }
-  .app[data-context="hud"] > .statusbar {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-rows: auto;
-  }
-  .app .rail, .app.immersive > .rail {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(5, minmax(48px, 1fr));
-    grid-auto-flow: column;
-  }
+.app {
+  --tap: 48px;
+  --edge-side-surface: linear-gradient(180deg, var(--hull-2), var(--hull));
+  --edge-side-cut: polygon(0 0, calc(100% - var(--cut-s)) 0, 100% var(--cut-s), 100% 100%, 0 100%);
+  grid-template: 'top top rail' auto 'status main rail' minmax(0, 1fr) / 220px minmax(0, 1fr) 184px;
+  gap: 10px;
 }
+.app .rail, .app.immersive > .rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(10, minmax(48px, 1fr));
+  overflow: visible;
+  padding: 0;
+  gap: 6px;
+  border: 0;
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+.app .rail::before, .app .rail::after,
+.app > .statusbar::before, .app > .statusbar::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: var(--edge-side-cut);
+}
+.app .rail::before, .app > .statusbar::before {
+  inset: 0;
+  background: var(--seam);
+}
+.app .rail::after, .app > .statusbar::after {
+  inset: 1px;
+  background: var(--edge-side-surface);
+}
+.app .rail-btn {
+  min-height: 48px;
+  max-height: none;
+  flex-direction: row;
+  gap: 8px;
+  font-size: 20px;
+  letter-spacing: .03em;
+  padding: 4px;
+}
+.app.immersive { grid-template: 'top rail' auto 'main rail' minmax(0, 1fr) / minmax(0, 1fr) 184px; }
+.app .topbar .pill, .app .topbar .clock small { font-size: 18px; }
+.app .topbar-status { align-self: start; }
+.app :is(.pill.clock, .mx-clock) {
+  display: flex;
+  flex: 0 0 auto;
+  width: max-content;
+  height: 48px;
+  min-height: 48px;
+  align-self: start;
+  align-items: flex-end;
+  justify-content: start;
+  gap: 4px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--line);
+  text-align: right;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.app :is(.pill.clock, .mx-clock) strong {
+  position: relative;
+  display: block;
+  width: 5ch;
+  font: 500 22px/24px var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .06em;
+  text-align: right;
+  text-transform: uppercase;
+}
+.app :is(.pill.clock, .mx-clock) small {
+  display: block;
+  width: max-content;
+  font: 500 18px/20px var(--display);
+  letter-spacing: .03em;
+  text-align: right;
+  text-transform: uppercase;
+}
+.app .mx-clock .mx-focus-dot { position: absolute; left: 0; top: 8px; }
+.app .pill.clock .clock-reading strong { text-align: left; }
+.app .topbar :is(button, select) { min-width: 48px; min-height: 48px; font-size: 18px; }
+/* Notices are siblings of the shell. Keep both stacks separate and clear of
+   the ten navigation targets; long messages scroll instead of covering them. */
+.toast {
+  left: calc(env(safe-area-inset-left) + 24px);
+  right: auto;
+  bottom: 24px;
+  width: 560px;
+  max-height: calc(100dvh - 108px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.toast-head { font-size: 18px; line-height: 1.2; letter-spacing: .03em; }
+.toast-title { font-size: 22px; }
+.toast-sub, .toast .badge { font-size: 18px; }
+.toast-link { min-width: 48px; min-height: 48px; font-size: 20px; }
+.alerts {
+  right: calc(env(safe-area-inset-right) + 224px);
+  width: 560px;
+  max-height: calc(100dvh - 108px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.alert { flex: none; }
+.alert-text { min-height: 48px; align-content: center; }
+.alert-text strong { font-size: 20px; overflow-wrap: anywhere; }
+.alert-text span { font-size: 18px; }
+/* Task overlays take precedence over passive notices. The emergency dock
+   stays reachable even before its cover is opened. */
+.app:has(.mx-overlay) { z-index: 46; }
+:is(.toast, .alerts) :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* A composition owns its context: opt out of the legacy HUD only once
+   location, ship, session and shard have been integrated into that view. */
+.app[data-context="integrated"] {
+  grid-template: 'top rail' auto 'main rail' minmax(0, 1fr) / minmax(0, 1fr) 184px;
+}
+.app[data-context="integrated"] > .statusbar { display: none; }
+/* Context beside the content recovers height without dropping HUD fields. */
+.app > .statusbar {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(6, auto);
+  align-content: space-around;
+  margin: 0;
+  min-height: 0;
+}
+.app > .statusbar .status-emblem { display: none; }
+.app > .statusbar .seg-hud { padding: 6px 12px; gap: 8px; border-left: 0; }
+.app > .statusbar .k { font-size: 18px; color: var(--muted); }
+.app > .statusbar .v { font-size: 20px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.app[data-context="integrated"] .view { overflow: hidden; height: 100%; }
+.now-layout {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1.1fr 1.3fr;
+  grid-template-rows: minmax(0, .7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  font-size: 20px;
+}
+.now-layout .now-context {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+}
+.now-layout .now-activity { display: contents; }
+.now-layout .now-missions { grid-column: 2; grid-row: 1 / 3; }
+.now-layout .now-session { grid-column: 3; grid-row: 1 / 3; }
+.now-layout .now-events { grid-column: 4; grid-row: 1 / 3; }
+.now-layout .panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.now-layout :is(.big, .mission .t) { font-size: 22px; white-space: normal; }
+.now-layout .ev .txt { font-size: 20px; }
+.now-layout :is(.label, .sub, .badge, .kv, .mission .o, .stat .k, .ev .time, .empty) { font-size: 18px; }
+.now-layout .stat .v { font-size: 24px; }
+.now-layout .stat-grid { gap: 12px 0; }
+.now-layout .stat { padding: 0 8px; }
+.now-layout .now-shard { display: block; margin-bottom: 10px; }
+.now-layout :is(a, button, select) { min-height: 48px; min-width: 48px; font-size: 20px; }
+.now-layout a { display: inline-flex; align-items: center; }
+.now-layout .panel:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.app[data-context="integrated"] .soon-view p { font-size: 20px; }

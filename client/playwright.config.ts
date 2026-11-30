@@ -10,6 +10,7 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     browserName: 'chromium',
+    viewport: { width: 2560, height: 720 },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

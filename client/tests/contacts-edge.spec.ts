@@ -4,23 +4,6 @@ import { setPreferences } from './edge-fixture';
 
 test.use({ viewport: { width: 2560, height: 720 }, hasTouch: true });
 
-for (const viewport of [{ width: 1280, height: 800 }, { width: 1707, height: 1100 }, { width: 800, height: 1100 }]) {
-  test(`contact details retain traditional sizing without horizontal scrolling at ${viewport.width}x${viewport.height}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await contactsFixture(page);
-    await page.goto(`/#contactos/${longName}`);
-    const detail = page.getByRole('region', { name: 'Contact details' });
-    await expect(detail.getByRole('textbox', { name: 'Your note' })).toBeVisible();
-    await expect(detail.getByText('shared sessions', { exact: true })).toHaveCSS('font-size', '11px');
-    const horizontalOverflows = await detail.evaluate(el => [el, ...el.querySelectorAll('*')]
-      .filter(node => ['auto', 'scroll'].includes(getComputedStyle(node).overflowX) && node.scrollWidth > node.clientWidth + 1)
-      .map(node => node.getAttribute('aria-label') || node.tagName));
-    expect(horizontalOverflows).toEqual([]);
-    await detail.getByText(`History with ${longName}`, { exact: true }).scrollIntoViewIfNeeded();
-    await expect(detail.getByText(`History with ${longName}`, { exact: true })).toBeInViewport();
-  });
-}
-
 test('panoramic contact context stays visible while records and notes grow', async ({ page }) => {
   await contactsFixture(page);
   await page.goto('/#contactos');

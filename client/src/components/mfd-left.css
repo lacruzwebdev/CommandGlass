@@ -26,7 +26,3 @@
 .mfd-left-cover[aria-expanded="true"] { color: var(--amber); }
 .mfd-left .mfd-left-emergency .mpad { padding: 6px; gap: 2px; }
 .mfd-left .mfd-left-emergency .mpad svg { color: inherit; }
-@media (max-width: 1800px) {
-  .mfd-left-inset { gap: 8px; padding: 8px; grid-template-columns: minmax(76px, .8fr) minmax(0, 1.2fr); }
-  .mfd-left-cover { flex-wrap: wrap; gap: 4px; }
-}

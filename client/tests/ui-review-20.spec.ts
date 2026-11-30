@@ -104,15 +104,3 @@ test('debug pause holds received values until resume and IFCS stays uninterprete
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Next received record', exact: true })).toBeVisible();
 });
-
-test('non-Edge preserves navigation and readable telemetry outside the panoramic composition', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await telemetryFixture(page);
-  await page.goto('/#telemetria');
-  await expect(page.getByRole('region', { name: 'Ship', exact: true })).toBeVisible();
-  await expect(page.getByRole('status', { name: 'Ship status' })).toHaveCount(0);
-  await expect(page.getByText('WPN', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole('tab', { name: 'Debug', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
-});

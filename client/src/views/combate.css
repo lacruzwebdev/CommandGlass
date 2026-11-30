@@ -1,60 +1,43 @@
-/* Combat keeps its traditional flowing layout outside the panoramic Edge. */
-@media (min-width: 1600px) and (max-height: 900px) {
-  .combat-layout {
-    height: 100%;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr);
-    grid-template-rows: auto repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .combat-layout .combat-pair { display: contents; }
-  .combat-layout .panel {
-    min-height: 0;
-    min-width: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-    clip-path: none;
-  }
-  .combat-layout .panel:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -4px;
-  }
-  .combat-layout .combat-summary { grid-column: 1 / -1; }
-  .combat-layout .combat-history { grid-column: 3; grid-row: 2 / 4; }
-  .combat-layout :is(.label, .brief-h, .stat .k, .day-head, .faint, .empty) {
-    font-size: 18px;
-    line-height: 1.35;
-  }
-  .combat-layout :is(.kind-name, .kind-num, .kv) { font-size: 20px; line-height: 1.4; }
-  .combat-layout .stat .v { font-size: 36px; }
-  .combat-layout .kind-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .combat-layout .kind-name { overflow-wrap: anywhere; }
-  .combat-layout .kind-num { grid-column: 2; grid-row: 1; }
-  .combat-layout .kind-bar { grid-column: 1 / -1; height: 8px; }
-  .combat-layout .kv { align-items: start; gap: 12px; padding-block: 12px; }
-  .combat-layout .kv > :first-child { min-width: 0; overflow-wrap: anywhere; }
-  .combat-layout .faint { color: var(--muted); }
-  .combat-layout .combat-error { display: flex; align-items: center; gap: 16px; font-size: 20px; }
-  .combat-layout .combat-error .chip { min-width: 48px; min-height: 48px; font-size: 20px; }
+.combat-layout {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr);
+  grid-template-rows: auto repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
-
-/* Stress-height viewports use one row of independently scrollable records. */
-@media (min-width: 1600px) and (max-height: 600px) {
-  .combat-layout {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 10px;
-  }
-  .combat-layout .panel:not(.headed-panel), .combat-layout .panel-body { padding: 8px 10px; }
-  .combat-layout .combat-history { grid-column: 5; grid-row: 2; }
-  .combat-layout .label { margin: -2px -10px 8px; padding: 0 10px 8px; }
-  .combat-layout .stat .v { font-size: 32px; }
-  .combat-layout .kv { flex-wrap: wrap; }
+.combat-layout .combat-pair { display: contents; }
+.combat-layout .panel {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  clip-path: none;
 }
+.combat-layout .panel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+.combat-layout .combat-summary { grid-column: 1 / -1; }
+.combat-layout .combat-history { grid-column: 3; grid-row: 2 / 4; }
+.combat-layout :is(.label, .brief-h, .stat .k, .day-head, .faint, .empty) {
+  font-size: 18px;
+  line-height: 1.35;
+}
+.combat-layout :is(.kind-name, .kind-num, .kv) { font-size: 20px; line-height: 1.4; }
+.combat-layout .stat .v { font-size: 36px; }
+.combat-layout .kind-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.combat-layout .kind-name { overflow-wrap: anywhere; }
+.combat-layout .kind-num { grid-column: 2; grid-row: 1; }
+.combat-layout .kind-bar { grid-column: 1 / -1; height: 8px; }
+.combat-layout .kv { align-items: start; gap: 12px; padding-block: 12px; }
+.combat-layout .kv > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.combat-layout .faint { color: var(--muted); }
+.combat-layout .combat-error { display: flex; align-items: center; gap: 16px; font-size: 20px; }
+.combat-layout .combat-error .chip { min-width: 48px; min-height: 48px; font-size: 20px; }

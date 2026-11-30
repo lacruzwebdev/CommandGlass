@@ -29,5 +29,8 @@ Tema de fabricante que se muestra en la aplicación, fijado manualmente o resuel
 **Vehículo activo en telemetría**:
 Vehículo que el juego comunica en la telemetría actual, independientemente del rol del jugador o de la propiedad del vehículo. Es distinto de la nave registrada en el log o consultada en el hangar.
 
+**Consola táctil**:
+Superficie de CommandGlass que se usa en la Corsair Xeneon Edge. Incluye las diez secciones de la navegación derecha. Ajustes es una ventana independiente en el otro monitor.
+
 **Página del MFD**:
 Cada una de las vistas de la sección central de Controles, como energía o configuración.
