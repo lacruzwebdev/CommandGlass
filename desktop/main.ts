@@ -11,6 +11,7 @@ import { createScreens, MAX_SCREENS } from './screens.ts';
 import { WorkerRequests } from './worker-requests.ts';
 import { WorkerKeyboard } from './worker-keyboard.ts';
 import { registerApplicationIpc } from './application-ipc.ts';
+import { registerPlannerIpc } from './planner-ipc.ts';
 import { WorkerLive } from './worker-live.ts';
 import { registerLiveIpc } from './live-ipc.ts';
 
@@ -521,6 +522,7 @@ function registerIpc() {
     () => T('Guardar informe de diagnóstico', 'Save diagnostic report'));
   const fromSettings = (e: Electron.IpcMainInvokeEvent) => fromOurPage(e) && e.sender === win?.webContents
     && e.senderFrame!.url.split('#')[0] === settingsUrl;
+  registerPlannerIpc(applicationRequests, fromSettings);
   ipcMain.handle('cg:choose-game-dir', async (e) => {
     if (!fromSettings(e) || !win) return { ok: false, message: T('No permitido.', 'Not allowed.') };
     const r = await dialog.showOpenDialog(win, {

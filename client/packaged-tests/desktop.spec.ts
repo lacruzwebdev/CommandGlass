@@ -40,6 +40,148 @@ test('installed worker includes a loadable Windows HID backend', () => {
   expect(result.trim()).toMatch(/^\d+\.\d+\.\d+$/);
 });
 
+test('packaged Planner consults both profiles offline and keeps independent selections across restarts', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'cg-packaged-planner-'));
+  const profile = join(directory, 'profile');
+  const game = join(directory, 'LIVE');
+  mkdirSync(game);
+  writeFileSync(join(game, 'Game.log'), '');
+  const launch = () => electron.launch({
+    executablePath: resolve('../release/win-unpacked/CommandGlass.exe'),
+    args: [`--user-data-dir=${profile}`, '--lang=en-US', '--host-resolver-rules=MAP * ~NOTFOUND'],
+    env: { ...process.env, SC_GAME_DIR: game },
+  });
+  const citizen = resolve('../server/test/fixtures/planner-citizen.xml');
+  const gremlin = resolve('../server/test/fixtures/planner-gremlin.xml');
+  const updated = join(directory, 'updated.xml');
+  let app: ElectronApplication | undefined;
+  try {
+    app = await launch();
+    let page = await settingsWindow(app);
+    async function open() {
+      await page.evaluate(() => window.commandglassApplication.updatePreferences({ lang: 'en', theme: 'Anvil' }));
+      await page.getByRole('button', { name: 'Explore bindings' }).click();
+    }
+    async function choose(file: string, button: string) {
+      await app!.evaluate(({ dialog }, chosen) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });
+      }, file);
+      await page.getByRole('button', { name: button, exact: true }).click();
+    }
+    async function capture(state: string) {
+      const output = process.env.CG_EVIDENCE;
+      if (!output) return;
+      mkdirSync(output, { recursive: true });
+      const name = `packaged-planner-${state}`;
+      await page.screenshot({ path: join(output, `${name}.png`), animations: 'disabled' });
+      const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+      writeFileSync(join(output, `${name}.json`), JSON.stringify({ state, commit: git('rev-parse', 'HEAD'),
+        branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
+        viewport: await page.evaluate(() => ({ width: innerWidth, height: innerHeight })), theme: 'Anvil', lang: 'en',
+        simulated: true, data: 'server/test/fixtures/planner-{citizen,gremlin}.xml', files: [`${name}.png`],
+      }, null, 2));
+    }
+    await open();
+    const photo = () => page.locator('.planner-photo img');
+    await expect.poll(() => photo().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(540);
+    await expect(page.getByRole('button', { name: 'Photo: A1' })).toBeVisible();
+    await capture('clean-map');
+    await choose(citizen, 'Import SC');
+    await expect(page.getByText(`SC: ${citizen}`, { exact: true })).toBeVisible();
+    await app.close();
+    app = await launch();
+    page = await settingsWindow(app);
+    await open();
+    await expect(page.getByText(`SC: ${citizen}`, { exact: true })).toBeVisible();
+    await choose(gremlin, 'Import Gremlin');
+    await page.getByLabel('Gremlin mode').selectOption('Flight');
+    const detail = page.getByRole('region', { name: 'Assignments' });
+    const controls = page.getByRole('region', { name: 'Controls', exact: true });
+    await controls.getByRole('button', { name: /^D1 / }).click();
+    await expect(page.getByRole('button', { name: 'Trigger', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await controls.getByRole('button', { name: /^A3 / }).click();
+    await expect(detail).toContainText('Inherited from Base');
+    await expect(detail).toContainText('Hold');
+    await expect(detail).toContainText('Double tap');
+    await expect(detail).toContainText('up');
+    await expect(detail).toContainText('+MOD');
+    await page.getByLabel('Compare +MOD').uncheck();
+    await expect(detail).not.toContainText('+MOD');
+    await page.getByLabel('Compare +MOD').check();
+    await page.getByLabel('Context', { exact: true }).selectOption('Gremlin');
+    await expect(detail).toContainText('Local action');
+    await expect(detail).toContainText('+MOD');
+    await capture('modifier-local');
+    await page.getByLabel('Context', { exact: true }).selectOption('');
+    await page.getByRole('button', { name: 'Photo: A1' }).click();
+    await page.getByRole('button', { name: 'Photo: A3' }).click();
+    await expect(detail.getByRole('heading', { name: 'Boost', exact: true })).toBeVisible();
+    await page.getByLabel('Context', { exact: true }).selectOption('eva');
+    await expect(detail.getByRole('heading', { name: 'eva use' })).toBeVisible();
+    await expect(detail.getByRole('heading', { name: 'Boost', exact: true })).toHaveCount(0);
+    await page.getByLabel('Context', { exact: true }).selectOption('');
+    await detail.getByText('Chain and original name').first().click();
+    await expect(detail.locator('code').first()).toContainText('js2_button7');
+    await expect(detail.locator('code').first()).toContainText('v_boost');
+    await capture('inherited-a3-chain');
+    const visible = await page.screenshot({ animations: 'disabled' });
+    const png = join(directory, 'selection.png');
+    await app.evaluate(({ dialog }, path) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: path }); }, png);
+    await page.getByRole('button', { name: 'PNG' }).click();
+    await expect.poll(() => existsSync(png)).toBe(true);
+    const exported = readFileSync(png);
+    expect(exported.subarray(1, 4).toString()).toBe('PNG');
+    expect(exported.readUInt32BE(16)).toBeGreaterThan(600);
+    expect(exported.length).toBeGreaterThan(30_000);
+    // Compare the actual rendered photo and expanded chain, allowing for the
+    // PNG button gaining hover/focus between the screenshot and the export.
+    const difference = await app.evaluate(({ nativeImage }, [before, after]) => {
+      const pixels = (png: string) => nativeImage.createFromBuffer(Buffer.from(png, 'base64'))
+        .resize({ width: 240, height: 150 }).toBitmap();
+      const a = pixels(before!), b = pixels(after!);
+      return a.reduce((sum, value, i) => sum + Math.abs(value - b[i]!), 0) / a.length;
+    }, [visible.toString('base64'), exported.toString('base64')]);
+    expect(difference).toBeLessThan(3);
+    await page.getByRole('button', { name: 'SEM', exact: true }).click();
+    await expect(detail).toContainText('SEM candidate');
+    await capture('sem-candidates');
+    await page.getByRole('button', { name: 'Right', exact: true }).click();
+    await page.getByRole('button', { name: 'Side', exact: true }).click();
+    await capture('right-side');
+    const mapBounds = await photo().boundingBox();
+    await choose(citizen, 'Import Gremlin');
+    await expect(page.getByRole('alert')).toContainText('Expected profile XML');
+    expect(await photo().boundingBox()).toEqual(mapBounds);
+    await expect(page.getByText(`Gremlin: ${gremlin}`, { exact: true })).toBeVisible();
+    await capture('invalid-import');
+    writeFileSync(updated, readFileSync(citizen, 'utf8').replace('v_boost', 'new_boost'));
+    await choose(updated, 'Import SC');
+    await page.getByRole('button', { name: 'Left', exact: true }).click();
+    await page.getByRole('button', { name: 'Photo: A3' }).click();
+    await expect(detail.getByRole('heading', { name: 'new boost' })).toBeVisible();
+    writeFileSync(updated, readFileSync(citizen, 'utf8').replace('v_boost', 'latest_boost'));
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(detail.getByRole('heading', { name: 'latest boost' })).toBeVisible();
+    rmSync(updated);
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.getByRole('alert')).toContainText('updated.xml');
+    await expect(detail.getByRole('heading', { name: 'latest boost' })).toHaveCount(0);
+    await page.getByRole('button', { name: /← Settings/ }).click();
+    await expect(page.getByRole('button', { name: 'Explore bindings' })).toBeVisible();
+    writeFileSync(updated, readFileSync(citizen, 'utf8').replace('v_boost', 'latest_boost'));
+    await app.close();
+    app = await launch();
+    page = await settingsWindow(app);
+    await open();
+    await expect(page.getByText(`SC: ${updated}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Gremlin: ${gremlin}`, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Photo: A3' }).click();
+    await expect(page.getByRole('heading', { name: 'Latest boost', exact: true })).toBeVisible();
+  } finally {
+    try { await app?.close(); } finally { rmSync(directory, { recursive: true, force: true, maxRetries: 5 }); }
+  }
+});
+
 test('installed layout opens both sandboxed pages and shares preferences without an application listener', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'cg-package-'));
   const game = join(dir, 'LIVE');

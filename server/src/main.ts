@@ -141,7 +141,7 @@ const subscriptions = serveLive(parent, live);
 const desktop = desktopOperations(() => ({ config, store, tailer, devices: subscriptions.devices(),
   sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: uex.configured } },
 }), () => uex.configured);
-serveApplication(parent, { balance, trade, telemetry, ...economyCapabilities, combat, ships, archive, map, contracts, contacts, desktop, history, preferences, controls });
+serveApplication(parent, { plannerDirectory: SHARED_DIR, balance, trade, telemetry, ...economyCapabilities, combat, ships, archive, map, contracts, contacts, desktop, history, preferences, controls });
 
 started = true;
 parent.postMessage({ type: 'ready' });

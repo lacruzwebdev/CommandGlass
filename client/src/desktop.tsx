@@ -17,6 +17,7 @@ import { hhmm } from './format.ts';
 import { LangProvider, LangSwitch, useLang, useTheme } from './lang.tsx';
 import { startClientLog } from './clientLog.ts';
 import { Diagnostics } from './components/Diagnostics.tsx';
+import { Planner } from './components/Planner.tsx';
 
 startClientLog('ventana del PC');
 
@@ -228,6 +229,8 @@ function useDesktopInfo() {
 
 function Desktop() {
   const { t } = useLang();
+  const [planner, setPlanner] = useState(false);
+  const openPlanner = <button className="desk-update-check" onClick={() => setPlanner(true)}>{t('Explorar bindings', 'Explore bindings')}</button>;
   const { theme, preference, setTheme: chooseTheme } = useTheme();
   const { info, error } = useDesktopInfo();
   const [atLogin, setAtLogin] = useState<boolean | null>(null);
@@ -293,8 +296,9 @@ function Desktop() {
     if (v !== null) setAtLogin(v);
   };
 
+  if (planner) return <Planner onBack={() => setPlanner(false)} />;
   if (info && !info.uexConfigured) {
-    return <Setup info={info} chooseDir={chooseDir} choosing={choosing} dirMsg={dirMsg} theme={theme} preference={preference} onThemeChange={chooseTheme} />;
+    return <Setup openPlanner={openPlanner} info={info} chooseDir={chooseDir} choosing={choosing} dirMsg={dirMsg} theme={theme} preference={preference} onThemeChange={chooseTheme} />;
   }
 
   return (
@@ -306,6 +310,7 @@ function Desktop() {
           <p className="faint">{t('Tu mobiGlas para Star Citizen', 'Your mobiGlas for Star Citizen')}{info ? ` · ${info.version}` : ''}</p>
         </div>
         <div className="desk-head-tools">
+          {openPlanner}
           <UpdateNotice />
           <LangSwitch />
           <ThemeSwitch preference={preference} theme={theme} onThemeChange={chooseTheme} />
@@ -612,7 +617,7 @@ function DesktopFooter({ children }: { children?: ReactNode }) {
  * Configuración inicial (obligatoria): carpeta de Star Citizen y token de UEX.
  * Una vez guardado el token se muestran los ajustes y el selector de pantallas.
  */
-function Setup({ info, chooseDir, choosing, dirMsg, theme, preference, onThemeChange }: { info: DesktopInfo; chooseDir: () => void; choosing: boolean; dirMsg: string | null; theme: ManufacturerTheme; preference: ThemePreference; onThemeChange: (theme: string) => void }) {
+function Setup({ openPlanner, info, chooseDir, choosing, dirMsg, theme, preference, onThemeChange }: { openPlanner: ReactNode; info: DesktopInfo; chooseDir: () => void; choosing: boolean; dirMsg: string | null; theme: ManufacturerTheme; preference: ThemePreference; onThemeChange: (theme: string) => void }) {
   const { t } = useLang();
   const [token, setToken] = useState('');
   const [state, setState] = useState<{ k: 'idle' | 'saving' | 'saved' | 'error'; msg?: string }>({ k: 'idle' });
@@ -637,7 +642,8 @@ function Setup({ info, chooseDir, choosing, dirMsg, theme, preference, onThemeCh
           <h1>CommandGlass</h1>
           <p className="faint">{t('Configuración inicial', 'Initial setup')} · {info.version}</p>
         </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 14 }}>
+            {openPlanner}
           <LangSwitch />
           <ThemeSwitch preference={preference} theme={theme} onThemeChange={onThemeChange} />
           <MadeByCommunity />

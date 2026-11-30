@@ -139,25 +139,38 @@ const desktop = desktopOperations(() => ({ config, store, tailer, devices: subsc
 let delayPreferenceReply = false;
 let preferenceReply: unknown;
 const preferenceRequests = new Set<number>();
+let delayPlanner = false;
+let plannerWaiting: (() => void) | undefined;
+let plannerPending = false;
+const plannerRequests = new Set<number>();
 serveApplication({
   on(_event, listener) {
     return parent.on('message', event => {
       const message = event.data as { operation?: string; id: number };
       if (message.operation === 'updatePreferences') preferenceRequests.add(message.id);
+      if (message.operation === 'planner' && delayPlanner) plannerRequests.add(message.id);
       listener(event);
     });
   },
   postMessage(message) {
     const result = message as { id: number };
+    if (plannerRequests.delete(result.id)) {
+      parent.postMessage({ type: 'fixture:retired-reply', result: message });
+      plannerPending = true;
+      plannerWaiting?.();
+      return;
+    }
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, combat, ships, archive, contracts, contacts, desktop, preferences, history, controls, map, ...capabilities });
+}, { plannerDirectory: dir, telemetry, balance, trade, combat, ships, archive, contracts, contacts, desktop, preferences, history, controls, map, ...capabilities });
 parent.postMessage({ type: 'ready' });
 parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'planner-delay') delayPlanner = true;
+  if (command === 'planner-waiting' && !plannerPending) await new Promise<void>(resolve => { plannerWaiting = resolve; });
   if (command === 'block-worker') {
     parent.postMessage({ type: 'fixture:done', id: message.id });
     const gate = join(dir, 'block-worker');

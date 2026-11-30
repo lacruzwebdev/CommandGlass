@@ -1,0 +1,47 @@
+.desk.planner {
+  min-height: 0; padding: clamp(10px, 1.6vw, 26px); gap: 10px;
+  background: linear-gradient(125deg, var(--bg), var(--panel)); color: var(--frost);
+}
+.planner header, .planner-toolbar, .planner-buttons, .planner nav, .planner-paths {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.planner header, .planner-toolbar { justify-content: space-between; }
+.planner-heading { display: flex; align-items: center; gap: 12px; }
+.planner-heading img { width: 46px; height: 44px; object-fit: contain; filter: brightness(0) invert(1); }
+.planner h1, .planner h2, .planner h3 { margin: 0; font-family: var(--display); line-height: 1.15; }
+.planner h1 { font-size: clamp(22px, 2.5vw, 36px); }
+.planner h2 { font-size: 22px; }
+.planner small, .planner footer, .planner-toolbar label, .planner-paths { color: var(--muted); font-size: 13px; }
+.planner button, .planner select, .planner input:not([type=checkbox]) {
+  font: inherit; background: var(--panel-2); color: var(--frost); border: 1px solid var(--seam);
+  border-radius: var(--r-ctl); padding: 5px 10px; min-height: 32px;
+}
+.planner button, .planner summary { cursor: pointer; }
+.planner button:hover, .planner button:focus-visible, .planner button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.planner button[aria-pressed=true] { background: var(--accent-dim); }
+.planner button:disabled { opacity: .55; }
+.planner-toolbar nav { margin-right: auto; }
+.planner-toolbar label { display: grid; gap: 2px; }
+.planner-toolbar label.compare { display: flex; align-items: center; }
+.planner-paths span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 49%; }
+.planner-columns { flex: 1; min-height: 0; display: grid; gap: clamp(8px, 1vw, 18px); grid-template-columns: minmax(115px, 15fr) minmax(220px, 56fr) minmax(200px, 29fr); }
+.planner-columns section { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+.planner-list, .planner-detail { padding: clamp(8px, 1.1vw, 18px); border: 1px solid var(--seam); border-radius: 9px; background: var(--panel); }
+.planner-list h2, .planner-detail > small, .planner header small { text-transform: uppercase; letter-spacing: .09em; color: var(--accent); font: 600 13px var(--display); }
+.planner-scroll { overflow: auto; scrollbar-gutter: stable; min-height: 0; }
+.planner-list button, .planner-entries button { width: 100%; margin-bottom: 4px; }
+.planner-list button small, .planner-entries button small { display: block; }
+.planner-photo { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.planner-photo img, .planner-photo svg, .planner-photo button { position: absolute; }
+.planner-photo svg { inset: 0; pointer-events: none; }
+.planner-photo g { stroke: var(--accent); fill: var(--accent); opacity: .65; }
+.planner-photo g.lit { stroke-width: 2.5; opacity: 1; }
+.planner-photo button { transform: translate(-50%, -50%); font: 600 13px var(--display); }
+.planner-assignment { border: 1px solid var(--seam); border-left: 3px solid #5bb9ff; border-radius: 5px;
+  background: linear-gradient(105deg, #5bb9ff14, transparent); padding: 12px; display: grid; gap: 3px; overflow-wrap: anywhere; margin-bottom: 8px; }
+.planner-assignment.modifier { border-left-color: #ffb45f; background: linear-gradient(105deg, #ffb45f19, transparent); }
+.planner-assignment small { color: #80caff; font-weight: 700; }
+.planner-assignment.modifier small { color: #ffc888; }
+.planner-assignment span, .planner-assignment b { font-size: 14px; }
+.planner-assignment code { white-space: pre-wrap; font-size: 12px; }
+.planner aside { position: absolute; z-index: 5; right: 20px; bottom: 10px; max-width: 64%; padding: 8px 14px; border: 1px solid var(--accent); background: var(--panel); overflow-wrap: anywhere; }
