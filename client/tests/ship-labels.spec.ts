@@ -36,7 +36,10 @@ for (const lang of ['en', 'es'] as const) {
       const seen = new Set<string>();
       const badge = lang === 'en' ? availability === 'unbound' ? 'Unbound' : 'Unavailable'
         : availability === 'unbound' ? 'Sin tecla' : 'No disponible';
-      for (const tab of await page.getByRole('tablist', { name: lang === 'en' ? 'Flight controls' : 'Controles de vuelo' }).getByRole('tab').all()) {
+      const tabs = page.getByRole('tablist', { name: lang === 'en' ? 'Flight controls' : 'Controles de vuelo' }).getByRole('tab');
+      await expect(tabs.first()).toBeVisible();
+      await expect(page.getByRole('button', { name: `${lang === 'en' ? 'Main power' : 'Alimentación general'}, ${badge}`, exact: true })).toBeVisible();
+      for (const tab of await tabs.all()) {
         await tab.click();
         for (const [id, en, es] of actions) {
           const button = page.getByRole('button', { name: `${lang === 'en' ? en : es}, ${badge}`, exact: true });

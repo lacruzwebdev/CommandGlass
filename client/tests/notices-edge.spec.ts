@@ -76,6 +76,7 @@ test('dismissing a focused alert lets remaining and future alerts expire', async
 });
 
 test('all three sources stack LIFO without dropping entries or moving controls', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await setup(page);
   const controls = page.getByRole('region', { name: 'Power', exact: true }).getByRole('button');
   const geometry = () => Promise.all([controls.first(), page.getByRole('navigation', { name: 'Sections' })].map(x => x.boundingBox()));
