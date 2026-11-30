@@ -1,6 +1,6 @@
 import type { Controls, ControlRequest, Delivery } from '../../../modules/controls/index.ts';
 import { tx } from '../i18n.ts';
-import { runAsAdminMarked } from '../game/keysender.ts';
+import { runAsAdminMarked } from '../native/index.ts';
 
 export async function sendControl(controls: Controls, request: ControlRequest) {
   const result = await controls.send(request);

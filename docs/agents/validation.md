@@ -22,7 +22,7 @@ sirven para desarrollo, no para certificar la integración.
 
 Para el MFD usa `npm --prefix client run evidence:mfd`, con `CG_UI_PORT` propio
 y `CG_EVIDENCE` apuntando al directorio de salida compartido. El capturador
-produce Anvil/RSI, Nave/Combate y tapas abiertas/cerradas, con metadatos Git
+produce los cuatro temas de fabricante, las páginas activas de Nave y tapas abiertas/cerradas, con metadatos Git
 y telemetría simulada. Ejecuta desde un árbol limpio para evidencia de entrega.
 Checks también ejecuta este capturador y publica `mfd-integrated-evidence`
 con las capturas y metadatos del commit verificado.

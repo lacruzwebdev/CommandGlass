@@ -41,10 +41,68 @@ test('architecture CLI rejects cycles even through dynamic imports and re-export
   assert.match(result.stderr, /dependency cycle/);
 });
 
-test('architecture CLI requires explicit legacy inventory for unmigrated runtime code', (t) => {
-  const result = check(t, { 'server/src/unclassified.ts': 'export const value = 1;' });
+test('new renderer files and shared contracts cannot smuggle native dependencies through helpers', (t) => {
+  const result = check(t, {
+    'client/src/widget.ts': "import '../../shared/widget.js'; import 'fs/promises';",
+    'shared/widget.ts': "export * from '../server/src/store/db.ts';",
+    'server/src/store/db.ts': "import 'node:sqlite';",
+  });
   assert.equal(result.status, 1);
+  assert.match(result.stderr, /presentation transport bypass.*fs\/promises/);
+  assert.match(result.stderr, /shared.*forbidden dependency.*store\/db/);
+});
+
+test('runtime cycles include TypeScript targets referenced by JavaScript specifiers', t => {
+  const result = check(t, {
+    'desktop/first.ts': "export * from './second.js';",
+    'desktop/second.ts': "import './first.js';",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /dependency cycle/);
+});
+
+test('worker rules and bootstrap adapters cannot pull in persistence and presentation respectively', t => {
+  const result = check(t, {
+    'server/src/parser/project.ts': "import '../store/db.ts';",
+    'server/src/store/db.ts': "import 'node:sqlite';",
+    'server/src/adapters/live.ts': "import 'electron';",
+    'server/src/unclassified/helper.ts': "import 'react';",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /parser\/project.ts: forbidden dependency.*store\/db/);
+  assert.match(result.stderr, /adapters\/live.ts: forbidden dependency electron/);
   assert.match(result.stderr, /unclassified runtime source/);
+});
+
+test('renderer and capability code cannot reintroduce the application HTTP transport via browser globals', t => {
+  const result = check(t, {
+    'client/src/fallback.ts': "export const reconnect = () => new EventSource('/api/stream');",
+    'modules/trade/market.ts': "export const prices = () => globalThis.fetch('/api/trade');",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /fallback.ts: forbidden transport EventSource/);
+  assert.match(result.stderr, /market.ts: forbidden transport fetch/);
+});
+
+test('desktop cannot load SQLite/ingestion through a worker adapter or its native interface', t => {
+  const result = check(t, {
+    'desktop/main.ts': "import '../server/src/adapters/application.ts'; import '../server/src/native/index.ts';",
+    'server/src/adapters/application.ts': '',
+    'server/src/native/index.ts': "export * from '../store/db.ts';",
+    'server/src/store/db.ts': "import 'node:sqlite';",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /desktop\/main.ts: private worker access/);
+  assert.match(result.stderr, /native\/index.ts: forbidden native dependency.*store\/db/);
+});
+
+test('capabilities cannot evade technology rules via a loose modules-root helper', t => {
+  const result = check(t, {
+    'modules/trade/index.ts': "import '../helper.ts';",
+    'modules/helper.ts': "import 'node:sqlite';",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /modules\/helper.ts: unclassified runtime source/);
 });
 
 test('architecture CLI accepts public capability dependencies and technology in adapters', (t) => {

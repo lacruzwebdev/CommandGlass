@@ -15,7 +15,13 @@ test('catalogue loading and failure preserve the complete console and readable f
   });
   await page.goto('/#mandos');
   await expect(page.getByRole('status')).toHaveText('Loading controls…');
+  await page.evaluate(() => document.fonts.ready);
+  const geometry = () => page.locator('.ship-column button').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().toJSON()));
+  const before = await geometry();
+  expect(before.length).toBeGreaterThan(0);
   for (const state of ['loading', 'error', 'toast']) {
+    expect(await geometry()).toEqual(before);
     for (const name of ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency']) {
       const region = page.getByRole('region', { name, exact: true });
       const box = (await region.boundingBox())!;

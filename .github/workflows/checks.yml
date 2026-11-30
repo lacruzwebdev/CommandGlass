@@ -52,6 +52,8 @@ jobs:
         run: npm run test:desktop
       - name: Aplicación empaquetada
         run: npm run test:packaged
+        env:
+          CG_EVIDENCE: ${{ github.workspace }}/client/playwright-evidence/captures
       - name: Capturas del MFD integrado
         run: npm --prefix client run evidence:mfd
         env:

@@ -9,10 +9,11 @@ import { extraActions } from '../tests/mandos-extra-fixture';
 const output = resolve(process.env.CG_EVIDENCE ?? 'playwright-evidence/captures');
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
-for (const theme of ['Anvil', 'RSI']) test(`integrated MFD evidence ${theme}`, async ({ page }) => {
+for (const theme of ['Anvil', 'RSI', 'Grey', 'Drake']) test(`integrated MFD evidence ${theme}`, async ({ page }) => {
   mkdirSync(output, { recursive: true });
   const state = {
     requests: [] as unknown[],
+    error: 'Simulated helper delivery error',
     telemetry: { link: 'live', blocks: { vehicle: 0 }, vehicle: {
       className: 'ANVL Arrow', speed: 123, hydrogen: .75, gear: 3, vtol: 1,
       power: [true, false, true, true, true, true, true, true, false],
@@ -74,11 +75,27 @@ for (const theme of ['Anvil', 'RSI']) test(`integrated MFD evidence ${theme}`, a
       }
     }
   }
+  expect(state.requests).toEqual([]);
+  const geometry = () => page.locator('.ship-column button').evaluateAll(buttons =>
+    buttons.map(button => button.getBoundingClientRect().toJSON()));
+  const before = await geometry();
+  await page.getByRole('button', { name: 'Flight Ready', exact: true }).click();
+  const error = page.getByRole('alert', { name: 'Notice' });
+  await expect(error).toContainText(state.error);
+  const during = await geometry();
+  expect(during).toEqual(before);
+  const filename = `${theme}-Ship-delivery-error-2560x720.png`;
+  await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
+  files.push(filename);
+  await page.getByRole('button', { name: 'Dismiss alert' }).click();
+  await expect(error).toBeHidden();
+  expect(await geometry()).toEqual(before);
   writeFileSync(resolve(output, `${theme}.json`), JSON.stringify({
     commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'),
     workingTree: git('status', '--porcelain'), viewport: { width: 2560, height: 720 },
     theme, lang: 'en', simulated: true, telemetry: state.telemetry, catalog: [...ids], files,
+    deliveryError: state.error, geometry: { before, during },
     reference: 'Issue #49: existing ShipColumn POWER header and ship-console.css; no external image supplied.',
   }, null, 2));
-  expect(state.requests).toEqual([]);
+  expect(state.requests).toHaveLength(1);
 });

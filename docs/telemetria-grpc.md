@@ -377,7 +377,7 @@ aviso visibles desde cualquier sección.
 - **Nada de macros.** La telemetría nunca debe disparar teclas: nada de «si aterriza, saca el
   tren» ni de «si hay misil, lanza contramedidas». En Mandos solo **muestra** el estado. El envío
   sigue siendo una pulsación por cada toque del usuario, como hoy en
-  [`keysender.ts`](../server/src/game/keysender.ts).
+  [`keysender.ts`](../server/src/native/keysender.ts).
 - **Nombres propios.** `name`, `class_name`, `manufacturer`, `seat_name` y `preset_name` se
   muestran tal cual llegan, sin traducir.
 - **Ficheros del juego:** solo lectura, como siempre.

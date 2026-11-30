@@ -1,9 +1,17 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
+function expectNoListener(pid: number) {
+  for (const protocol of ['tcp', 'tcpv6']) {
+    const sockets = execFileSync('netstat.exe', ['-ano', '-p', protocol], { encoding: 'utf8' });
+    // Windows localizes LISTENING; a listener always has an unspecified peer on port zero.
+    expect(sockets).not.toMatch(new RegExp(`(?:0\\.0\\.0\\.0|\\[::\\]):0\\s+\\S+\\s+${pid}\\s*$`, 'm'));
+  }
+}
 
 test('installed layout opens both sandboxed pages and shares preferences without an application listener', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'cg-package-'));
@@ -18,7 +26,7 @@ test('installed layout opens both sandboxed pages and shares preferences without
   try {
     execFileSync(resolve('../node_modules/electron/dist/electron.exe'), [
       resolve('packaged-tests/legacy-profile.cjs'), `--user-data-dir=${join(dir, 'profile')}`,
-    ], { timeout: 15_000 });
+    ], { timeout: 15_000, env: { ...process.env, LEGACY_PORT: String(address.port) } });
     app = await electron.launch({
       executablePath: resolve('../release/win-unpacked/CommandGlass.exe'),
       args: [`--user-data-dir=${join(dir, 'profile')}`, '--host-resolver-rules=MAP * ~NOTFOUND'],
@@ -30,6 +38,10 @@ test('installed layout opens both sandboxed pages and shares preferences without
     await expect(settings).toHaveURL('commandglass://app/desktop.html');
     await expect(settings.locator('#root')).not.toBeEmpty();
     expect(await settings.evaluate(() => localStorage.getItem('cg-alert-sound'))).toBe('1');
+    await expect.poll(() => settings.evaluate(async () => (await window.commandglassApplication.preferences()).body))
+      .toEqual({ lang: 'en', theme: 'Grey' });
+    expect(await settings.evaluate(async () => (await window.commandglassApplication.historyEvents({ session: 42 })).body))
+      .toMatchObject([{ sessionId: 42, summary: 'Pre-upgrade expedition' }]);
     await settings.getByLabel(/^(UEX token|Token de UEX)$/i).fill('bad');
     await settings.getByRole('button', { name: /Check and save|Comprobar y guardar/ }).click();
     await expect(settings.getByRole('alert')).toContainText(/letters and numbers|letras y números/);
@@ -41,8 +53,25 @@ test('installed layout opens both sandboxed pages and shares preferences without
     await expect.poll(() => app!.windows().length).toBe(2);
     const consolePage = app.windows().find(p => p !== settings)!;
     await expect(consolePage).toHaveURL('commandglass://app/index.html');
+    await consolePage.getByRole('button', { name: 'Controls', exact: true }).click();
+    await expect(consolePage.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
+    expect(await consolePage.evaluate(() => JSON.parse(localStorage.getItem('cg-mandos')!))).toEqual({ mode: 'nave' });
     await settings.evaluate(() => window.commandglassApplication.updatePreferences({ theme: 'Anvil' }));
     await expect(consolePage.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+    const output = process.env.CG_EVIDENCE;
+    if (output) {
+      mkdirSync(output, { recursive: true });
+      await expect(settings.locator('.desk')).toHaveAttribute('data-theme', 'Anvil');
+      const filename = 'packaged-settings.png';
+      await settings.screenshot({ path: join(output, filename), animations: 'disabled' });
+      const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+      writeFileSync(join(output, 'packaged-settings.json'), JSON.stringify({
+        commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
+        viewport: await settings.evaluate(() => ({ width: innerWidth, height: innerHeight })),
+        theme: 'Anvil', lang: 'en', simulated: true, profile: 'packaged-tests/legacy-profile.cjs',
+        files: [filename],
+      }, null, 2));
+    }
     for (const page of [settings, consolePage]) {
       const assets = await page.evaluate(async () => {
         await document.fonts.ready;
@@ -57,13 +86,31 @@ test('installed layout opens both sandboxed pages and shares preferences without
     }
     const worker = await app.evaluate(({ app }) => app.getAppMetrics().find(p => p.type === 'Utility' && p.name?.startsWith('CommandGlass'))?.pid);
     expect(worker).toBeTruthy();
-    const sockets = execFileSync('netstat.exe', ['-ano', '-p', 'tcp'], { encoding: 'utf8' });
-    // Windows localizes LISTENING; a TCP listener always has an unspecified peer on port zero.
-    expect(sockets).not.toMatch(new RegExp(`(?:0\\.0\\.0\\.0|\\[::\\]):0\\s+\\S+\\s+${worker}\\s*$`, 'm'));
+    expectNoListener(worker!);
   } finally {
     try { await app?.close(); } finally {
       blocker.close();
       rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
     }
+  }
+});
+
+test('ordinary packaged startup has no main-process TCP listener', async () => {
+  // Playwright's Electron driver opens debugging sockets in main. Start like the installed shortcut.
+  const profile = mkdtempSync(join(tmpdir(), 'cg-shortcut-'));
+  const game = join(profile, 'LIVE');
+  mkdirSync(game);
+  writeFileSync(join(game, 'Game.log'), '');
+  const child = spawn(resolve('../release/win-unpacked/CommandGlass.exe'), [
+    `--user-data-dir=${profile}`, '--host-resolver-rules=MAP * ~NOTFOUND',
+  ], { env: { ...process.env, SC_GAME_DIR: game }, stdio: 'ignore' });
+  try {
+    const log = join(profile, 'logs', 'servidor.log');
+    await expect.poll(() => existsSync(log) && readFileSync(log, 'utf8').includes(`[desktop] ready pid=${child.pid} `),
+      { timeout: 25_000 }).toBe(true);
+    expectNoListener(child.pid!);
+  } finally {
+    if (child.pid && child.exitCode === null) execFileSync('taskkill.exe', ['/PID', String(child.pid), '/T', '/F']);
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   }
 });

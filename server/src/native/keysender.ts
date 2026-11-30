@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { scanKey } from './keys.ts';
-import type { SendPlan } from './bindings.ts';
+import type { SendPlan } from '../../../modules/controls/index.ts';
 
 /**
  * Envía pulsaciones de teclado al juego con SendInput (scan codes), a través de un proceso

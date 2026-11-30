@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { isBuiltin } from 'node:module';
 import ts from 'typescript';
 
 const root = resolve(process.argv[2] ?? '.');
@@ -7,76 +8,78 @@ const paths = [];
 function walk(dir) {
   if (!existsSync(dir)) return;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', 'dist', 'build'].includes(entry.name)) continue;
     const path = join(dir, entry.name);
-    if (['desktop/test', 'desktop/test-dist'].includes(relative(root, path).replaceAll('\\', '/'))) continue;
+    if (['desktop/test', 'desktop/test-dist', 'desktop/build', 'desktop/dist'].includes(relative(root, path).replaceAll('\\', '/'))) continue;
     if (entry.isDirectory()) walk(path);
-    else if (/\.(?:ts|tsx|mjs|js)$/.test(path)) paths.push(path);
+    else if (/\.(?:[cm]?[tj]s|[tj]sx)$/.test(path)) paths.push(path);
   }
 }
 for (const scope of ['modules', 'server/src', 'client/src', 'desktop', 'shared']) walk(join(root, scope));
 const name = path => relative(root, path).replaceAll('\\', '/');
 const capability = path => /^modules\/([^/]+)\//.exec(name(path))?.[1];
 const errors = [];
-const inventoryPath = join(root, 'docs/agents/legacy-architecture.json');
-const inventory = existsSync(inventoryPath) ? JSON.parse(readFileSync(inventoryPath, 'utf8')) : {};
-const legacy = new Set(Object.entries(inventory).flatMap(([dir, files]) => files.map(file => `${dir}/${file}`)));
-const migrated = new Set([
-  'server/src/main.ts', 'client/src/balance.tsx',
-  'client/src/application.ts', 'shared/application-ipc.ts',
-  'desktop/worker-requests.ts', 'desktop/application-ipc.ts', 'desktop/application-preload.ts',
-  'desktop/main.ts', 'desktop/preload.ts', 'desktop/screen-preload.ts', 'desktop/app-origin.ts', 'desktop/app-protocol.ts',
-  'desktop/migrate-storage.ts',
-  'client/src/components/Mercado.tsx',
-  'client/src/live.tsx', 'client/src/stream.ts',
-  'client/src/preferences.ts', 'client/src/lang.tsx', 'client/src/theme.ts',
-  'desktop/worker-live.ts', 'desktop/live-ipc.ts',
-  'client/src/controls/cancellation.tsx', 'client/src/views/Mandos.tsx',
-  'client/src/controls/transport.ts', 'client/src/components/GameFocus.tsx', 'desktop/worker-keyboard.ts',
-  'client/src/components/ShipControls.tsx', 'client/src/components/ShipFlight.tsx',
-  'client/src/components/ShipPages.tsx', 'client/src/components/MfdLeft.tsx',
-  'desktop/ships-ipc.ts',
-  'server/src/game/catalog.ts', 'server/src/store/hangar.ts',
-  'desktop/history-ipc.ts', 'shared/history-ipc.ts',
-  'client/src/views/Bitacora.tsx',
-  'client/src/combat.ts', 'client/src/views/Combate.tsx', 'client/src/views/Comercio.tsx',
-  'client/src/economy.ts',
-  'shared/archive-ipc.ts', 'client/src/views/Archivo.tsx',
-  'client/src/components/SessionSummary.tsx',
-  'client/src/clientLog.ts', 'client/src/desktop.tsx', 'client/src/components/Diagnostics.tsx',
-  'shared/diagnostics-ipc.ts', 'desktop/diagnostics-ipc.ts',
-  'client/src/contacts.ts', 'client/src/views/Contactos.tsx', 'shared/contacts-ipc.ts',
-  'client/src/contracts.ts', 'client/src/views/Contratos.tsx', 'shared/contracts-ipc.ts',
-  'client/src/components/ContractGains.tsx',
-  'client/src/telemetry.ts', 'client/src/telemetry-read.ts', 'client/src/telemetry-types.ts',
-  'client/src/components/Mfd.tsx', 'client/src/views/Telemetria.tsx',
-  'client/src/map-read.ts', 'client/src/views/Mapa.tsx',
-]);
 const graph = new Map(paths.map(path => [path, []]));
+const renderPackage = /^(?:react|react-dom|lucide-react|@fontsource\/[^/]+)(?:\/|$)/;
+const workerRule = /^server\/src\/(?:parser\/|state\/|(?:alerts|i18n)\.ts$)/;
+const native = 'server/src/native/';
+const nativeEntry = `${native}index.ts`;
+const nativePackages = new Set(['node:child_process', 'node:fs', 'node:path', 'node:readline']);
+const workerAdapter = /^server\/src\/(?:(?:adapters|cli|game|ingest|store)\/|(?:main|config|log|zip|diagnostics)\.ts$)/;
+const transports = new Set(['fetch', 'EventSource', 'XMLHttpRequest', 'WebSocket']);
 for (const file of paths) {
-  if (!capability(file) && !name(file).startsWith('server/src/adapters/') && !migrated.has(name(file)) && !legacy.has(name(file))) {
-    errors.push(`${name(file)}: unclassified runtime source; migrate or inventory explicitly`);
+  const origin = name(file);
+  if (origin.startsWith('modules/') && !capability(file)) errors.push(`${origin}: unclassified runtime source; assign a capability`);
+  const worker = origin.startsWith('server/src/');
+  if (worker && !workerRule.test(origin) && !workerAdapter.test(origin) && !origin.startsWith(native)) {
+    errors.push(`${origin}: unclassified runtime source; assign a worker role`);
   }
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
   function visit(node) {
+    if (!workerAdapter.test(origin) && !origin.startsWith('desktop/') && (ts.isCallExpression(node) || ts.isNewExpression(node))) {
+      const api = node.expression.getText(source).replace(/^(?:window|globalThis)\./, '');
+      if (transports.has(api)) errors.push(`${origin}: forbidden transport ${api}`);
+    }
     let specifier;
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) specifier = node.moduleSpecifier;
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) specifier = node.argument.literal;
     if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) specifier = node.moduleReference.expression;
     if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || node.expression.getText(source) === 'require')) specifier = node.arguments[0];
+    if (specifier && !ts.isStringLiteralLike(specifier)) errors.push(`${name(file)}: non-static dependency`);
     if (specifier && ts.isStringLiteralLike(specifier)) {
       const value = specifier.text;
       const target = value.startsWith('.') ? resolve(dirname(file), value) : null;
-      if (migrated.has(name(file)) && name(file).startsWith('client/') &&
-          (value === 'electron' || value.startsWith('node:') || target && /^(server|desktop)\//.test(name(target)))) {
+      const resolution = target && ts.resolveModuleName(value, file, { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true }, ts.sys).resolvedModule;
+      const resolved = resolution && resolve(resolution.resolvedFileName);
+      const destination = resolved ? name(resolved) : target ? name(target) : '';
+      if (origin.startsWith('desktop/') && destination.startsWith('server/') && destination !== nativeEntry) {
+        errors.push(`${origin}: private worker access ${value}`);
+      }
+      if (origin.startsWith('desktop/') && (destination.startsWith('client/') || ['sqlite', 'node:sqlite', 'better-sqlite3', 'sqlite3'].includes(value))) {
+        errors.push(`${origin}: forbidden dependency ${value}`);
+      }
+      if (destination.startsWith(native) && !origin.startsWith(native) && destination !== nativeEntry) {
+        errors.push(`${origin}: private native access ${value}`);
+      }
+      if (origin.startsWith(native) && !(destination.startsWith(native) || destination.startsWith('modules/') ||
+          destination === 'server/src/i18n.ts' || nativePackages.has(value))) {
+        errors.push(`${origin}: forbidden native dependency ${value}`);
+      }
+      if (name(file).startsWith('client/') && !(target ? /^(client\/src|shared|modules)\//.test(destination) : renderPackage.test(value))) {
         errors.push(`${name(file)}: presentation transport bypass ${value}`);
       }
-      const resolved = target && [target, `${target}.ts`, `${target}.tsx`, join(target, 'index.ts')].find(path => graph.has(path));
-      if (resolved) graph.get(file).push(resolved);
-      if (capability(file) && (!target || !capability(target))) {
+      if (resolved && graph.has(resolved)) graph.get(file).push(resolved);
+      else if (target && !(name(file).startsWith('client/') && /\.(?:css|svg|png)$/.test(value))) {
+        errors.push(`${name(file)}: dependency outside runtime graph ${value}`);
+      }
+      const publicLayers = /^(shared|modules)\//.test(destination);
+      const workerDependency = target ? destination.startsWith('server/src/') || publicLayers : isBuiltin(value);
+      if ((worker && !workerDependency) ||
+          (capability(file) && !destination.startsWith('modules/')) ||
+          (origin.startsWith('shared/') && !publicLayers) ||
+          (workerRule.test(origin) && !(workerRule.test(destination) || destination.startsWith('modules/')))) {
         errors.push(`${name(file)}: forbidden dependency ${value}`);
       }
-      if (target && capability(target) && capability(target) !== capability(file) && name(target) !== `modules/${capability(target)}/index.ts`) {
+      if (resolved && capability(resolved) && capability(resolved) !== capability(file) && destination !== `modules/${capability(resolved)}/index.ts`) {
         errors.push(`${name(file)}: private module access ${value}`);
       }
     }

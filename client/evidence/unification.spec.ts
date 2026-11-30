@@ -7,7 +7,8 @@ import { combatFixture } from '../tests/combat-review-fixture';
 import { tradeFixture } from '../tests/trade-review-fixture';
 import { archiveFixture } from '../tests/archive-24-fixture';
 import { telemetry, telemetryFixture } from '../tests/telemetry-fixture';
-import { isolate, liveFixture, setPreferences, snapshot } from '../tests/edge-fixture';
+import { events, isolate, liveFixture, setPreferences, snapshot } from '../tests/edge-fixture';
+import { contactsFixture, longName } from '../tests/contacts-fixture';
 import { controlsFixture } from '../tests/mandos-fixture';
 
 const output = resolve(process.env.CG_EVIDENCE ?? 'playwright-evidence/captures');
@@ -21,7 +22,8 @@ const map = {
   ] }], places: [], route: [], routeSessionId: null, current: null, jumps: [],
 };
 
-for (const theme of ['Anvil', 'RSI']) for (const section of ['telemetria', 'contratos', 'combate', 'comercio', 'mapa', 'archivo']) {
+const themes = ['Anvil', 'RSI', 'Grey', 'Drake'];
+for (const theme of themes) for (const section of ['telemetria', 'contratos', 'combate', 'comercio', 'mapa', 'archivo']) {
   test(`unified headers and notices ${theme}/${section}`, async ({ page }) => {
     await page.setViewportSize({ width: 2560, height: 720 });
     if (section === 'telemetria') await telemetryFixture(page);
@@ -126,7 +128,30 @@ for (const theme of ['Anvil', 'RSI']) for (const section of ['telemetria', 'cont
   });
 }
 
-for (const theme of ['Anvil', 'RSI']) for (const lang of ['en', 'es']) {
+for (const theme of themes) test(`Now, logbook and contacts ${theme}`, async ({ page }) => {
+  mkdirSync(output, { recursive: true });
+  await page.setViewportSize({ width: 2560, height: 720 });
+  await contactsFixture(page);
+  await page.route('**/api/events?**', route => route.fulfill({ json: events }));
+  const files = [];
+  for (const [section, ready] of [['ahora', 'Active contracts'], ['bitacora', 'Logbook events'], ['contactos', 'Contact details']]) {
+    await page.goto(`/#${section === 'contactos' ? `contactos/${longName}` : section}`);
+    await setPreferences(page, { lang: 'en', theme });
+    const region = page.getByRole('region', { name: ready, exact: true });
+    await expect(region).toContainText(section === 'ahora' ? 'Rescue contract' : section === 'bitacora' ? 'Expedition event' : longName);
+    await page.evaluate(() => document.fonts.ready);
+    const filename = `${theme}-${section}-2560x720.png`;
+    await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
+    files.push(filename);
+  }
+  writeFileSync(resolve(output, `${theme}-live-panels.json`), JSON.stringify({
+    commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
+    viewport: page.viewportSize(), theme, lang: 'en', simulated: true, snapshot, events,
+    contacts: 'client/tests/contacts-fixture.ts', files,
+  }, null, 2));
+});
+
+for (const theme of themes) for (const lang of ['en', 'es']) {
   test(`notice geometry and emergency layering ${theme}/${lang}`, async ({ page }) => {
     await page.setViewportSize({ width: 2560, height: 720 });
     await controlsFixture(page);
@@ -142,6 +167,9 @@ for (const theme of ['Anvil', 'RSI']) for (const lang of ['en', 'es']) {
     await expect(covers).toHaveCount(2);
     await covers.first().click();
     await covers.last().click();
+    const controlsGeometry = () => page.locator('.ship-column button').evaluateAll(buttons =>
+      buttons.map(button => button.getBoundingClientRect().toJSON()));
+    const controlsBeforeWarning = await controlsGeometry();
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: {
       type: 'alerts', data: [{ id: 'evidence-emergency', level: 'danger', kind: 'crime',
         title: 'Emergency / Emergencia', body: 'Open covers remain operable above this warning. '.repeat(30) }],
@@ -149,6 +177,8 @@ for (const theme of ['Anvil', 'RSI']) for (const lang of ['en', 'es']) {
     const notice = page.locator('.unified-notice');
     await expect(notice).toBeVisible();
     const noticeGeometry = await notice.boundingBox();
+    const controlsDuringWarning = await controlsGeometry();
+    expect(controlsDuringWarning).toEqual(controlsBeforeWarning);
     const hitTests = [];
     for (const cover of await covers.all()) {
       const reachable = await cover.evaluate(el => {
@@ -170,7 +200,7 @@ for (const theme of ['Anvil', 'RSI']) for (const lang of ['en', 'es']) {
       commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
       viewport: { width: 2560, height: 720 }, theme, lang, simulated: true,
       fixtures: ['client/tests/mandos-fixture.ts', 'client/tests/edge-fixture.ts'],
-      powerBefore: original, powerAfter: await power.boundingBox(), noticeGeometry, hitTests, files,
+      powerBefore: original, powerAfter: await power.boundingBox(), controlsBeforeWarning, controlsDuringWarning, noticeGeometry, hitTests, files,
       reference: 'Issue #50 textual specification; original image waived by user.',
     }, null, 2));
   });

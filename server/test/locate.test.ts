@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gameDirsFromLauncherLog } from '../src/game/locate.ts';
+import { gameDirsFromLauncherLog } from '../src/native/index.ts';
 
 test('log del lanzador: la ruta más reciente primero y LIVE antes que PTU', () => {
   const log = [

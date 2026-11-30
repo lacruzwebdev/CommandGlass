@@ -1,7 +1,6 @@
 import type { UtilityProcess } from 'electron';
-import type { KeyboardCommand } from '../server/src/adapters/keyboard.ts';
-import type { KeySender } from '../server/src/game/keysender.ts';
-import { setLang } from '../server/src/i18n.ts';
+import type { KeyboardCommand } from '../shared/keyboard-ipc.ts';
+import { setLang, type KeySender } from '../server/src/native/index.ts';
 
 /** This helper and its stdin outlive the utility process. Closing the pipe on
  * worker exit releases even a down whose acknowledgement was still in flight. */

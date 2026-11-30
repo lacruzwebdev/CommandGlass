@@ -1,12 +1,7 @@
-import type { Delivery, Keyboard, SendPlan } from '../../../modules/controls/index.ts';
+import type { Delivery, Keyboard } from '../../../modules/controls/index.ts';
+import type { KeyboardCommand } from '../../../shared/keyboard-ipc.ts';
 import type { ApplicationPort } from './application.ts';
 import { getLang } from '../i18n.ts';
-
-export type KeyboardCommand =
-  | { method: 'foreground' }
-  | { method: 'down'; id: string; keys: string[] }
-  | { method: 'up'; id: string }
-  | { method: 'tap'; keys: string[]; plan: SendPlan };
 
 /** Worker-to-supervisor only. Renderers never receive this resolved-key interface. */
 export function workerKeyboard(port: ApplicationPort): Keyboard {
