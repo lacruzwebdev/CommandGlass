@@ -22,6 +22,13 @@ test('Controls normalizes retired modes and shares the global header without sea
   await expect(dot).not.toHaveAttribute('title');
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Combat', exact: true })).toBeVisible();
+  await expect(page.getByRole('contentinfo', { name: 'Status' })).toBeVisible();
+  const view = page.getByRole('main');
+  await expect(view).toHaveCSS('animation-name', 'view-in');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).click();
+  await expect(view.getByRole('heading', { name: 'Power', exact: true })).toBeVisible();
+  await expect(view).toHaveCSS('animation-name', 'view-in');
+  await expect(page.getByRole('contentinfo', { name: 'Status' })).toHaveCount(0);
   await expect(dot).toBeVisible();
 });
 
