@@ -11,7 +11,7 @@ test.use({ hasTouch: true, reducedMotion: 'reduce' });
 
 for (const layout of [
   { width: 2560, height: 720, lang: 'en', theme: 'Anvil' },
-  { width: 1440, height: 900, lang: 'es', theme: 'RSI' },
+  { width: 2560, height: 720, lang: 'es', theme: 'RSI' },
 ]) for (const section of ['ahora', 'telemetria', 'contratos', 'combate', 'comercio', 'mapa', 'archivo']) {
   test(`all ${section} card headings meet their outer edges at ${layout.width}/${layout.lang}`, async ({ page }) => {
     await page.setViewportSize({ width: layout.width, height: layout.height });
@@ -69,28 +69,25 @@ for (const layout of [
   });
 }
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 1440, height: 900 }]) {
-  test(`notices retain intrinsic geometry across sections at ${viewport.width}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await controlsFixture(page);
-    await page.goto('/#telemetria');
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: {
-      type: 'alerts', data: [{ id: 'geometry', level: 'danger', kind: 'crime', title: 'Persistent warning' }],
-    } })));
-    const notice = page.getByRole('alert', { name: 'Notice' });
-    await expect(notice).toBeVisible();
-    await page.waitForTimeout(300);
-    const original = (await notice.boundingBox())!;
-    expect(original.height).toBeLessThan(150);
-    for (const section of ['mandos', 'contratos', 'combate', 'comercio', 'mapa', 'archivo', 'telemetria']) {
-      await page.evaluate(section => { location.hash = section; }, section);
-      await expect(page.getByRole('heading', { name: ({
-        mandos: 'Controls', contratos: 'Contracts', combate: 'Combat', comercio: 'Trade', mapa: 'Map', archivo: 'Archive', telemetria: 'Telemetry',
-      } as Record<string, string>)[section], exact: true }).first()).toBeVisible();
-      await expect.poll(() => notice.boundingBox()).toEqual(original);
-    }
-  });
-}
+test(`notices retain intrinsic geometry across sections at 2560`, async ({ page }) => {
+  await controlsFixture(page);
+  await page.goto('/#telemetria');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: {
+    type: 'alerts', data: [{ id: 'geometry', level: 'danger', kind: 'crime', title: 'Persistent warning' }],
+  } })));
+  const notice = page.getByRole('alert', { name: 'Notice' });
+  await expect(notice).toBeVisible();
+  await page.waitForTimeout(300);
+  const original = (await notice.boundingBox())!;
+  expect(original.height).toBeLessThan(150);
+  for (const section of ['mandos', 'contratos', 'combate', 'comercio', 'mapa', 'archivo', 'telemetria']) {
+    await page.evaluate(section => { location.hash = section; }, section);
+    await expect(page.getByRole('heading', { name: ({
+      mandos: 'Controls', contratos: 'Contracts', combate: 'Combat', comercio: 'Trade', mapa: 'Map', archivo: 'Archive', telemetria: 'Telemetry',
+    } as Record<string, string>)[section], exact: true }).first()).toBeVisible();
+    await expect.poll(() => notice.boundingBox()).toEqual(original);
+  }
+});
 
 test('Your history heading meets the card edges while the body stays inset', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 720 });
@@ -109,7 +106,6 @@ test('Your history heading meets the card edges while the body stays inset', asy
 });
 
 test('rich and long notices fit the useful area and keep their actions reachable', async ({ page }) => {
-  await page.setViewportSize({ width: 1707, height: 480 });
   await controlsFixture(page);
   await page.goto('/#mandos');
   await expect(page.getByRole('heading', { name: 'Power', exact: true })).toBeVisible();
@@ -132,7 +128,7 @@ test('rich and long notices fit the useful area and keep their actions reachable
   const long = page.getByRole('alert', { name: 'Notice' });
   await expect(long).toContainText('Long warning');
   const box = (await long.boundingBox())!;
-  expect(box.y + box.height).toBeLessThanOrEqual(456);
+  expect(box.y + box.height).toBeLessThanOrEqual(696);
   expect(box.x).toBeGreaterThan(0);
   const dismiss = page.getByRole('button', { name: 'Dismiss alert' });
   await dismiss.scrollIntoViewIfNeeded();

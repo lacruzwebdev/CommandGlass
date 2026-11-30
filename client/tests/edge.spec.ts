@@ -44,27 +44,24 @@ for (const populated of [false, true]) {
   });
 }
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 1280, height: 1000 }]) {
-  test(`Now removes Health without removing session statistics at ${viewport.width}×${viewport.height}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await isolate(page);
-    const state = structuredClone(snapshot);
-    state.state!.downedAt = new Date().toISOString();
-    state.state!.lastDeathAt = new Date().toISOString();
-    await liveFixture(page, state);
-    await page.goto('/');
-    const session = page.getByRole('region', { name: 'This session', exact: true });
-    await expect(session).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Health', exact: true })).toHaveCount(0);
-    await expect(page.getByText('Incapacitated', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Go to Controls' })).toHaveCount(0);
-    await expect(page.getByText(/City hospitals heal everything|Last death at/)).toHaveCount(0);
-    for (const label of ['Contracts completed', 'Contracts failed', 'Ships destroyed', 'Ships lost', 'Deaths', 'Quantum jumps', 'Kills', 'aUEC in rewards', 'aUEC spent']) {
-      await expect(session.getByText(label, { exact: true })).toBeVisible();
-    }
-    await expect(session.getByText('2', { exact: true })).toBeVisible();
-  });
-}
+test(`Now removes Health without removing session statistics at 2560×720`, async ({ page }) => {
+  await isolate(page);
+  const state = structuredClone(snapshot);
+  state.state!.downedAt = new Date().toISOString();
+  state.state!.lastDeathAt = new Date().toISOString();
+  await liveFixture(page, state);
+  await page.goto('/');
+  const session = page.getByRole('region', { name: 'This session', exact: true });
+  await expect(session).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Health', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Incapacitated', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Go to Controls' })).toHaveCount(0);
+  await expect(page.getByText(/City hospitals heal everything|Last death at/)).toHaveCount(0);
+  for (const label of ['Contracts completed', 'Contracts failed', 'Ships destroyed', 'Ships lost', 'Deaths', 'Quantum jumps', 'Kills', 'aUEC in rewards', 'aUEC spent']) {
+    await expect(session.getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(session.getByText('2', { exact: true })).toBeVisible();
+});
 
 test('all ten section targets remain simultaneously visible, including Controls', async ({ page }) => {
   await isolate(page);
@@ -91,52 +88,49 @@ test('all ten section targets remain simultaneously visible, including Controls'
   }
 });
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }]) {
-  test(`themes, language and focus at ${viewport.width}×${viewport.height}${viewport.width < 2560 ? ' (stress only)' : ''}`, async ({ page }, info) => {
-    await page.setViewportSize(viewport);
-    await isolate(page);
-    const downed = structuredClone(snapshot);
-    downed.state!.downedAt = new Date().toISOString();
-    await liveFixture(page, downed);
-    await page.goto('/');
-    for (const theme of ['RSI', 'Anvil']) {
-      await setPreferences(page, { theme, lang: theme === 'RSI' ? 'es' : 'en' });
-      const selector = page.getByRole('navigation').getByRole('button').first();
-      await page.keyboard.press('Tab');
-      await selector.focus();
-      await expect(selector).toBeFocused();
-      await expect(selector).toHaveCSS('outline-style', 'solid');
-      const box = await selector.boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(48);
-      const nav = page.getByRole('navigation');
-      await expect(nav.getByRole('button')).toHaveCount(10);
-      for (const button of await nav.getByRole('button').all()) {
-        await expect(button).toBeInViewport({ ratio: 1 });
-      }
-      const panels = page.getByRole('main').getByRole('region');
-      await expect(panels).toHaveCount(6);
-      const boxes = [];
-      for (const panel of await panels.all()) {
-        await expect(panel).toBeInViewport({ ratio: 1 });
-        boxes.push((await panel.boundingBox())!);
-        expect(await panel.evaluate(el => ({ name: el.getAttribute('aria-label'), overflow: el.scrollWidth - el.clientWidth }))).toEqual({
-          name: await panel.getAttribute('aria-label'), overflow: 0,
-        });
-      }
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i], b = boxes[j];
-        expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
-      }
-      await expect(page.getByRole('region', { name: /^(Health|Salud)$/ })).toHaveCount(0);
-      await nav.getByRole('button', { name: /^(Controls|Mandos)$/ }).focus();
-      await page.keyboard.press('Enter');
-      await expect(nav.getByRole('button', { name: /^(Controls|Mandos)$/ })).toHaveAttribute('aria-current', 'page');
-      await nav.getByRole('button', { name: /^(Now|Ahora)$/ }).tap();
-      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
+test(`themes, language and focus at 2560×720`, async ({ page }, info) => {
+  await isolate(page);
+  const downed = structuredClone(snapshot);
+  downed.state!.downedAt = new Date().toISOString();
+  await liveFixture(page, downed);
+  await page.goto('/');
+  for (const theme of ['RSI', 'Anvil']) {
+    await setPreferences(page, { theme, lang: theme === 'RSI' ? 'es' : 'en' });
+    const selector = page.getByRole('navigation').getByRole('button').first();
+    await page.keyboard.press('Tab');
+    await selector.focus();
+    await expect(selector).toBeFocused();
+    await expect(selector).toHaveCSS('outline-style', 'solid');
+    const box = await selector.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+    const nav = page.getByRole('navigation');
+    await expect(nav.getByRole('button')).toHaveCount(10);
+    for (const button of await nav.getByRole('button').all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
     }
-    await info.attach('Now panoramic', { body: await page.screenshot({ path: info.outputPath('now.png') }), contentType: 'image/png' });
-  });
-}
+    const panels = page.getByRole('main').getByRole('region');
+    await expect(panels).toHaveCount(6);
+    const boxes = [];
+    for (const panel of await panels.all()) {
+      await expect(panel).toBeInViewport({ ratio: 1 });
+      boxes.push((await panel.boundingBox())!);
+      expect(await panel.evaluate(el => ({ name: el.getAttribute('aria-label'), overflow: el.scrollWidth - el.clientWidth }))).toEqual({
+        name: await panel.getAttribute('aria-label'), overflow: 0,
+      });
+    }
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+    }
+    await expect(page.getByRole('region', { name: /^(Health|Salud)$/ })).toHaveCount(0);
+    await nav.getByRole('button', { name: /^(Controls|Mandos)$/ }).focus();
+    await page.keyboard.press('Enter');
+    await expect(nav.getByRole('button', { name: /^(Controls|Mandos)$/ })).toHaveAttribute('aria-current', 'page');
+    await nav.getByRole('button', { name: /^(Now|Ahora)$/ }).tap();
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
+  }
+  await info.attach('Now panoramic', { body: await page.screenshot({ path: info.outputPath('now.png') }), contentType: 'image/png' });
+});
 
 test('Now keeps context and variable lists visible without duplicated HUD data', async ({ page }) => {
   await isolate(page);

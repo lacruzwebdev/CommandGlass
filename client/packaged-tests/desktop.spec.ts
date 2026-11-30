@@ -13,11 +13,14 @@ function workerPid(application: ElectronApplication) {
 async function settingsWindow(application: ElectronApplication) {
   const url = 'commandglass://app/desktop.html';
   // The hidden migration document also uses the settings URL, but has no application root.
-  await expect.poll(async () => {
-    const page = application.windows().find(page => page.url() === url);
-    return page && await page.locator('#root').count().catch(() => 0);
-  }, { timeout: 25_000 }).toBe(1);
-  return application.windows().find(page => page.url() === url)!;
+  const findSettings = async () => {
+    for (const page of application.windows()) {
+      if (page.url() === url && await page.locator('#root').isVisible().catch(() => false)) return page;
+    }
+  };
+  let settings: Awaited<ReturnType<typeof findSettings>>;
+  await expect.poll(async () => Boolean(settings = await findSettings()), { timeout: 25_000 }).toBe(true);
+  return settings!;
 }
 
 function expectNoListener(pid: number) {

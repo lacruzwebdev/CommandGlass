@@ -115,44 +115,39 @@ test('late session responses cannot replace a newer selection', async ({ page })
   await expect(detail.getByText('Recovery 1 — retrieve the stranded research expedition', { exact: true })).toHaveCount(0);
 });
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 960 }]) {
-  test(`Archive reading, theme, language and keyboard at ${viewport.width}×${viewport.height}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await archiveFixture(page);
-    await page.goto('/#archivo');
-    for (const theme of ['RSI', 'Anvil']) {
-      await setPreferences(page, { theme });
-      for (const lang of ['EN', 'ES']) {
-        await setPreferences(page, { lang });
-        const list = page.getByRole('region', { name: /^(Recent sessions|Últimas sesiones)$/ });
-        const row = list.getByRole('button', { name: /Expedition 2 —/ });
-        await row.click();
-        const detail = page.getByRole('region', { name: /^(Session summary|Resumen de la sesión)$/ });
-        await expect(detail.getByText('Recovery 2 — retrieve the stranded research expedition', { exact: true })).toBeVisible();
-        if (viewport.width >= 1600) {
-          for (const region of [list, detail, page.getByRole('region', { name: /^(Annual review and history|Resumen anual e historial)$/ })]) {
-            await expect(region).toBeInViewport({ ratio: 1 });
-            expect(await region.evaluate(el => el.scrollWidth - el.clientWidth), await region.getAttribute('aria-label') ?? '').toBeLessThanOrEqual(1);
-          }
-          const copy = detail.getByRole('button', { name: /^(Copy summary|Copiar resumen)$/ });
-          await page.keyboard.press('Tab');
-          await copy.focus();
-          await expect(copy).toHaveCSS('outline-style', 'solid');
-          const box = (await copy.boundingBox())!;
-          expect(box.height).toBeGreaterThanOrEqual(48);
-          expect(box.width).toBeGreaterThanOrEqual(48);
-          for (const text of [detail.getByText('Recovery 2 — retrieve the stranded research expedition', { exact: true }), list.getByText(/4.10.0-PTU/).first(), detail.getByText(/EU Persistent Universe 001/).first()]) {
-            expect(await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
-          }
-        }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-        if (process.env.CG_EVIDENCE && viewport.width === 2560 && theme === 'Anvil' && lang === 'ES') {
-          await page.screenshot({ path: `${process.env.CG_EVIDENCE}/archive-after-es-anvil.png` });
-        }
+test(`Archive reading, theme, language and keyboard at 2560×720`, async ({ page }) => {
+  await archiveFixture(page);
+  await page.goto('/#archivo');
+  for (const theme of ['RSI', 'Anvil']) {
+    await setPreferences(page, { theme });
+    for (const lang of ['EN', 'ES']) {
+      await setPreferences(page, { lang });
+      const list = page.getByRole('region', { name: /^(Recent sessions|Últimas sesiones)$/ });
+      const row = list.getByRole('button', { name: /Expedition 2 —/ });
+      await row.click();
+      const detail = page.getByRole('region', { name: /^(Session summary|Resumen de la sesión)$/ });
+      await expect(detail.getByText('Recovery 2 — retrieve the stranded research expedition', { exact: true })).toBeVisible();
+      for (const region of [list, detail, page.getByRole('region', { name: /^(Annual review and history|Resumen anual e historial)$/ })]) {
+        await expect(region).toBeInViewport({ ratio: 1 });
+        expect(await region.evaluate(el => el.scrollWidth - el.clientWidth), await region.getAttribute('aria-label') ?? '').toBeLessThanOrEqual(1);
+      }
+      const copy = detail.getByRole('button', { name: /^(Copy summary|Copiar resumen)$/ });
+      await page.keyboard.press('Tab');
+      await copy.focus();
+      await expect(copy).toHaveCSS('outline-style', 'solid');
+      const box = (await copy.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      expect(box.width).toBeGreaterThanOrEqual(48);
+      for (const text of [detail.getByText('Recovery 2 — retrieve the stranded research expedition', { exact: true }), list.getByText(/4.10.0-PTU/).first(), detail.getByText(/EU Persistent Universe 001/).first()]) {
+        expect(await text.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      if (process.env.CG_EVIDENCE && theme === 'Anvil' && lang === 'ES') {
+        await page.screenshot({ path: `${process.env.CG_EVIDENCE}/archive-after-es-anvil.png` });
       }
     }
-    await page.getByRole('navigation').getByRole('button', { name: 'Ahora', exact: true }).click();
-    await page.getByRole('navigation').getByRole('button', { name: 'Archivo', exact: true }).click();
-    await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
-  });
-}
+  }
+  await page.getByRole('navigation').getByRole('button', { name: 'Ahora', exact: true }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Archivo', exact: true }).click();
+  await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+});

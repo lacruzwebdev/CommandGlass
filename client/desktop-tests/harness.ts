@@ -25,6 +25,9 @@ export async function startDesktop(options: { bootDelayMs?: number; archive?: bo
       await expect.poll(() => launched.windows().length, {
         message: 'Console and settings must open before the fixture is usable', timeout: 25_000,
       }).toBe(2);
+      // The CI runner's monitor is not the physical Edge. Keep Settings native.
+      const consolePage = launched.windows().find(page => page.url() === 'commandglass://app/index.html')!;
+      await consolePage.setViewportSize({ width: 2560, height: 720 });
     } catch (error) {
       throw new Error(`Desktop windows failed to open: ${startupErrors}`, { cause: error });
     } finally {

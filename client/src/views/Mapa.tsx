@@ -260,7 +260,7 @@ export function Mapa() {
           {sidebar === 'jumps' && <HeadedCard tabIndex={0} aria-label={t('Saltos entre sistemas', 'Jumps between systems')} header={
             <BlockHeader icon={Navigation}>{t('Saltos entre sistemas', 'Jumps between systems')}</BlockHeader>
           }>
-            <JumpGraph data={data} system={system} onPick={chooseSystem} />
+            <JumpLinks data={data} system={system} onPick={chooseSystem} />
           </HeadedCard>}
         </div>
       </div>
@@ -481,25 +481,11 @@ function compress<T extends { code: string }>(route: T[]): T[] {
   return route.filter((s, i) => s.code !== route[i - 1]?.code);
 }
 
-/** Posiciones fijas de los sistemas conocidos en el gráfico de saltos; los demás, en círculo. */
-const NODE_POS: Record<string, [number, number]> = { Stanton: [140, 70], Pyro: [270, 24], Nyx: [270, 116], Terra: [36, 70] };
-
-function JumpGraph({ data, system, onPick }: { data: MapResponse; system: string | null; onPick(s: string): void }) {
+function JumpLinks({ data, system, onPick }: { data: MapResponse; system: string | null; onPick(s: string): void }) {
   const { t } = useLang();
-  const names = [...new Set(data.jumps.flatMap((j) => [j.a, j.b]))];
-  if (!names.length) return <div className="faint sm-none">{t('Sin datos de saltos todavía.', 'No jump data yet.')}</div>;
+  if (!data.jumps.length) return <div className="faint sm-none">{t('Sin datos de saltos todavía.', 'No jump data yet.')}</div>;
   const available = new Set(data.systems.filter((s) => s.bodies.length).map((s) => s.name));
-  const visited = new Set(data.places.map((p) => p.system));
-  const extra = names.filter((s) => !NODE_POS[s]);
-  const pos = (s: string): [number, number] => {
-    const fixed = NODE_POS[s];
-    if (fixed) return fixed;
-    const i = extra.indexOf(s);
-    const a = (i / Math.max(1, extra.length)) * Math.PI * 2;
-    return [330 + 24 * Math.cos(a), 70 + 34 * Math.sin(a)];
-  };
   return (
-    <>
     <div className="map-jumps">
       {data.jumps.map(j => (
         <div className="map-jump" key={`${j.a}-${j.b}`}>
@@ -515,41 +501,5 @@ function JumpGraph({ data, system, onPick }: { data: MapResponse; system: string
         </div>
       ))}
     </div>
-    <svg viewBox="0 0 360 170" className="jump-graph" role="img" aria-label={t('Saltos entre sistemas', 'Jumps between systems')}>
-      {data.jumps.map((j) => {
-        const [x1, y1] = pos(j.a);
-        const [x2, y2] = pos(j.b);
-        const open = available.has(j.a) && available.has(j.b);
-        return (
-          <g key={`${j.a}-${j.b}`}>
-            <line x1={x1} y1={y1} x2={x2} y2={y2} className={`jump-line ${j.visits ? 'used' : ''} ${open ? '' : 'closed'}`} />
-            {j.visits > 0 && (
-              <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 8} textAnchor="middle" className="orbit-count">
-                {j.visits}×
-              </text>
-            )}
-          </g>
-        );
-      })}
-      {names.map((s) => {
-        const [x, y] = pos(s);
-        const open = available.has(s);
-        return (
-          <g
-            key={s}
-            className={`sys-node-g ${open ? 'open' : 'closed'}`}
-            role={open ? 'button' : undefined}
-            tabIndex={open ? 0 : undefined}
-            onClick={() => open && onPick(s)}
-            onKeyDown={(e) => open && (e.key === 'Enter' || e.key === ' ') && onPick(s)}
-          >
-            <circle cx={x} cy={y} r={11} className={`sys-node ${visited.has(s) ? 'visited' : ''} ${data.current?.system === s ? 'here-fill' : ''} ${system === s ? 'on' : ''}`} />
-            <text x={x + (x > 200 ? 18 : 0)} y={x > 200 ? y + 5 : y + 30} textAnchor={x > 200 ? 'start' : 'middle'} className="orbit-label">{s}</text>
-            {!open && <text x={x} y={y + 46} textAnchor="middle" className="orbit-sub">{t('sin datos', 'no data')}</text>}
-          </g>
-        );
-      })}
-    </svg>
-    </>
   );
 }

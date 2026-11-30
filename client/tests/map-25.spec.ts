@@ -38,7 +38,6 @@ test('background refresh failure retains cartography and retries to fresh data',
   await expect(page.getByRole('alert')).toHaveCSS('font-size', '20px');
   await expect(map).toBeVisible();
   await page.screenshot({ path: info.outputPath('map-refresh-error.png') });
-  await page.setViewportSize({ width: 1707, height: 480 });
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await page.route('**/api/map', route => route.fulfill({ json: { ...data, systems: data.systems.map(s => ({ ...s, bodies: s.bodies.map(b => b.id === 'hur' ? { ...b, name: 'Refreshed Hurston' } : b) })) } }));
@@ -164,60 +163,55 @@ test('mouse pan, wheel, zoom controls and two-finger browser touch pinch move vi
   await expect.poll(async () => (await planet.boundingBox())!.x - original.x).toBeGreaterThan(50);
 });
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 960 }]) {
-  test(`language/theme, readable content and navigation at ${viewport.width}×${viewport.height}`, async ({ page }, info) => {
-    await page.setViewportSize(viewport);
-    await fixture(page);
-    for (const theme of ['RSI', 'Anvil']) for (const lang of ['EN', 'ES']) {
-      await setPreferences(page, { theme, lang });
-      const map = page.getByRole('img', { name: lang === 'EN' ? 'Stanton system map' : 'Mapa del sistema Stanton', exact: true });
-      await expect(map).toBeVisible();
-      const main = page.getByRole('main');
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-      if (viewport.width >= 1600) {
-        await expect(map).toBeInViewport({ ratio: 1 });
-        const panels = lang === 'EN'
-          ? [['Details', 'Places'], ['Route', 'Route'], ['Jumps', 'Jumps between systems']]
-          : [['Detalle', 'Lugares'], ['Ruta', 'Ruta'], ['Saltos', 'Saltos entre sistemas']];
-        for (const [selector, name] of panels) {
-          const button = page.getByRole('group', { name: /Map information|Información del mapa/ }).getByRole('button', { name: selector, exact: true });
-          await expect(button).toBeInViewport({ ratio: 1 });
-          const b = (await button.boundingBox())!;
-          expect(b.width).toBeGreaterThanOrEqual(48);
-          expect(b.height).toBeGreaterThanOrEqual(48);
-          await button.tap();
-          await expect(button).toHaveAttribute('aria-pressed', 'true');
-          const panel = page.getByRole('region', { name, exact: true });
-          await expect(panel).toBeInViewport({ ratio: 1 });
-          expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-          for (const [, other] of panels.filter(([, other]) => other !== name)) {
-            await expect(page.getByRole('region', { name: other, exact: true })).toHaveCount(0);
-          }
-          await expect(map).toBeInViewport({ ratio: 1 });
-          const small = await main.evaluate(el => Array.from(el.querySelectorAll('*'))
-            .filter(n => n.children.length === 0 && n.textContent?.trim() && n.getBoundingClientRect().width && !(n instanceof SVGElement))
-            .filter(n => parseFloat(getComputedStyle(n).fontSize) < 18).map(n => n.textContent));
-          expect(small).toEqual([]);
-        }
-        for (const name of lang === 'EN' ? ['Zoom in', 'Zoom out', 'Reset view'] : ['Acercar', 'Alejar', 'Vista completa']) {
-          const button = page.getByRole('button', { name, exact: true });
-          await expect(button).toBeInViewport({ ratio: 1 });
-          const b = (await button.boundingBox())!;
-          expect(b.width).toBeGreaterThanOrEqual(48);
-          expect(b.height).toBeGreaterThanOrEqual(48);
-        }
+test(`language/theme, readable content and navigation at 2560×720`, async ({ page }, info) => {
+  await fixture(page);
+  for (const theme of ['RSI', 'Anvil']) for (const lang of ['EN', 'ES']) {
+    await setPreferences(page, { theme, lang });
+    const map = page.getByRole('img', { name: lang === 'EN' ? 'Stanton system map' : 'Mapa del sistema Stanton', exact: true });
+    await expect(map).toBeVisible();
+    const main = page.getByRole('main');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await expect(map).toBeInViewport({ ratio: 1 });
+    const panels = lang === 'EN'
+      ? [['Details', 'Places'], ['Route', 'Route'], ['Jumps', 'Jumps between systems']]
+      : [['Detalle', 'Lugares'], ['Ruta', 'Ruta'], ['Saltos', 'Saltos entre sistemas']];
+    for (const [selector, name] of panels) {
+      const button = page.getByRole('group', { name: /Map information|Información del mapa/ }).getByRole('button', { name: selector, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const b = (await button.boundingBox())!;
+      expect(b.width).toBeGreaterThanOrEqual(48);
+      expect(b.height).toBeGreaterThanOrEqual(48);
+      await button.tap();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      const panel = page.getByRole('region', { name, exact: true });
+      await expect(panel).toBeInViewport({ ratio: 1 });
+      expect(await panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      for (const [, other] of panels.filter(([, other]) => other !== name)) {
+        await expect(page.getByRole('region', { name: other, exact: true })).toHaveCount(0);
       }
-      if (viewport.width === 2560) await page.screenshot({ path: info.outputPath(`${theme}-${lang}.png`) });
-      // The app rail is the navigation with ten destinations, separate from map breadcrumbs.
-      const rail = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }) });
-      await expect(rail.getByRole('button')).toHaveCount(10);
-      await rail.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
-      await rail.getByRole('button', { name: lang === 'EN' ? 'Map' : 'Mapa', exact: true }).click();
-      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
-      await expect(map).toBeVisible();
+      await expect(map).toBeInViewport({ ratio: 1 });
+      const small = await main.evaluate(el => Array.from(el.querySelectorAll('*'))
+        .filter(n => n.children.length === 0 && n.textContent?.trim() && n.getBoundingClientRect().width && !(n instanceof SVGElement))
+        .filter(n => parseFloat(getComputedStyle(n).fontSize) < 18).map(n => n.textContent));
+      expect(small).toEqual([]);
     }
-  });
-}
+    for (const name of lang === 'EN' ? ['Zoom in', 'Zoom out', 'Reset view'] : ['Acercar', 'Alejar', 'Vista completa']) {
+      const button = page.getByRole('button', { name, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const b = (await button.boundingBox())!;
+      expect(b.width).toBeGreaterThanOrEqual(48);
+      expect(b.height).toBeGreaterThanOrEqual(48);
+    }
+    await page.screenshot({ path: info.outputPath(`${theme}-${lang}.png`) });
+    // The app rail is the navigation with ten destinations, separate from map breadcrumbs.
+    const rail = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }) });
+    await expect(rail.getByRole('button')).toHaveCount(10);
+    await rail.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
+    await rail.getByRole('button', { name: lang === 'EN' ? 'Map' : 'Mapa', exact: true }).click();
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
+    await expect(map).toBeVisible();
+  }
+});
 
 test('loading, request failure/retry and missing cartography keep understandable states', async ({ page }) => {
   await isolate(page);
@@ -295,8 +289,9 @@ test('the drawn route still joins the visited planets when the viewport is panne
   ] });
   const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
   const route = map.locator('polyline');
+  // ResizeObserver fits the projection after the SVG is first mounted.
+  await expect.poll(async () => (await route.boundingBox())?.width ?? 0).toBeGreaterThan(800);
   const before = (await route.boundingBox())!;
-  expect(before.width).toBeGreaterThan(800);
   const bounds = (await map.boundingBox())!;
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.mouse.down();

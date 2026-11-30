@@ -11,6 +11,13 @@ body {
 }
 #root { min-height: 100%; }
 
+@media (max-width: 1150px) {
+  :root { --pad: 14px; --gap: 12px; }
+}
+@media (max-width: 900px) {
+  :root { --pad: 12px; }
+}
+
 .desk {
   --px: clamp(16px, 1.3vw, 26px);
   --gapd: clamp(12px, 1.7vh, 22px);

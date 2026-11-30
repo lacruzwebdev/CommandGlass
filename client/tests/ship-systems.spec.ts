@@ -19,9 +19,13 @@ test('Systems shows ten warning lights in five columns and only the approved lig
   await expect(systems.getByRole('heading', { name: 'Warning lights' })).toHaveCount(0);
   const lights = systems.getByRole('img');
   await expect(lights).toHaveCount(10);
-  const boxes = await Promise.all((await lights.all()).map(light => light.boundingBox()));
-  expect(new Set(boxes.map(box => box!.x)).size).toBe(5);
-  expect(new Set(boxes.map(box => box!.y)).size).toBe(2);
+  // Measure the whole grid in one frame, including during the section transition.
+  const boxes = await lights.evaluateAll(nodes => nodes.map(node => {
+    const { x, y } = node.getBoundingClientRect();
+    return { x, y };
+  }));
+  expect(new Set(boxes.map(box => box.x)).size).toBe(5);
+  expect(new Set(boxes.map(box => box.y)).size).toBe(2);
   await expect(systems.getByRole('tab')).toHaveCount(0);
   await expect(systems.getByRole('button')).toHaveCount(2);
   for (const [name, id] of actions) {

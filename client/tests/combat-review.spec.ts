@@ -27,62 +27,50 @@ test('Combat keeps readable comparisons and incident history beside essential st
   await expect(page.getByRole('contentinfo', { name: 'Status' })).toBeInViewport();
 });
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 960 }]) {
-  test(`Combat language, themes and full rankings at ${viewport.width}×${viewport.height}`, async ({ page }, info) => {
-    await page.setViewportSize(viewport);
-    await combatFixture(page);
-    await page.goto('/#combate');
-    for (const theme of ['RSI', 'Anvil']) for (const lang of ['EN', 'ES']) {
-      await setPreferences(page, { theme, lang });
-      const main = page.getByRole('main');
-      const summary = page.getByRole('region', { name: lang === 'EN' ? 'Combat summary' : 'Resumen de combate', exact: true });
-      await expect(summary.getByText(lang === 'EN' ? '98,765' : '98.765', { exact: true })).toBeVisible();
-      const regions = main.getByRole('region');
-      if (viewport.width >= 1600) {
-        for (const region of await regions.all()) {
-          await expect(region).toBeInViewport({ ratio: 1 });
-          expect(await region.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-        }
-        const smallText = await main.evaluate(el => Array.from(el.querySelectorAll('*'))
-          .filter(node => node.children.length === 0 && node.textContent?.trim() && getComputedStyle(node).display !== 'none')
-          .filter(node => parseFloat(getComputedStyle(node).fontSize) < 18)
-          .map(node => node.textContent));
-        expect(smallText).toEqual([]);
-      }
-      if (viewport.width === 2560) await page.screenshot({ path: info.outputPath(`combat-${theme}-${lang}.png`) });
-      const targets = [
-        [lang === 'EN' ? 'Who shoots you down' : 'Quién te derriba', combat.lostReasons[15].key],
-        [lang === 'EN' ? 'What you shoot down' : 'Qué derribas', combat.destroyedShips[15].key],
-        [lang === 'EN' ? 'Ships lost' : 'Naves perdidas', combat.deathCauses[15].key],
-        [lang === 'EN' ? 'Law' : 'Ley', 'Crime 10'],
-        [lang === 'EN' ? 'Combat history' : 'Historial de combate', combat.feed[39].summary],
-      ];
-      for (const [label, text] of targets) {
-        const region = page.getByRole('region', { name: label, exact: true });
-        if (viewport.width >= 1600) {
-          await region.focus();
-          await page.keyboard.press('End');
-        } else await expect(async () => {
-          await region.getByText(text, { exact: false }).scrollIntoViewIfNeeded();
-          await expect(region.getByText(text, { exact: false })).toBeInViewport();
-        }).toPass();
-        await expect(region.getByText(text, { exact: false })).toBeInViewport();
-        expect(await region.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-        if (viewport.width >= 1600) {
-          await expect(summary).toBeInViewport({ ratio: 1 });
-          await page.keyboard.press('Home');
-        }
-      }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-      const nav = page.getByRole('navigation');
-      await expect(nav.getByRole('button')).toHaveCount(10);
-      await nav.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
-      await nav.getByRole('button', { name: lang === 'EN' ? 'Combat' : 'Combate', exact: true }).click();
-      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
-      await expect(summary).toBeVisible();
+test(`Combat language, themes and full rankings at 2560×720`, async ({ page }, info) => {
+  await combatFixture(page);
+  await page.goto('/#combate');
+  for (const theme of ['RSI', 'Anvil']) for (const lang of ['EN', 'ES']) {
+    await setPreferences(page, { theme, lang });
+    const main = page.getByRole('main');
+    const summary = page.getByRole('region', { name: lang === 'EN' ? 'Combat summary' : 'Resumen de combate', exact: true });
+    await expect(summary.getByText(lang === 'EN' ? '98,765' : '98.765', { exact: true })).toBeVisible();
+    const regions = main.getByRole('region');
+    for (const region of await regions.all()) {
+      await expect(region).toBeInViewport({ ratio: 1 });
+      expect(await region.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     }
-  });
-}
+    const smallText = await main.evaluate(el => Array.from(el.querySelectorAll('*'))
+      .filter(node => node.children.length === 0 && node.textContent?.trim() && getComputedStyle(node).display !== 'none')
+      .filter(node => parseFloat(getComputedStyle(node).fontSize) < 18)
+      .map(node => node.textContent));
+    expect(smallText).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`combat-${theme}-${lang}.png`) });
+    const targets = [
+      [lang === 'EN' ? 'Who shoots you down' : 'Quién te derriba', combat.lostReasons[15].key],
+      [lang === 'EN' ? 'What you shoot down' : 'Qué derribas', combat.destroyedShips[15].key],
+      [lang === 'EN' ? 'Ships lost' : 'Naves perdidas', combat.deathCauses[15].key],
+      [lang === 'EN' ? 'Law' : 'Ley', 'Crime 10'],
+      [lang === 'EN' ? 'Combat history' : 'Historial de combate', combat.feed[39].summary],
+    ];
+    for (const [label, text] of targets) {
+      const region = page.getByRole('region', { name: label, exact: true });
+      await region.focus();
+      await page.keyboard.press('End');
+      await expect(region.getByText(text, { exact: false })).toBeInViewport();
+      expect(await region.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      await expect(summary).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Home');
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    const nav = page.getByRole('navigation');
+    await expect(nav.getByRole('button')).toHaveCount(10);
+    await nav.getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
+    await nav.getByRole('button', { name: lang === 'EN' ? 'Combat' : 'Combate', exact: true }).click();
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
+    await expect(summary).toBeVisible();
+  }
+});
 
 test('Combat distinguishes loading, failure and an empty record and can retry', async ({ page }) => {
   await isolate(page);

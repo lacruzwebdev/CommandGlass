@@ -137,27 +137,24 @@ test('incoming errors do not intercept emergency confirmation and closing contro
   await expect(page.getByRole('button', { name: 'Ejection: lift the cover' })).toBeVisible();
 });
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 960 }]) {
-  test(`Spanish themed notice stays below header and clear of navigation at ${viewport.width}`, async ({ page }, info) => {
-    await page.setViewportSize(viewport);
-    await setup(page);
-    await setPreferences(page, { lang: 'es', theme: 'Anvil' });
-    await emit(page, 'alerts', [{ ...alert('largo'), title: 'Informe de emergencia para la expedición de rescate de larga distancia', body: 'Revisa la situación antes de continuar con el viaje.' }]);
-    const notice = page.getByRole('alert', { name: 'Aviso' });
-    await expect(notice).toBeVisible();
-    await expect(notice.getByRole('button', { name: 'Cerrar aviso' })).toBeInViewport({ ratio: 1 });
-    const box = (await notice.boundingBox())!;
-    const header = (await page.getByRole('banner').boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
-    const nav = page.getByRole('navigation', { name: 'Secciones' });
-    for (const button of await nav.getByRole('button').all()) {
-      const rect = (await button.boundingBox())!;
-      expect(rect.x + rect.width <= box.x || box.x + box.width <= rect.x || rect.y + rect.height <= box.y || box.y + box.height <= rect.y).toBe(true);
-    }
-    await info.attach('notice', { body: await page.screenshot(), contentType: 'image/png' });
-    await notice.getByRole('button', { name: 'Cerrar aviso' }).tap();
-  });
-}
+test(`Spanish themed notice stays below header and clear of navigation at 2560`, async ({ page }, info) => {
+  await setup(page);
+  await setPreferences(page, { lang: 'es', theme: 'Anvil' });
+  await emit(page, 'alerts', [{ ...alert('largo'), title: 'Informe de emergencia para la expedición de rescate de larga distancia', body: 'Revisa la situación antes de continuar con el viaje.' }]);
+  const notice = page.getByRole('alert', { name: 'Aviso' });
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole('button', { name: 'Cerrar aviso' })).toBeInViewport({ ratio: 1 });
+  const box = (await notice.boundingBox())!;
+  const header = (await page.getByRole('banner').boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+  const nav = page.getByRole('navigation', { name: 'Secciones' });
+  for (const button of await nav.getByRole('button').all()) {
+    const rect = (await button.boundingBox())!;
+    expect(rect.x + rect.width <= box.x || box.x + box.width <= rect.x || rect.y + rect.height <= box.y || box.y + box.height <= rect.y).toBe(true);
+  }
+  await info.attach('notice', { body: await page.screenshot(), contentType: 'image/png' });
+  await notice.getByRole('button', { name: 'Cerrar aviso' }).tap();
+});
 
 test('only global alerts sound and the mute preference survives navigation and reload', async ({ page }) => {
   await controlsFixture(page);

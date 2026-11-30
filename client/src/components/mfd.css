@@ -23,12 +23,5 @@
 .mx.mfd-active .mx-tab, .mx.mfd-active .mx-auto { font-size: 20px; }
 .mx.mfd-active .mx-clock small, .mx.mfd-active .mx-back span, .mx.mfd-active .mx-toast { font-size: 18px; }
 .mx.mfd-active > .mx-body { display: flex; padding: 0; }
-@media (min-width: 1600px) and (max-height: 900px) {
-  .mfd-nav { display: none; }
-  .mx.mfd-active[data-mode] > .mx-body { min-height: 0; }
-}
-@media (max-width: 1800px) {
-  .mfd-zones { grid-template-columns: minmax(180px, 1fr) minmax(600px, 2.5fr) minmax(200px, 1.2fr); gap: 8px; }
-  .mfd-side, .mfd-page, .mfd-energy-system { padding: 8px; }
-  .mfd-nav button { gap: 4px; font-size: 18px; }
-}
+.mfd-nav { display: none; }
+.mx.mfd-active[data-mode] > .mx-body { min-height: 0; }

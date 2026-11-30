@@ -34,6 +34,4 @@ button.block-header { corner-shape: bevel; border-radius: 8px 0; clip-path: none
 .block-header-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .block-header-row > .block-header { flex: 1; }
 .ship-column > .block-header, .ship-flight-header > .block-header { margin: 0; }
-@media (min-width: 1600px) and (max-height: 900px) {
-  .block-header { font-size: 18px; min-height: 32px; padding-block: 3px; }
-}
+.block-header { font-size: 18px; min-height: 32px; padding-block: 3px; }

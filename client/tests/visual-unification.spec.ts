@@ -57,10 +57,10 @@ for (const [section, title] of [['contratos', 'Your history'], ['combate', 'Sinc
 
 test('mixed notices are LIFO, retain remaining time and survive navigation', async ({ page }) => {
   await controlsFixture(page);
+  await page.clock.install({ time: new Date('2026-11-27T11:59:00Z') });
+  await page.clock.pauseAt(new Date('2026-11-27T12:00:00Z'));
   await page.goto('/#mandos');
   await expect(page.getByRole('heading', { name: 'Power', exact: true })).toBeVisible();
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
   const emit = (type: string, data: unknown) => page.evaluate(({ type, data }) => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: { type, data } })), { type, data });
   await emit('alerts', [{ id: 'A', kind: 'crime', level: 'warn', title: 'Warning A', ts: new Date().toISOString() }]);
   await expect(page.getByText('Warning A', { exact: true })).toBeVisible();

@@ -119,60 +119,55 @@ test('contracts keep readable long titles, filters and independently scrollable 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 1000 }]) {
-  test(`active briefing, themes and languages at ${viewport.width}×${viewport.height}`, async ({ page }, info) => {
-    await page.setViewportSize(viewport);
-    await contractsFixture(page, true);
-    await page.goto('/#contratos');
-    for (const theme of ['RSI', 'Anvil']) {
-      await setPreferences(page, { theme });
-      for (const lang of ['EN', 'ES']) {
-        await setPreferences(page, { lang });
-        const active = page.getByRole('region', { name: lang === 'EN' ? 'In progress' : 'En curso', exact: true });
-        const reward = active.getByText(/125[,.]000–250[,.]000 aUEC/);
-        await expect(async () => {
-          await expect(reward).toBeVisible();
-          await reward.scrollIntoViewIfNeeded();
-        }).toPass();
-        if (viewport.width >= 1600) {
-          await readable(reward, 20);
-          await readable(active.getByText(lang === 'EN' ? 'Reward' : 'Recompensa', { exact: true }), 18);
-          await readable(active.getByText('Objective 24: Recover expedition supplies from the remote research outpost and return them safely').first(), 22);
-          const search = page.getByRole('searchbox');
-          await expect(search).toBeInViewport({ ratio: 1 });
-          const nav = page.getByRole('navigation');
-          for (const button of await nav.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 });
-          const records = page.getByRole('region', { name: lang === 'EN' ? 'Contract records' : 'Registros de contratos' });
-          const before = await records.boundingBox();
-          const overview = page.getByRole('region', { name: lang === 'EN' ? 'Factions' : 'Facciones', exact: true });
-          await page.keyboard.press('Tab');
-          await overview.focus();
-          await expect(overview).toHaveCSS('outline-style', 'solid');
-          await page.keyboard.press('End');
-          // End targets the bottom, not the faction heading above its explanatory text.
-          // Wait for native keyboard scrolling so a transient intersection cannot pass.
-          await expect.poll(() => overview.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
-          await expect(overview.getByRole('link', { name: 'api.star-citizen.wiki', exact: true })).toBeInViewport();
-          const faction = overview.getByText('microTech independent research and recovery division', { exact: true });
-          await faction.scrollIntoViewIfNeeded();
-          await expect(faction).toBeInViewport({ ratio: 1 });
-          expect(await records.boundingBox()).toEqual(before);
-          for (const control of await page.getByRole('region', { name: lang === 'EN' ? 'History' : 'Historial', exact: true }).getByRole('button').all()) {
-            const box = await control.boundingBox();
-            expect(box!.height).toBeGreaterThanOrEqual(48);
-            expect(box!.width).toBeGreaterThanOrEqual(48);
-          }
-        }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-        await page.getByRole('navigation').getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
-        await page.getByRole('navigation').getByRole('button', { name: lang === 'EN' ? 'Contracts' : 'Contratos', exact: true }).click();
-        await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
-        await expect(page.getByRole('searchbox', { name: lang === 'EN' ? 'Search contracts' : 'Buscar contratos' })).toBeVisible();
-        await page.screenshot({ path: info.outputPath(`active-${theme}-${lang}.png`) });
+test(`active briefing, themes and languages at 2560×720`, async ({ page }, info) => {
+  await contractsFixture(page, true);
+  await page.goto('/#contratos');
+  for (const theme of ['RSI', 'Anvil']) {
+    await setPreferences(page, { theme });
+    for (const lang of ['EN', 'ES']) {
+      await setPreferences(page, { lang });
+      const active = page.getByRole('region', { name: lang === 'EN' ? 'In progress' : 'En curso', exact: true });
+      const reward = active.getByText(/125[,.]000–250[,.]000 aUEC/);
+      await expect(async () => {
+        await expect(reward).toBeVisible();
+        await reward.scrollIntoViewIfNeeded();
+      }).toPass();
+      await readable(reward, 20);
+      await readable(active.getByText(lang === 'EN' ? 'Reward' : 'Recompensa', { exact: true }), 18);
+      await readable(active.getByText('Objective 24: Recover expedition supplies from the remote research outpost and return them safely').first(), 22);
+      const search = page.getByRole('searchbox');
+      await expect(search).toBeInViewport({ ratio: 1 });
+      const nav = page.getByRole('navigation');
+      for (const button of await nav.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 });
+      const records = page.getByRole('region', { name: lang === 'EN' ? 'Contract records' : 'Registros de contratos' });
+      const before = await records.boundingBox();
+      const overview = page.getByRole('region', { name: lang === 'EN' ? 'Factions' : 'Facciones', exact: true });
+      await page.keyboard.press('Tab');
+      await overview.focus();
+      await expect(overview).toHaveCSS('outline-style', 'solid');
+      await page.keyboard.press('End');
+      // End targets the bottom, not the faction heading above its explanatory text.
+      // Wait for native keyboard scrolling so a transient intersection cannot pass.
+      await expect.poll(() => overview.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
+      await expect(overview.getByRole('link', { name: 'api.star-citizen.wiki', exact: true })).toBeInViewport();
+      const faction = overview.getByText('microTech independent research and recovery division', { exact: true });
+      await faction.scrollIntoViewIfNeeded();
+      await expect(faction).toBeInViewport({ ratio: 1 });
+      expect(await records.boundingBox()).toEqual(before);
+      for (const control of await page.getByRole('region', { name: lang === 'EN' ? 'History' : 'Historial', exact: true }).getByRole('button').all()) {
+        const box = await control.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(48);
+        expect(box!.width).toBeGreaterThanOrEqual(48);
       }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      await page.getByRole('navigation').getByRole('button', { name: lang === 'EN' ? 'Now' : 'Ahora', exact: true }).click();
+      await page.getByRole('navigation').getByRole('button', { name: lang === 'EN' ? 'Contracts' : 'Contratos', exact: true }).click();
+      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
+      await expect(page.getByRole('searchbox', { name: lang === 'EN' ? 'Search contracts' : 'Buscar contratos' })).toBeVisible();
+      await page.screenshot({ path: info.outputPath(`active-${theme}-${lang}.png`) });
     }
-  });
-}
+  }
+});
 
 test('loading, failed requests with retry, and empty contracts remain readable', async ({ page }) => {
   await contractsFixture(page);

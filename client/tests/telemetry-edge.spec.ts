@@ -128,47 +128,42 @@ test('empty weapons and disabled telemetry retain readable context and activatio
   await expect(page.getByRole('region', { name: 'Experimental feature', exact: true })).toBeInViewport();
 });
 
-for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }]) {
-  test(`telemetry preserves language, manufacturer theme and unclipped regions at ${viewport.width}×${viewport.height}${viewport.width < 2560 ? ' (stress only)' : ''}`, async ({ page }, info) => {
-    await page.setViewportSize(viewport);
-    await telemetryFixture(page);
-    await page.goto('/#telemetria');
-    for (const theme of ['Anvil', 'RSI']) {
-      await setPreferences(page, { theme, lang: theme === 'Anvil' ? 'es' : 'en' });
-      const names = theme === 'Anvil' ? ['Personaje', 'Nave', 'Energía', 'Armas'] : ['Character', 'Ship', 'Power', 'Weapons'];
-      const boxes = [];
-      for (const name of names) {
-        const region = page.getByRole('region', { name, exact: true });
-        await expect(region).toBeInViewport({ ratio: 1 });
-        expect(await region.evaluate(el => el.scrollWidth - el.clientWidth), name).toBeLessThanOrEqual(1);
-        boxes.push((await region.boundingBox())!);
-      }
-      for (let i = 1; i < boxes.length; i++) expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
-      const ship = page.getByRole('region', { name: names[1], exact: true });
-      await readable(ship.getByText(names[1], { exact: true }));
-      if (viewport.width === 2560) {
-        await expect(ship.getByRole('img', { name: theme === 'Anvil' ? / · Apagado$/ : / · Off$/ }).last()).toBeInViewport();
-        await readable(page.getByRole('region', { name: names[3], exact: true }).getByText(theme === 'Anvil' ? 'Energía' : 'Power', { exact: true }));
-      }
-      const title = (await ship.getByText(names[1], { exact: true }).boundingBox())!;
-      const powered = (await ship.getByText(theme === 'Anvil' ? 'Encendida' : 'Powered', { exact: true }).boundingBox())!;
-      expect(title.x + title.width <= powered.x || title.y + title.height <= powered.y).toBe(true);
-      for (const button of await page.getByRole('navigation').getByRole('button').all()) {
-        await expect(button).toBeInViewport({ ratio: 1 });
-        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-      }
-      const warning = page.getByRole('img', { name: theme === 'Anvil' ? / · Aviso$/ : / · Caution$/ }).last().getByText('WPN', { exact: true });
-      await expect(warning).toHaveCSS('color', 'rgb(245, 194, 107)');
-      const list = page.getByRole('region', { name: /^(Weapon list|Lista de armas)$/ });
-      await list.focus();
-      await page.keyboard.press('End');
-      await expect(list).toHaveCSS('outline-style', 'solid');
-      await expect(page.getByText('Behring_Experimental_Long_Range_Laser_Cannon_Size_5_Mark_24', { exact: true })).toBeInViewport();
-      await page.getByRole('navigation').getByRole('button', { name: /^(Now|Ahora)$/ }).tap();
-      await page.getByRole('navigation').getByRole('button', { name: /^(Telemetry|Telemetría)$/ }).tap();
-      await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
-      await expect(page.getByRole('region', { name: names[0], exact: true })).toBeVisible();
-      await info.attach(`telemetry-${theme}`, { body: await page.screenshot({ path: info.outputPath(`telemetry-${theme}.png`) }), contentType: 'image/png' });
+test(`telemetry preserves language, manufacturer theme and unclipped regions at 2560×720`, async ({ page }, info) => {
+  await telemetryFixture(page);
+  await page.goto('/#telemetria');
+  for (const theme of ['Anvil', 'RSI']) {
+    await setPreferences(page, { theme, lang: theme === 'Anvil' ? 'es' : 'en' });
+    const names = theme === 'Anvil' ? ['Personaje', 'Nave', 'Energía', 'Armas'] : ['Character', 'Ship', 'Power', 'Weapons'];
+    const boxes = [];
+    for (const name of names) {
+      const region = page.getByRole('region', { name, exact: true });
+      await expect(region).toBeInViewport({ ratio: 1 });
+      expect(await region.evaluate(el => el.scrollWidth - el.clientWidth), name).toBeLessThanOrEqual(1);
+      boxes.push((await region.boundingBox())!);
     }
-  });
-}
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
+    const ship = page.getByRole('region', { name: names[1], exact: true });
+    await readable(ship.getByText(names[1], { exact: true }));
+    await expect(ship.getByRole('img', { name: theme === 'Anvil' ? / · Apagado$/ : / · Off$/ }).last()).toBeInViewport();
+    await readable(page.getByRole('region', { name: names[3], exact: true }).getByText(theme === 'Anvil' ? 'Energía' : 'Power', { exact: true }));
+    const title = (await ship.getByText(names[1], { exact: true }).boundingBox())!;
+    const powered = (await ship.getByText(theme === 'Anvil' ? 'Encendida' : 'Powered', { exact: true }).boundingBox())!;
+    expect(title.x + title.width <= powered.x || title.y + title.height <= powered.y).toBe(true);
+    for (const button of await page.getByRole('navigation').getByRole('button').all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+    const warning = page.getByRole('img', { name: theme === 'Anvil' ? / · Aviso$/ : / · Caution$/ }).last().getByText('WPN', { exact: true });
+    await expect(warning).toHaveCSS('color', 'rgb(245, 194, 107)');
+    const list = page.getByRole('region', { name: /^(Weapon list|Lista de armas)$/ });
+    await list.focus();
+    await page.keyboard.press('End');
+    await expect(list).toHaveCSS('outline-style', 'solid');
+    await expect(page.getByText('Behring_Experimental_Long_Range_Laser_Cannon_Size_5_Mark_24', { exact: true })).toBeInViewport();
+    await page.getByRole('navigation').getByRole('button', { name: /^(Now|Ahora)$/ }).tap();
+    await page.getByRole('navigation').getByRole('button', { name: /^(Telemetry|Telemetría)$/ }).tap();
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
+    await expect(page.getByRole('region', { name: names[0], exact: true })).toBeVisible();
+    await info.attach(`telemetry-${theme}`, { body: await page.screenshot({ path: info.outputPath(`telemetry-${theme}.png`) }), contentType: 'image/png' });
+  }
+});
