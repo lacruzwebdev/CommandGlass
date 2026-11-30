@@ -21,6 +21,8 @@ import { serveApplication, type ApplicationPort } from '../../server/src/adapter
 import { serveLive } from '../../server/src/adapters/live-ipc.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
+import { createMap } from '../../server/src/adapters/map.ts';
+import type { MapSource } from '../../modules/map/index.ts';
 
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
@@ -71,15 +73,26 @@ const trade = new Trade({
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
 const contacts = new Contacts(sqliteContacts(store), () => null);
+const mapSource: MapSource = {
+  get info() { return { source: 'simulated', build: existsSync(join(dir, 'map-ready')) ? 'test' : null, fetchedAt: null, error: null }; },
+  get: () => existsSync(join(dir, 'map-ready')) ? {
+    systems: [{ name: 'Stanton', belts: [], bodies: [
+      { id: 'star', name: 'Stanton', kind: 'star', parent: null, x: 0, y: 0 },
+      { id: 'hur', name: 'Hurston', kind: 'planet', parent: 'star', x: -900, y: -100 },
+      { id: 'arc', name: 'ArcCorp', kind: 'planet', parent: 'star', x: 1000, y: 100 },
+    ] }], jumps: [],
+  } : null,
+};
+const map = createMap(store, tailer, mapSource);
 const { server, live } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, contacts, uex: market,
+  telemetry, balance, trade, contacts, map, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
   wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
   community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
 });
 serveLive(parent, live);
-serveApplication(parent, { telemetry, balance, trade, contacts });
+serveApplication(parent, { telemetry, balance, trade, contacts, map });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -88,7 +101,16 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
-  if (command === 'log') {
+  if (command === 'map-seed') {
+    writeFileSync(join(dir, 'map-ready'), '');
+    const session = store.openSession('map', null, 1);
+    store.insertEvents(session.id, [{
+      ts: '2026-11-28T12:01:00Z', type: 'travel.location', category: 'travel',
+      importance: 1, summary: 'Lorville', data: { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston' },
+    }]);
+    if (tailer.state) tailer.state.location = { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston', since: '2026-11-28T12:01:00Z' };
+    live.refresh();
+  } else if (command === 'log') {
     const ts = new Date(Date.now() - value).toISOString();
     const received = once(tailer, 'events');
     appendFileSync(log, `<${ts}> [Notice] <SHUDEvent_OnNotification> Added notification "Received Blueprint: Live IPC ${ts}: " [1] to queue. New queue size: 1, MissionId: [], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]\n`);

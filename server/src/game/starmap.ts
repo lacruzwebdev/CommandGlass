@@ -246,6 +246,4 @@ export class GameStarmap {
 }
 
 /** "Arc Corp Mining Area 048" y "ArcCorp Mining Area 048" son lo mismo. */
-export function normName(s: string): string {
-  return s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
-}
+export { normName } from '../../../modules/map/index.ts';

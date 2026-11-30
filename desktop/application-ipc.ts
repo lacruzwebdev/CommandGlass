@@ -5,6 +5,11 @@ import { validContactName, validContactNote } from '../shared/contacts-ipc.ts';
 
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
 export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean) {
+  ipcMain.handle('cg:map', (e, request: unknown) => {
+    if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+    if (request !== undefined) return { status: 400, body: { error: 'Invalid map request' } };
+    return requests.request('map');
+  });
   for (const operation of ['contacts', 'contact', 'contactNote'] as const) {
     ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
       if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };

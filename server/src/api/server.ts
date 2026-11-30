@@ -16,7 +16,8 @@ import { COMPONENT_LABEL, STAT_LABEL, type ComponentType, type WikiCatalog } fro
 import { defaultLang, getLang, pick, setLang, tx } from '../i18n.ts';
 import { itemName } from '../parser/names.ts';
 import { loadShips, nameIndex } from '../store/hangar.ts';
-import { jumpVisits, loadPlaces, placeInfo, placeLocator } from '../store/places.ts';
+import { createMap } from '../adapters/map.ts';
+import type { MapApplication } from '../../../modules/map/index.ts';
 import type { GameStarmap } from '../game/starmap.ts';
 import type { GameTelemetry, TelemetryFrame } from '../game/telemetry.ts';
 import { addClientReport, buildDiagnostics } from '../diagnostics.ts';
@@ -59,6 +60,7 @@ export interface ServerDeps {
   balance: GameBalance;
   trade: Trade;
   contacts?: Contacts;
+  map?: MapApplication;
 }
 
 /** Acciones que no se envían sin una confirmación explícita desde la interfaz. */
@@ -84,7 +86,7 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), map = createMap(store, tailer, starmap) }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
@@ -383,31 +385,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/map') {
-        const { places, route, routeSessionId } = loadPlaces(store);
-        const cur = tailer.state?.location ?? null;
-        const map = starmap.get();
-        const locate = placeLocator(map);
-        const located = places.map((p) => ({ ...p, ...locate(p) }));
-        const current = cur ? { code: cur.code, name: cur.name, ...placeInfo(cur.code, cur.system, cur.body), since: cur.since } : null;
-        // Se manda lo visible en el starmap del juego y, de lo oculto, solo donde has estado.
-        const visitedIds = new Set(located.map((p) => p.at).filter(Boolean));
-        const systems = (map?.systems ?? []).map((s) => ({ ...s, bodies: s.bodies.filter((b) => !b.hidden || visitedIds.has(b.id)) }));
-        // Sistemas donde has estado aunque no estén en los datos (sin datos descargados todavía).
-        for (const p of places) if (p.system && !systems.some((s) => s.name === p.system)) systems.push({ name: p.system, bodies: [], belts: [] });
-        const used = jumpVisits(places);
-        const pairs = new Map((map?.jumps ?? []).map((j) => [[...j].sort().join('|'), j]));
-        for (const k of used.keys()) if (!pairs.has(k)) pairs.set(k, k.split('|') as [string, string]);
-        const lastBuild = store.db.prepare(`SELECT build FROM sessions WHERE build IS NOT NULL ORDER BY id DESC LIMIT 1`).get() as { build: string } | undefined;
-        return json(res, 200, {
-          starmap: { ...starmap.info },
-          gameBuild: lastBuild?.build ?? null,
-          systems,
-          jumps: [...pairs.entries()].map(([k, [a, b]]) => ({ a, b, visits: used.get(k) ?? 0 })),
-          places: located,
-          route: route.map((r) => ({ ...r, ...locate(r) })),
-          routeSessionId,
-          current: current ? { ...current, ...locate(current) } : null,
-        });
+        return json(res, 200, map.read());
       }
 
       if (path === '/api/hangar') {

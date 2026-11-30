@@ -6,11 +6,13 @@ import type { Contacts } from '../../../modules/contacts/index.ts';
 import { contactOperation } from './contacts/application.ts';
 import type { GameTelemetry } from '../game/telemetry.ts';
 import { telemetryRead } from './telemetry.ts';
+import type { MapApplication } from '../../../modules/map/index.ts';
 
 export interface ApplicationDependencies {
   balance: GameBalance;
   trade: Trade;
   contacts?: Contacts;
+  map?: MapApplication;
   telemetry: Pick<GameTelemetry, 'touch' | 'snapshot' | 'debug'>;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
@@ -46,6 +48,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
     let result: ApplicationResult;
     try {
       if (m.operation === 'balance') result = operations.balance();
+      else if (m.operation === 'map' && m.request === undefined && deps.map) result = { status: 200, body: deps.map.read() };
       else if (m.operation === 'telemetry' || m.operation === 'telemetryDebug') result = operations.telemetry(m.operation === 'telemetryDebug');
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
       else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);

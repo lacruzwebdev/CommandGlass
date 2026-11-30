@@ -6,6 +6,7 @@ import { WikiMissions } from './game/wiki.ts';
 import { WikiCatalog } from './game/catalog.ts';
 import { CommunityContracts } from './game/starstrings.ts';
 import { GameStarmap } from './game/starmap.ts';
+import { createMap } from './adapters/map.ts';
 import { setupLog } from './log.ts';
 import { loadGameNames } from './game/gamenames.ts';
 import { setGameNames } from './parser/names.ts';
@@ -112,8 +113,9 @@ const trade = new Trade({
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
-const { server, live } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, contacts });
+const map = createMap(store, tailer, starmap);
+const { server, live } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts, map });
+if (parent) serveApplication(parent, { balance, trade, telemetry, contacts, map });
 if (parent) serveLive(parent, live);
 
 server.on('listening', () => {
