@@ -6,6 +6,9 @@ let sequence = 0;
 const application: ApplicationBridge = {
   preferences: () => ipcRenderer.invoke('cg:preferences'),
   updatePreferences: change => ipcRenderer.invoke('cg:updatePreferences', change),
+  historySessions: limit => ipcRenderer.invoke('cg:historySessions', limit),
+  historyOverview: () => ipcRenderer.invoke('cg:historyOverview'),
+  historyEvents: query => ipcRenderer.invoke('cg:historyEvents', query),
   balance: () => ipcRenderer.invoke('cg:balance'),
   trade: request => ipcRenderer.invoke('cg:trade', request),
   subscribeLive(listener) {

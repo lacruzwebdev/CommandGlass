@@ -9,6 +9,8 @@ import { contactOperation } from './contacts/application.ts';
 import type { GameTelemetry } from '../game/telemetry.ts';
 import { telemetryRead } from './telemetry.ts';
 import { validPreferenceChange, type Preferences } from '../../../modules/preferences/index.ts';
+import type { History } from '../../../modules/history/index.ts';
+import { historyOperation } from './history-application.ts';
 
 export interface ApplicationDependencies {
   preferences?: Preferences;
@@ -16,6 +18,7 @@ export interface ApplicationDependencies {
   trade: Trade;
   ships: Ships;
   contacts?: Contacts;
+  history?: History;
   telemetry: Pick<GameTelemetry, 'touch' | 'snapshot' | 'debug'>;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
@@ -55,6 +58,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
         result = { status: 200, body: deps.preferences.read() };
       else if (m.operation === 'updatePreferences' && deps.preferences && validPreferenceChange(m.request))
         result = { status: 200, body: deps.preferences.update(m.request) };
+      else if (deps.history && (m.operation === 'historySessions' || m.operation === 'historyOverview' || m.operation === 'historyEvents')) result = historyOperation(deps.history, m.operation, m.request);
       else if (m.operation === 'telemetry' || m.operation === 'telemetryDebug') result = operations.telemetry(m.operation === 'telemetryDebug');
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
       else if (['ships', 'shipDetail', 'shipNames', 'catalogItemName'].includes(m.operation ?? '')) result = await shipOperation(m.operation!, m.request, deps.ships);

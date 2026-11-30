@@ -3,6 +3,7 @@ import { reportClientError } from './clientLog.ts';
 import type { GameEvent, Snapshot } from './types.ts';
 import { acquireStream } from './stream.ts';
 import { shipRead } from './ships.ts';
+import { historyRead } from './history.ts';
 
 export interface Alert {
   id: string;
@@ -83,7 +84,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 export const useLive = () => useContext(LiveContext);
 
 export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const res = await shipRead(url, signal) ?? await fetch(url, { credentials: 'same-origin', signal });
+  signal?.throwIfAborted();
+  const res = await shipRead(url, signal) ?? await (historyRead(url) ?? fetch(url, { credentials: 'same-origin', signal }));
+  signal?.throwIfAborted();
   if (!res.ok) {
     reportClientError(`API ${res.status} ${url.split('?')[0]}`);
     throw new Error(`${res.status} ${url}`);

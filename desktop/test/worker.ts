@@ -23,6 +23,7 @@ import { createShips } from '../../server/src/adapters/ships.ts';
 import { emptyState } from '../../server/src/state/reducer.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
+import { importBackups } from '../../server/src/ingest/importer.ts';
 
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
@@ -78,7 +79,7 @@ catalog.ship = async () => null;
 catalog.itemName = async () => null;
 const ships = createShips(store, tailer, catalog);
 const contacts = new Contacts(sqliteContacts(store), () => null);
-const { server, live, preferences } = startServer({
+const { server, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
   telemetry, balance, trade, ships, contacts, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
@@ -102,7 +103,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, ships, contacts, preferences });
+}, { telemetry, balance, trade, ships, contacts, preferences, history });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -134,6 +135,11 @@ parent.on('message', async ({ data }) => {
     const received = once(tailer, 'events');
     appendFileSync(log, `<${ts}> [Notice] <SHUDEvent_OnNotification> Added notification "Received Blueprint: Live IPC ${ts}: " [1] to queue. New queue size: 1, MissionId: [], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]\n`);
     await received;
+  } else if (command === 'history-seed') {
+    const archive = join(dir, 'Game Build(10000058) 27 Nov 26 (12 00 00).log');
+    writeFileSync(archive, Array.from({ length: value || 125 }, (_, i) =>
+      `<2026-11-27T12:00:01.000Z> [Notice] <SHUDEvent_OnNotification> Added notification "Received Blueprint: Archive ${i}: " [1] to queue. New queue size: 1, MissionId: [], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]\n`).join(''));
+    importBackups(store, dir);
   } else if (command === 'contacts-seed') {
     const session = store.openSession('contacts', null, 1);
     store.insertEvents(session.id, [{
