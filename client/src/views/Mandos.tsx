@@ -236,8 +236,9 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
       onKeyUp={e => {
         if (handlesPressKey(e.key)) {
           e.preventDefault();
+          const shortPress = btn.longPressId && arming.current;
           onUp();
-          if (btn.longPressId && !continuous) void onClick();
+          if (shortPress) void onClick();
         }
       }}
       onContextMenu={(e) => e.preventDefault()} title={action?.description ?? undefined}
