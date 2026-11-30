@@ -13,14 +13,14 @@
   opacity: .45; mask-image: linear-gradient(to right, #000 65%, transparent);
 }
 .block-header > svg { flex: none; }
-:is(h2.block-header, header.block-header, .brief-h, .label) > svg:first-child { scale: .9; }
+:is(h2.block-header, header.block-header, .brief-h, .label) > svg:first-child { scale: .8; }
 button.block-header { corner-shape: bevel; border-radius: 8px 0; clip-path: none; }
 .block-header-plain::after { content: none; background: none; }
 :root .panel.headed-panel {
   padding: 0;
   clip-path: polygon(0 0,100% 0,100% calc(100% - var(--cut-s)),calc(100% - var(--cut-s)) 100%,0 100%);
 }
-.panel.headed-panel::after { top: auto; bottom: 0; transform: rotate(-45deg); }
+.panel.headed-panel::after { top: auto; bottom: 0; transform-origin: bottom left; transform: rotate(-45deg); }
 .headed-panel > .block-header { margin: 0; }
 .panel-body { min-width: 0; padding: 16px 18px 18px; }
 .headed-panel > .block-header-row { gap: 0; align-items: stretch; }

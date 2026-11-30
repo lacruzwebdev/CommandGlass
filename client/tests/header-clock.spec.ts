@@ -48,6 +48,12 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         const bell = (await page.getByRole('button', { name: lang === 'en' ? 'Turn on alert sound' : 'Activar sonido de avisos' }).boundingBox())!;
         expect(indicator.x).toBeGreaterThanOrEqual(bell.x + bell.width);
         expect(indicator.x + indicator.width).toBeLessThanOrEqual(baseline!.x);
+        const digitsLeft = await value.evaluate(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect().left;
+        });
+        expect(digitsLeft - indicator.x - indicator.width).toBeLessThanOrEqual(4);
         expect(await value.boundingBox()).toEqual(baseline);
         await expect(clock).toBeInViewport({ ratio: 1 });
       }

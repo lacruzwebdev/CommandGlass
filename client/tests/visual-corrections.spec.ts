@@ -12,9 +12,10 @@ test.use({ hasTouch: true, reducedMotion: 'reduce' });
 for (const layout of [
   { width: 2560, height: 720, lang: 'en', theme: 'Anvil' },
   { width: 1440, height: 900, lang: 'es', theme: 'RSI' },
-]) for (const section of ['telemetria', 'contratos', 'combate', 'comercio', 'mapa', 'archivo']) {
+]) for (const section of ['ahora', 'telemetria', 'contratos', 'combate', 'comercio', 'mapa', 'archivo']) {
   test(`all ${section} card headings meet their outer edges at ${layout.width}/${layout.lang}`, async ({ page }) => {
     await page.setViewportSize({ width: layout.width, height: layout.height });
+    if (section === 'ahora') await controlsFixture(page);
     if (section === 'telemetria') await telemetryFixture(page);
     if (section === 'contratos') await contractsFixture(page, true);
     if (section === 'combate') await combatFixture(page);
@@ -33,6 +34,7 @@ for (const layout of [
     await page.goto(`/#${section}`);
     await setPreferences(page, { lang: layout.lang, theme: layout.theme });
     await expect(page.locator('.panel .block-header').first()).toBeVisible();
+    if (section === 'ahora') await expect(page.getByRole('region').getByRole('heading', { level: 2 })).toHaveCount(6);
     if (section === 'comercio') {
       await expect(page.getByRole('region', { name: layout.lang === 'en' ? 'Search commodity' : 'Buscar mercancía' })).toBeVisible();
     }

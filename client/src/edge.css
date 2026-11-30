@@ -5,8 +5,8 @@
 .game-focus-dot.live { background: #69dca3; }
 .game-focus-dot.warn { background: #f5c26b; }
 .game-focus-dot.off { background: #ff6b76; }
-.topbar .clock strong { display: block; min-width: 5ch; text-align: right; }
-.clock-reading { display: inline-flex; align-items: center; gap: 6px; }
+.topbar .clock strong { display: block; width: 5ch; text-align: left; }
+.clock-reading { display: inline-flex; align-items: center; gap: 3px; }
 .now-shard { display: none; }
 @media (min-width: 1600px) and (max-height: 900px) {
   /* Keep the shared navigation anchored when Controls switches to its immersive shell. */
@@ -80,7 +80,7 @@
   .app :is(.pill.clock, .mx-clock) strong {
     position: relative;
     display: block;
-    width: 80px;
+    width: 5ch;
     font: 500 22px/24px var(--display);
     font-variant-numeric: tabular-nums;
     letter-spacing: .06em;
@@ -96,6 +96,7 @@
     text-transform: uppercase;
   }
   .app .mx-clock .mx-focus-dot { position: absolute; left: 0; top: 8px; }
+  .app .pill.clock .clock-reading strong { text-align: left; }
   .app .topbar :is(button, select) { min-width: 48px; min-height: 48px; font-size: 18px; }
   /* Notices are siblings of the shell. Keep both stacks separate and clear of
      the ten navigation targets; long messages scroll instead of covering them. */
@@ -176,8 +177,6 @@
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-    padding: 16px 18px 18px;
     overflow-wrap: anywhere;
   }
   .now-layout :is(.big, .mission .t) { font-size: 22px; white-space: normal; }

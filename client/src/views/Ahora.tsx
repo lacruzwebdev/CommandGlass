@@ -3,6 +3,7 @@ import { Activity, Crosshair, FileText, MapPin, Rocket, ShieldAlert, ShieldCheck
 import { useEffect, useMemo, useState } from 'react';
 import { ContractGains } from '../components/ContractGains.tsx';
 import { BlockHeader } from '../components/BlockHeader.tsx';
+import { HeadedCard } from '../components/HeadedCard.tsx';
 import { EventRow } from '../components/EventRow.tsx';
 import { useLang } from '../lang.tsx';
 import { duration, hhmm, n } from '../format.ts';
@@ -74,8 +75,8 @@ export function Ahora() {
         <SessionCard s={state} />
       </div>
 
-      <div className="panel now-events" role="region" aria-label={t('Bitácora en directo', 'Live logbook')} tabIndex={0}>
-        <BlockHeader icon={Activity}>{t('Bitácora en directo', 'Live logbook')}</BlockHeader>
+      <HeadedCard className="now-events" aria-label={t('Bitácora en directo', 'Live logbook')} tabIndex={0}
+        header={<BlockHeader icon={Activity}>{t('Bitácora en directo', 'Live logbook')}</BlockHeader>}>
         {feedStatus === 'loading' && <div className="empty" role="status">{t('Cargando eventos recientes…', 'Loading recent events…')}</div>}
         {feedStatus === 'error' && <div role="alert">
           <p>{t('No se pudieron cargar los eventos recientes.', 'Could not load recent events.')}</p>
@@ -85,7 +86,7 @@ export function Ahora() {
         {feed.map((e) => (
           <EventRow key={e.id} e={e} fresh={e.id > baseline} />
         ))}
-      </div>
+      </HeadedCard>
     </div>
   );
 }
@@ -94,8 +95,8 @@ function LocationCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   const loc = s.location;
   return (
-    <div className="panel" role="region" aria-label={t('Ubicación', 'Location')} tabIndex={0}>
-      <BlockHeader icon={MapPin}>{t('Ubicación', 'Location')}</BlockHeader>
+    <HeadedCard aria-label={t('Ubicación', 'Location')} tabIndex={0}
+      header={<BlockHeader icon={MapPin}>{t('Ubicación', 'Location')}</BlockHeader>}>
       {loc ? (
         <>
           <div className="big">{loc.name}</div>
@@ -109,7 +110,7 @@ function LocationCard({ s }: { s: LiveState }) {
           <div className="sub">{s.lastQt ? t(`Último destino: ${s.lastQt.name}`, `Last destination: ${s.lastQt.name}`) : t('Sin ubicación registrada aún', 'No location recorded yet')}</div>
         </>
       )}
-    </div>
+    </HeadedCard>
   );
 }
 
@@ -118,8 +119,8 @@ function ZoneCard({ s }: { s: LiveState }) {
   const j = s.jurisdiction;
   const lawless = !!j?.lawless;
   return (
-    <div className={`panel ${lawless ? 'warn' : s.armistice ? 'safe' : ''}`} role="region" aria-label={t('Jurisdicción', 'Jurisdiction')} tabIndex={0}>
-      <BlockHeader icon={lawless ? ShieldAlert : ShieldCheck}>{t('Jurisdicción', 'Jurisdiction')}</BlockHeader>
+    <HeadedCard className={lawless ? 'warn' : s.armistice ? 'safe' : ''} aria-label={t('Jurisdicción', 'Jurisdiction')} tabIndex={0}
+      header={<BlockHeader icon={lawless ? ShieldAlert : ShieldCheck}>{t('Jurisdicción', 'Jurisdiction')}</BlockHeader>}>
       <div className="big">{j ? (lawless ? t('Sin ley', 'Lawless') : j.name) : '—'}</div>
       <div className="sub" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
         {s.armistice && <span className="badge green">{t('Armisticio', 'Armistice Zone')}</span>}
@@ -127,7 +128,7 @@ function ZoneCard({ s }: { s: LiveState }) {
         {s.monitored === false && <span className="badge amber">{t('Sin vigilancia', 'Unmonitored Space')}</span>}
         {lawless && <span className="badge amber">{t('Precaución', 'Caution')}</span>}
       </div>
-    </div>
+    </HeadedCard>
   );
 }
 
@@ -135,8 +136,8 @@ function ShipCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   const ship = s.ship;
   return (
-    <div className="panel" role="region" aria-label={t('Nave', 'Ship')} tabIndex={0}>
-      <BlockHeader icon={Rocket}>{t('Nave', 'Ship')}</BlockHeader>
+    <HeadedCard aria-label={t('Nave', 'Ship')} tabIndex={0}
+      header={<BlockHeader icon={Rocket}>{t('Nave', 'Ship')}</BlockHeader>}>
       {ship ? (
         <>
           <div className="big">{ship.name}</div>
@@ -150,15 +151,15 @@ function ShipCard({ s }: { s: LiveState }) {
           <div className="sub">{t('No estás en ninguna nave', "You're not in a ship")}</div>
         </>
       )}
-    </div>
+    </HeadedCard>
   );
 }
 
 function MissionsCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   return (
-    <div className="panel now-missions" role="region" aria-label={t('Contratos activos', 'Active contracts')} tabIndex={0}>
-      <BlockHeader icon={FileText}>{t('Contratos activos', 'Active contracts')} · {s.missions.length}</BlockHeader>
+    <HeadedCard className="now-missions" aria-label={t('Contratos activos', 'Active contracts')} tabIndex={0}
+      header={<BlockHeader icon={FileText}>{t('Contratos activos', 'Active contracts')} · {s.missions.length}</BlockHeader>}>
       {s.missions.length === 0 && (
         <div className="empty">{t('Ningún contrato activo. Acepta uno en el mobiGlas del juego.', 'No active contracts. Accept one from your in-game mobiGlas.')}</div>
       )}
@@ -178,7 +179,7 @@ function MissionsCard({ s }: { s: LiveState }) {
           )}
         </div>
       ))}
-    </div>
+    </HeadedCard>
   );
 }
 
@@ -186,8 +187,8 @@ function SessionCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   const st = s.stats;
   return (
-    <div className="panel now-session" role="region" aria-label={t('Esta sesión', 'This session')} tabIndex={0}>
-      <BlockHeader icon={Crosshair}>{t('Esta sesión', 'This session')} {s.startedAt && `· ${duration(s.startedAt, s.endedAt)}`}</BlockHeader>
+    <HeadedCard className="now-session" aria-label={t('Esta sesión', 'This session')} tabIndex={0}
+      header={<BlockHeader icon={Crosshair}>{t('Esta sesión', 'This session')} {s.startedAt && `· ${duration(s.startedAt, s.endedAt)}`}</BlockHeader>}>
       <div className="sub now-shard">Shard · {s.shard?.label ?? '—'}</div>
       <div className="stat-grid">
         <Stat v={st.missionsCompleted} k={t('Contratos completados', 'Contracts completed')} tone="good" />
@@ -200,7 +201,7 @@ function SessionCard({ s }: { s: LiveState }) {
         {st.rewardsAuec > 0 && <Stat v={st.rewardsAuec} k={t('aUEC en recompensas', 'aUEC in rewards')} tone="good" />}
         {st.spentAuec > 0 && <Stat v={st.spentAuec} k={t('aUEC gastados', 'aUEC spent')} />}
       </div>
-    </div>
+    </HeadedCard>
   );
 }
 
