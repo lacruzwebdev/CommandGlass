@@ -70,3 +70,32 @@ test('pilot finds an unplaced input across devices and inspects its partial chai
     await expect.poll(async () => (await photo.boundingBox())!.width).toBeCloseTo(original, 0);
   } finally { await desktop.close(); }
 });
+
+test('all twelve SEM callouts stay visible and uncrossed at a compact window size', async () => {
+  const desktop = await startDesktop();
+  try {
+    const page = desktop.app.windows().find(p => p.url().includes('desktop.html'))!;
+    await page.setViewportSize({ width: 900, height: 680 });
+    await page.getByRole('button', { name: 'Explore bindings' }).click();
+    await page.getByRole('button', { name: 'SEM', exact: true }).click();
+    for (const view of ['Front', 'Angled']) {
+      await page.getByRole('button', { name: view, exact: true }).click();
+      const buttons = page.getByRole('button', { name: /^Photo:/ });
+      await expect(buttons).toHaveCount(12);
+      await buttons.last().hover();
+      const connections = page.locator('.planner-photo g:visible line');
+      await expect(connections).toHaveCount(12);
+      const crossings = await connections.evaluateAll(lines => {
+        type Point = { x: number; y: number };
+        const side = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        const segments = lines.map(element => {
+          const line = element as SVGLineElement;
+          return [{ x: line.x1.baseVal.value, y: line.y1.baseVal.value }, { x: line.x2.baseVal.value, y: line.y2.baseVal.value }] as const;
+        });
+        return segments.flatMap(([a, b], i) => segments.slice(i + 1).filter(([c, d]) =>
+          side(a, b, c) * side(a, b, d) < -.001 && side(c, d, a) * side(c, d, b) < -.001)).length;
+      });
+      expect(crossings, `${view}: a connection must lead unambiguously to its physical control`).toBe(0);
+    }
+  } finally { await desktop.close(); }
+});

@@ -1,5 +1,5 @@
 .desk.planner {
-  min-height: 0; padding: clamp(10px, 1.6vw, 26px); gap: 10px;
+  min-height: 620px; min-width: 650px; padding: clamp(10px, 1.6vw, 26px); gap: 10px;
   background: linear-gradient(125deg, var(--bg), var(--panel)); color: var(--frost);
 }
 .planner header, .planner-toolbar, .planner-buttons, .planner nav, .planner-paths {
