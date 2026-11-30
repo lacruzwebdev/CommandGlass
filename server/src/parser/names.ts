@@ -158,14 +158,8 @@ export function setGameNames(names: Map<string, string> | null): void {
  * En el historial se salta siempre de una a otra y se sigue hacia Levski; el starmap del juego no tiene
  * puertas a Magnus ni a Castra.
  */
-const JP_ALIAS: Record<string, string> = { StantonMagnus: 'Nyx', NyxCastra: 'Stanton' };
-
-/** "RR_JP_StantonPyro" → {from:"Stanton", to:"Pyro"}. */
-export function jumpGate(code: string): { from: string; to: string } | null {
-  const m = /^RR_JP_([A-Z][a-z]+)([A-Z][a-z]+)$/.exec(code);
-  if (!m) return null;
-  return { from: m[1]!, to: JP_ALIAS[`${m[1]}${m[2]}`] ?? m[2]! };
-}
+import { jumpGate } from '../../../modules/map/index.ts';
+export { jumpGate } from '../../../modules/map/index.ts';
 
 const RR_STANTON: Record<string, string> ={ HUR: 'Stanton1', CRU: 'Stanton2', ARC: 'Stanton3', MIC: 'Stanton4' };
 

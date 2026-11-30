@@ -44,6 +44,7 @@ const migrated = new Set([
   'client/src/components/ContractGains.tsx',
   'client/src/telemetry.ts', 'client/src/telemetry-read.ts', 'client/src/telemetry-types.ts',
   'client/src/components/Mfd.tsx', 'client/src/views/Telemetria.tsx',
+  'client/src/map-read.ts', 'client/src/views/Mapa.tsx',
 ]);
 const graph = new Map(paths.map(path => [path, []]));
 for (const file of paths) {

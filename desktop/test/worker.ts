@@ -30,6 +30,8 @@ import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 import { importBackups } from '../../server/src/ingest/importer.ts';
 import { createContracts } from '../../server/src/adapters/contracts.ts';
+import { createMap } from '../../server/src/adapters/map.ts';
+import type { MapSource } from '../../modules/map/index.ts';
 
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
@@ -95,6 +97,17 @@ capabilities.marketDetails = new MarketDetails({
   save: token => saveUexToken(store, dir, token), forget: () => market.forget(),
 });
 const contacts = new Contacts(sqliteContacts(store), () => null);
+const mapSource: MapSource = {
+  get info() { return { source: 'simulated', build: existsSync(join(dir, 'map-ready')) ? 'test' : null, fetchedAt: null, error: null }; },
+  get: () => existsSync(join(dir, 'map-ready')) ? {
+    systems: [{ name: 'Stanton', belts: [], bodies: [
+      { id: 'star', name: 'Stanton', kind: 'star', parent: null, x: 0, y: 0 },
+      { id: 'hur', name: 'Hurston', kind: 'planet', parent: 'star', x: -900, y: -100 },
+      { id: 'arc', name: 'ArcCorp', kind: 'planet', parent: 'star', x: 1000, y: 100 },
+    ] }], jumps: [],
+  } : null,
+};
+const map = createMap(store, tailer, mapSource);
 const wiki = new WikiMissions(dir);
 wiki.lookup = () => null;
 wiki.lastError = 'Simulated offline source';
@@ -104,7 +117,7 @@ community.lastError = 'Simulated offline source';
 const contracts = createContracts(store, wiki, community);
 const { server, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, combat, ships, contracts, contacts, uex: market,
+  telemetry, balance, trade, combat, ships, contracts, contacts, map, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
   wiki, catalog, ...capabilities,
   community, starmap: new GameStarmap(dir),
@@ -126,7 +139,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, combat, ships, contracts, contacts, preferences, history, ...capabilities });
+}, { telemetry, balance, trade, combat, ships, contracts, contacts, preferences, history, map, ...capabilities });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -135,6 +148,17 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'map-seed') {
+    writeFileSync(join(dir, 'map-ready'), '');
+    const session = store.openSession('map', null, 1);
+    const ts = `2026-11-28T12:0${value ?? 1}:00Z`;
+    store.insertEvents(session.id, [{
+      ts, type: 'travel.location', category: 'travel',
+      importance: 1, summary: 'Lorville', data: { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston' },
+    }]);
+    if (tailer.state) tailer.state.location = { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston', since: ts };
+    live.refresh();
+  }
   if (command === 'combat-history') {
     const session = store.openSession('combat-archive', '2025', 1);
     const insert = store.db.prepare('INSERT INTO events(session_id, ts, type, category, importance, summary, summary_en, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');

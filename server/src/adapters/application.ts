@@ -14,6 +14,7 @@ import { validPreferenceChange, type Preferences } from '../../../modules/prefer
 import type { History } from '../../../modules/history/index.ts';
 import { historyOperation } from './history-application.ts';
 import { contractsOperation, type ContractsApplication } from './contracts.ts';
+import type { MapApplication } from '../../../modules/map/index.ts';
 
 export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   preferences?: Preferences;
@@ -24,6 +25,7 @@ export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   contacts?: Contacts;
   history?: History;
   contracts?: ContractsApplication;
+  map?: MapApplication;
   telemetry: Pick<GameTelemetry, 'touch' | 'snapshot' | 'debug'>;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
@@ -68,6 +70,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       else if (m.operation === 'updatePreferences' && deps.preferences && validPreferenceChange(m.request))
         result = { status: 200, body: deps.preferences.update(m.request) };
       else if (deps.history && (m.operation === 'historySessions' || m.operation === 'historyOverview' || m.operation === 'historyEvents')) result = historyOperation(deps.history, m.operation, m.request);
+      else if (m.operation === 'map' && m.request === undefined && deps.map) result = { status: 200, body: deps.map.read() };
       else if (m.operation === 'telemetry' || m.operation === 'telemetryDebug') result = operations.telemetry(m.operation === 'telemetryDebug');
       else if (m.operation === 'combat' && m.request === undefined) result = operations.combat();
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});

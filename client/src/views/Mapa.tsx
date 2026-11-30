@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { StarMap, type Belt, type Body, type Kind, type Selection, type Sys } from '../components/StarMap.tsx';
 import { ago, dec, hhmm, n } from '../format.ts';
 import { useLang, type Translate } from '../lang.tsx';
-import { getJson, useLive } from '../live.tsx';
+import { useLive } from '../live.tsx';
+import { readMap } from '../map-read.ts';
+import type { MapReading } from '../../../modules/map/index.ts';
 import './mapa-edge.css';
 
 /**
@@ -39,20 +41,11 @@ interface Stop extends Located {
   planet: string | null;
 }
 
-interface MapResponse {
-  starmap: { source: string; build: string | null; fetchedAt: string | null; error: string | null };
-  gameBuild: string | null;
-  systems: Sys[];
-  jumps: { a: string; b: string; visits: number }[];
-  places: Place[];
-  route: Stop[];
-  routeSessionId: number | null;
-  current: (Located & { code: string; name: string; system: string | null; body: string | null; planet: string | null; since: string }) | null;
-}
+type MapResponse = MapReading;
 
 export function Mapa() {
   const { t } = useLang();
-  const { snapshot } = useLive();
+  const { snapshot, connected } = useLive();
   const [data, setData] = useState<MapResponse | null>(null);
   const [system, setSystem] = useState<string | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -62,11 +55,13 @@ export function Mapa() {
   const [failed, setFailed] = useState(false);
 
   const liveCode = snapshot?.state?.location?.code ?? null;
+  const liveSince = snapshot?.state?.location?.since ?? null;
+  const sessionId = snapshot?.status.sessionId ?? null;
   useEffect(() => {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     setFailed(false);
-    getJson<MapResponse>('/api/map').then((d) => {
+    readMap().then((d) => {
       if (!active) return;
       setData(d);
       setSystem((s) => s ?? d.current?.system ?? mostVisitedSystem(d.places) ?? d.systems[0]?.name ?? null);
@@ -74,7 +69,7 @@ export function Mapa() {
       if (!d.starmap.build && !d.starmap.error) timer = setTimeout(() => setRetry((r) => r + 1), 5000);
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; clearTimeout(timer); };
-  }, [liveCode, retry]);
+  }, [liveCode, liveSince, sessionId, connected, retry]);
 
   const sys = data?.systems.find((s) => s.name === system) ?? null;
   const byId = useMemo(() => new Map((sys?.bodies ?? []).map((b) => [b.id, b])), [sys]);
