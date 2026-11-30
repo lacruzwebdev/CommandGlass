@@ -38,6 +38,7 @@ import type { MapSource } from '../../modules/map/index.ts';
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
 const store = new Store(join(dir, 'fixture.db'));
+if (process.env.CG_ARCHIVE_FIXTURE) seedArchive(store);
 if (!getSetting(store, 'lang')) setSetting(store, 'lang', 'en');
 const game = createServer();
 let stream: ServerHttp2Stream | undefined;
@@ -98,7 +99,6 @@ capabilities.marketDetails = new MarketDetails({
   }),
   save: token => saveUexToken(store, dir, token), forget: () => market.forget(),
 });
-if (process.env.CG_ARCHIVE_FIXTURE) seedArchive(store);
 const contacts = new Contacts(sqliteContacts(store), () => null);
 const mapSource: MapSource = {
   get info() { return { source: 'simulated', build: existsSync(join(dir, 'map-ready')) ? 'test' : null, fetchedAt: null, error: null }; },
