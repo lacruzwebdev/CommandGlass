@@ -1,13 +1,14 @@
 import { HeadedCard } from '../components/HeadedCard.tsx';
 import { CheckCircle2, ChevronDown, ChevronRight, Circle, CircleDot, ClipboardList, Crosshair, History, Lightbulb, Package, Users, XCircle } from 'lucide-react';
 import { BlockHeader, BlockHeaderButton } from '../components/BlockHeader.tsx';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ago, day, duration, hhmm, n } from '../format.ts';
-import { getJson, useLive } from '../live.tsx';
+import { useLive } from '../live.tsx';
+import { listContracts, contractDetail, type ContractDetail } from '../contracts.ts';
 import { useLang } from '../lang.tsx';
 import { MISSION_KIND } from '../terms.ts';
 import './contracts-edge.css';
-import type { Briefing, CommunityContract, Mission, MissionIntel, MissionKind, MissionsResponse, Outcome, WikiInfo } from '../types.ts';
+import type { CommunityContract, Mission, MissionIntel, MissionKind, MissionsResponse, Outcome, WikiInfo } from '../types.ts';
 
 /**
  * Contratos: briefing de lo que tienes en curso, cómo te va por tipo y todo tu historial.
@@ -24,8 +25,8 @@ const OUTCOME: Record<Outcome, { label: { es: string; en: string }; tone: string
 const PAGE = 60;
 
 export function Contratos() {
-  const { t } = useLang();
-  const { snapshot, liveEvents } = useLive();
+  const { t, lang } = useLang();
+  const { snapshot, liveEvents, connected } = useLive();
   const [data, setData] = useState<MissionsResponse | null>(null);
   const [error, setError] = useState(false);
   const [kind, setKind] = useState<MissionKind | 'all'>('all');
@@ -34,20 +35,24 @@ export function Contratos() {
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<string | null>(null);
 
-  const load = () => {
+  const sequence = useRef(0);
+  const load = useCallback(() => {
+    const current = ++sequence.current;
     setError(false);
-    return getJson<MissionsResponse>('/api/missions').then(setData).catch(() => setError(true));
-  };
+    return listContracts().then(value => { if (current === sequence.current) setData(value); })
+      .catch(() => { if (current === sequence.current) setError(true); });
+  }, []);
   useEffect(() => {
     load();
-  }, []);
+    return () => { sequence.current++; };
+  }, [load, connected, lang]);
   // Un aviso de contrato en directo refresca la lista (y el briefing).
   const lastMissionEvent = liveEvents.find((e) => e.category === 'mission')?.id ?? 0;
   useEffect(() => {
     if (!lastMissionEvent) return;
     const timer = setTimeout(load, 1200);
     return () => clearTimeout(timer);
-  }, [lastMissionEvent]);
+  }, [lastMissionEvent, load]);
 
   const activeIds = useMemo(() => new Set(snapshot?.state?.missions.map((m) => m.id) ?? []), [snapshot]);
   const live = Boolean(snapshot?.status.active && !snapshot.state?.endedAt);
@@ -82,7 +87,7 @@ export function Contratos() {
       </div>}
         {live && activeIds.size > 0 ? (
           <div className="stack">
-            {[...activeIds].map((id) => <BriefingCard key={`${id}-${lastMissionEvent}`} id={id} />)}
+            {[...activeIds].map((id) => <BriefingCard key={id} id={id} />)}
           </div>
         ) : (
           <HeadedCard as="div" header={
@@ -266,14 +271,7 @@ function Steps({ objectives }: { objectives: Mission['objectives'] }) {
   );
 }
 
-interface MissionDetail {
-  mission: Mission;
-  briefing: Briefing;
-  intel: MissionIntel | null;
-  wiki: WikiInfo;
-  community: CommunityContract | null;
-  communityInfo: { source: string; channel: string; fetchedAt: string | null; count: number };
-}
+type MissionDetail = ContractDetail;
 
 /** Datos extraídos del juego por StarStrings: reputación, espera, oleadas y blueprints. */
 function CommunityBox({ c, info }: { c: CommunityContract; info: MissionDetail['communityInfo'] }) {
@@ -347,11 +345,20 @@ function IntelBox({ intel, wiki }: { intel: MissionIntel; wiki: WikiInfo }) {
 }
 
 function BriefingCard({ id }: { id: string }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const { liveEvents, connected } = useLive();
+  const lastMissionEvent = liveEvents.find(e => e.category === 'mission')?.id ?? 0;
   const [d, setD] = useState<MissionDetail | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    getJson<MissionDetail>(`/api/missions/${encodeURIComponent(id)}`).then(setD).catch(() => setD(null));
-  }, [id]);
+    let active = true;
+    setError(false);
+    contractDetail(id).then(value => { if (active) setD(value); }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [id, lastMissionEvent, connected, lang, retry]);
+  if (error) return <div className="panel"><p role="alert">{t('No se pudo cargar el briefing.', 'Could not load briefing.')}</p>
+    <button className="chip" onClick={() => setRetry(value => value + 1)}>{t('Reintentar', 'Retry')}</button></div>;
   if (!d) return <div className="panel"><div className="empty">{t('Preparando briefing…', 'Preparing briefing…')}</div></div>;
   const { mission: m, briefing: b, intel } = d;
   const current = [...m.objectives].reverse().find((o) => o.state === 'active');

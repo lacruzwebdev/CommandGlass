@@ -9,6 +9,9 @@ const application: ApplicationBridge = {
   historySessions: limit => ipcRenderer.invoke('cg:historySessions', limit),
   historyOverview: () => ipcRenderer.invoke('cg:historyOverview'),
   historyEvents: query => ipcRenderer.invoke('cg:historyEvents', query),
+  contracts: limit => ipcRenderer.invoke('cg:contracts', limit),
+  contract: id => ipcRenderer.invoke('cg:contract', id),
+  blueprints: () => ipcRenderer.invoke('cg:blueprints'),
   balance: () => ipcRenderer.invoke('cg:balance'),
   trade: request => ipcRenderer.invoke('cg:trade', request),
   subscribeLive(listener) {

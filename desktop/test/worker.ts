@@ -9,7 +9,7 @@ import { LiveTailer } from '../../server/src/ingest/tailer.ts';
 import { GameTelemetry } from '../../server/src/game/telemetry.ts';
 import { BindingsService } from '../../server/src/game/bindings.ts';
 import { KeySender } from '../../server/src/game/keysender.ts';
-import { WikiMissions } from '../../server/src/game/wiki.ts';
+import { WikiMissions, slimMission } from '../../server/src/game/wiki.ts';
 import { WikiCatalog } from '../../server/src/game/catalog.ts';
 import { CommunityContracts } from '../../server/src/game/starstrings.ts';
 import { GameStarmap } from '../../server/src/game/starmap.ts';
@@ -24,6 +24,7 @@ import { emptyState } from '../../server/src/state/reducer.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 import { importBackups } from '../../server/src/ingest/importer.ts';
+import { createContracts } from '../../server/src/adapters/contracts.ts';
 
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
@@ -79,12 +80,19 @@ catalog.ship = async () => null;
 catalog.itemName = async () => null;
 const ships = createShips(store, tailer, catalog);
 const contacts = new Contacts(sqliteContacts(store), () => null);
+const wiki = new WikiMissions(dir);
+wiki.lookup = () => null;
+wiki.lastError = 'Simulated offline source';
+const community = new CommunityContracts(dir, dir);
+community.lookup = () => null;
+community.lastError = 'Simulated offline source';
+const contracts = createContracts(store, wiki, community);
 const { server, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, ships, contacts, uex: market,
+  telemetry, balance, trade, ships, contracts, contacts, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
-  wiki: new WikiMissions(dir), catalog,
-  community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
+  wiki, catalog,
+  community, starmap: new GameStarmap(dir),
 });
 serveLive(parent, live);
 let delayPreferenceReply = false;
@@ -103,7 +111,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, ships, contacts, preferences, history });
+}, { telemetry, balance, trade, ships, contracts, contacts, preferences, history });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -128,6 +136,24 @@ parent.on('message', async ({ data }) => {
     header.writeUInt32BE(payload.length, 1);
     const received = once(telemetry, 'frame');
     stream!.write(Buffer.concat([header, payload]));
+    await received;
+  }
+  if (command === 'contracts-cached') {
+    wiki.lookup = () => slimMission({
+      debug_name: 'Guild_Bounty', faction: { name: 'Guild' }, reward_min: 2500, reward_max: 5000,
+      reputation_gained: [{ faction: 'Guild', amount: 25 }],
+    });
+    community.lookup = () => ({
+      debugNames: ['Guild_Bounty'], title: 'IPC Bounty', reputation: '150', reputationValue: 150,
+      cooldown: '10 min', hostiles: ['Arrow'], blueprints: [{ rank: 'Member', items: ['Arrow'] }], hasBlueprints: true,
+    });
+  }
+  if (command === 'contracts-accept' || command === 'contracts-complete' || command === 'contracts-objective') {
+    const ts = new Date().toISOString();
+    const received = once(tailer, 'events');
+    const text = command === 'contracts-objective' ? 'New Objective: Protect the convoy'
+      : `${command === 'contracts-accept' ? 'Contract Accepted' : 'Contract Complete'}: IPC Bounty`;
+    appendFileSync(log, `<${ts}> [Notice] <SHUDEvent_OnNotification> Added notification "${text}: " [59] to queue. New queue size: 1, MissionId: [6c1a2b3c-0000-4000-8000-000000000059], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]\n`);
     await received;
   }
   if (command === 'log') {

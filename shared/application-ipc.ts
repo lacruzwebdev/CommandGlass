@@ -6,7 +6,7 @@ import type { HistoryOperation } from './history-ipc.ts';
 import type { PreferenceChange } from '../modules/preferences/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = HistoryOperation | 'balance' | 'trade' | 'ships' | 'shipDetail' | 'shipNames' | 'catalogItemName' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'preferences' | 'updatePreferences';
+export type ApplicationOperation = 'contracts' | 'contract' | 'blueprints' | HistoryOperation | 'balance' | 'trade' | 'ships' | 'shipDetail' | 'shipNames' | 'catalogItemName' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'preferences' | 'updatePreferences';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   preferences(): Promise<ApplicationResult>;
@@ -14,6 +14,9 @@ export interface ApplicationBridge {
   historySessions(limit?: number): Promise<ApplicationResult>;
   historyOverview(): Promise<ApplicationResult>;
   historyEvents(query?: HistoryQuery): Promise<ApplicationResult>;
+  contracts(limit?: number): Promise<ApplicationResult>;
+  contract(id: string): Promise<ApplicationResult>;
+  blueprints(): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
   subscribeLive(listener: (message: LiveMessage) => void): () => void;

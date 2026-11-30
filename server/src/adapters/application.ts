@@ -11,6 +11,7 @@ import { telemetryRead } from './telemetry.ts';
 import { validPreferenceChange, type Preferences } from '../../../modules/preferences/index.ts';
 import type { History } from '../../../modules/history/index.ts';
 import { historyOperation } from './history-application.ts';
+import { contractsOperation, type ContractsApplication } from './contracts.ts';
 
 export interface ApplicationDependencies {
   preferences?: Preferences;
@@ -19,6 +20,7 @@ export interface ApplicationDependencies {
   ships: Ships;
   contacts?: Contacts;
   history?: History;
+  contracts?: ContractsApplication;
   telemetry: Pick<GameTelemetry, 'touch' | 'snapshot' | 'debug'>;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
@@ -63,6 +65,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
       else if (['ships', 'shipDetail', 'shipNames', 'catalogItemName'].includes(m.operation ?? '')) result = await shipOperation(m.operation!, m.request, deps.ships);
       else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
+      else if (deps.contracts && ['contracts', 'contract', 'blueprints'].includes(m.operation ?? '')) result = contractsOperation(deps.contracts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {
       result = { status: 500, body: { error: tx('Error interno', 'Internal error') } };
