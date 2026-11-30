@@ -2,13 +2,16 @@ import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { WorkerRequests } from './worker-requests.ts';
 import { validControlRequest, validTradeRequest, validCommodityId, validMarketToken } from '../shared/application-ipc.ts';
 import { registerShipsIpc } from './ships-ipc.ts';
+import { validArchiveSession, validArchiveYear } from '../shared/archive-ipc.ts';
+import { registerDiagnosticsIpc } from './diagnostics-ipc.ts';
 import { validContactName, validContactNote } from '../shared/contacts-ipc.ts';
 import { validContractsRequest } from '../shared/contracts-ipc.ts';
 import { registerHistoryIpc } from './history-ipc.ts';
 import { validPreferenceChange } from '../modules/preferences/index.ts';
 
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
-export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean) {
+export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean, diagnosticsTitle?: () => string) {
+  registerDiagnosticsIpc(requests, allowed, diagnosticsTitle);
   ipcMain.handle('cg:controlSend', async (e, request: unknown) => {
     if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
     if (!validControlRequest(request)) return { status: 400, body: { error: 'Invalid control request' } };
@@ -63,6 +66,20 @@ export function registerApplicationIpc(requests: WorkerRequests, allowed: (event
     if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
     if (request !== undefined) return { status: 400, body: { error: 'Invalid map request' } };
     return requests.request('map');
+  });
+  ipcMain.handle('cg:archive-history', e => {
+    if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+    return requests.request('archiveHistory');
+  });
+  ipcMain.handle('cg:archive-summary', (e, id: unknown) => {
+    if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+    if (!validArchiveSession(id)) return { status: 400, body: { error: 'Invalid session' } };
+    return requests.request('archiveSummary', id);
+  });
+  ipcMain.handle('cg:archive-year', (e, year: unknown) => {
+    if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+    if (!validArchiveYear(year)) return { status: 400, body: { error: 'Invalid year' } };
+    return requests.request('archiveYear', year);
   });
   for (const operation of ['contacts', 'contact', 'contactNote'] as const) {
     ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {

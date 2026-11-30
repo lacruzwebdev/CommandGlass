@@ -24,14 +24,14 @@ import { createMap } from '../adapters/map.ts';
 import type { MapApplication } from '../../../modules/map/index.ts';
 import type { GameStarmap } from '../game/starmap.ts';
 import type { GameTelemetry, TelemetryFrame } from '../game/telemetry.ts';
-import { addClientReport, buildDiagnostics } from '../diagnostics.ts';
+import { desktopOperations } from '../adapters/desktop-operations.ts';
 import { getSetting, setSetting } from '../store/economy.ts';
 import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade } from '../../../modules/trade/index.ts';
 import { createEconomyCapabilities, economyOperations, type EconomyCapabilities } from '../adapters/economy.ts';
-import { buildWrapped } from '../store/wrapped.ts';
 import type { Combat } from '../../../modules/combat/index.ts';
-import { buildSessionSummary, summaryText } from '../store/sessionSummary.ts';
+import { sqliteArchive } from '../adapters/archive.ts';
+import type { Archive } from '../../../modules/archive/index.ts';
 import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import type { LiveState } from '../state/reducer.ts';
 import { applicationOperations } from '../adapters/application.ts';
@@ -53,6 +53,7 @@ const MIME: Record<string, string> = {
 
 
 export interface ServerDeps extends Partial<EconomyCapabilities> {
+  archive?: Archive;
   config: AppConfig;
   store: Store;
   tailer: LiveTailer;
@@ -72,8 +73,8 @@ export interface ServerDeps extends Partial<EconomyCapabilities> {
   map?: MapApplication;
 }
 
-export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, economy, marketDetails, combat, ships = createShips(store, tailer, catalog), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), map = createMap(store, tailer, starmap), contracts = createContracts(store, wiki, community) }: ServerDeps) {
-  const application = applicationOperations({ balance, trade, telemetry, combat, ships, contacts });
+export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, economy, marketDetails, combat, ships = createShips(store, tailer, catalog), archive = sqliteArchive(store, community, () => ships.resolver()), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), map = createMap(store, tailer, starmap), contracts = createContracts(store, wiki, community) }: ServerDeps) {
+  const application = applicationOperations({ balance, trade, telemetry, combat, ships, archive, contacts });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
   const preferences = createPreferences(store, () => live.refresh());
   const history = createHistory(store, () => tailer.status().sessionId);
@@ -87,8 +88,11 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
   telemetry.on('disconnected', onDisconnect);
   // Conexiones en directo de las ventanas locales.
   const clients = new Map<ServerResponse, { since: string; agent: string }>();
-  // Límite de informes por dirección, por si una interfaz manda errores sin parar.
-  const clientLogHits = new Map<string, number[]>();
+  const desktop = desktopOperations(() => ({
+    config, store, tailer,
+    sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: uex.configured } },
+    devices: [...clients.values()],
+  }), () => uex.configured);
 
   // Idioma de la interfaz guardado; si no hay, el de Windows.
 
@@ -144,61 +148,30 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
 
       if (path === '/api/desktop') {
         if (!isLoopback(req)) return json(res, 403, { error: tx('Solo desde este PC', 'Only from this PC') });
-        return json(res, 200, {
-          version: APP_VERSION,
-          gameDir: config.gameDir,
-          gameDirFound: config.gameDirFound,
-          dataDir: DATA_DIR,
-          status: tailer.status(),
-          // La configuración inicial no termina hasta que hay un token de UEX válido.
-          uexConfigured: uex.configured,
-        });
+        return json(res, 200, desktop.info());
       }
 
       // Informe de diagnóstico para mandarlo por correo si algo falla. Solo desde este PC: puede llevar el Game.log.
       if (path === '/api/diagnostics') {
         if (!isLoopback(req)) return json(res, 403, { error: tx('Solo desde este PC', 'Only from this PC') });
-        const { name, zip } = buildDiagnostics(
-          {
-            config,
-            store,
-            tailer,
-            sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: uex.configured } },
-            devices: [...clients.values()],
-          },
-          { gameLog: url.searchParams.get('gamelog') !== '0' },
-        );
+        const { name, zip } = desktop.diagnostics({ gameLog: url.searchParams.get('gamelog') !== '0' });
         console.log(`[diagnóstico] Informe creado: ${name} (${Math.round(zip.length / 1024)} KB)`);
         return send(res, 200, 'application/zip', zip, { 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
       }
 
       // Información de las ventanas locales y errores de su interfaz.
       if (path === '/api/client-log' && req.method === 'POST') {
-        const ip = req.socket.remoteAddress ?? '';
-        const now = Date.now();
-        const recent = (clientLogHits.get(ip) ?? []).filter((t) => now - t < 60_000);
-        if (recent.length >= 30) return json(res, 429, { ok: false });
-        clientLogHits.set(ip, [...recent, now]);
-        const body = (await readJson(req, 8192)) as { kind?: string; message?: unknown; detail?: unknown } | null;
-        if (!body || typeof body.message !== 'string') return json(res, 400, { ok: false });
-        const kind = body.kind === 'error' ? 'error' : 'hello';
-        const report = {
-          ts: new Date().toISOString(),
-          device: deviceName(req.headers['user-agent']),
-          kind,
-          message: body.message.slice(0, 600),
-          detail: typeof body.detail === 'string' ? body.detail.slice(0, 2000) : undefined,
-        } as const;
-        addClientReport(report);
-        const line = `[panel] ${report.device} · ${kind === 'error' ? 'error' : 'conexión'}: ${report.message}`;
-        if (kind === 'error') console.warn(`${line}${report.detail ? `\n${report.detail}` : ''}`);
-        else console.log(line);
-        return json(res, 200, { ok: true });
+        const result = desktop.report(await readJson(req, 8192), deviceName(req.headers['user-agent']));
+        return json(res, result.status, result.body);
       }
 
 
       if (path === '/api/state') return json(res, 200, live.snapshot());
 
+      if (path === '/api/archive') {
+        const result = application.archiveHistory();
+        return json(res, result.status, result.body);
+      }
       if (path === '/api/overview' || path === '/api/sessions' || path === '/api/events') {
         const operation = path === '/api/overview' ? 'historyOverview' : path === '/api/sessions' ? 'historySessions' : 'historyEvents';
         const request = operation === 'historyEvents' ? historyQuery(url.searchParams)
@@ -225,11 +198,8 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
 
       const summaryRoute = /^\/api\/sessions\/(\d+|last)\/summary$/.exec(path);
       if (summaryRoute) {
-        // "last": la última sesión con actividad (la que está en curso, si estás jugando).
-        const id = summaryRoute[1] === 'last' ? (store.listSessions(1)[0]?.id ?? null) : Number(summaryRoute[1]);
-        const summary = id !== null ? buildSessionSummary(store, id, community) : null;
-        if (!summary) return json(res, 404, { error: tx('No encuentro esa sesión', 'Session not found') });
-        return json(res, 200, { summary, text: summaryText(summary) });
+        const result = application.archiveSummary(summaryRoute[1] === 'last' ? 'last' : Number(summaryRoute[1]));
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/blueprints') {
@@ -239,7 +209,8 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
 
       if (path === '/api/wrapped') {
         const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
-        return json(res, 200, buildWrapped(store, year, await ships.resolver()));
+        const result = await application.archiveYear(year);
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/balance') {
@@ -381,7 +352,7 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
     telemetry.off('disconnected', onDisconnect);
   });
   server.listen(config.port, '127.0.0.1');
-  return { server, live, preferences, history };
+  return { server, desktop, live, preferences, history };
 }
 
 // ---------------------------------------------------------------- auth

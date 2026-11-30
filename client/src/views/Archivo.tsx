@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { day, duration, n } from '../format.ts';
 import { SessionSummaryCard } from '../components/SessionSummary.tsx';
 import { useLang } from '../lang.tsx';
-import { getJson } from '../live.tsx';
+import { archiveJson } from '../archive.ts';
 import { useReplacementJson } from '../useReplacementJson.ts';
 import type { Overview, SessionSummary } from '../types.ts';
 import './archivo-edge.css';
@@ -33,7 +33,7 @@ interface Wrapped {
 function YearInReview() {
   const { t } = useLang();
   const [year, setYear] = useState(() => new Date().getFullYear());
-  const { data: w, failed, retry } = useReplacementJson<Wrapped>(`/api/wrapped?year=${year}`);
+  const { data: w, failed, retry } = useReplacementJson<Wrapped>(`/api/wrapped?year=${year}`, archiveJson);
   if (!w) return (
     <section className="panel wrapped">
       <div role={failed ? 'alert' : 'status'}>{failed ? t('No se ha podido cargar el resumen anual.', 'Could not load annual review.') : t('Cargando resumen anual…', 'Loading annual review…')}</div>
@@ -115,8 +115,8 @@ export function Archivo() {
   useEffect(() => {
     let active = true;
     setStatus('loading');
-    Promise.all([getJson<Overview>('/api/overview'), getJson<SessionSummary[]>('/api/sessions?limit=60')])
-      .then(([overview, rows]) => {
+    archiveJson<{ overview: Overview; sessions: SessionSummary[] }>('/api/archive')
+      .then(({ overview, sessions: rows }) => {
         if (!active) return;
         setO(overview);
         setSessions(rows);

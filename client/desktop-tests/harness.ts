@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 /** Reusable real desktop seam; simulation controls stay outside renderer APIs. */
-export async function startDesktop(options: { bootDelayMs?: number } = {}) {
+export async function startDesktop(options: { bootDelayMs?: number; archive?: boolean } = {}) {
   // Own the path before launch so failed/partial startup can also be cleaned up.
   const directory = mkdtempSync(join(tmpdir(), 'cg-desktop-'));
   const removeDirectory = () => rmSync(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
@@ -13,7 +13,7 @@ export async function startDesktop(options: { bootDelayMs?: number } = {}) {
     app = await electron.launch({
       args: [resolve('../desktop/test-dist/main.mjs')],
       env: {
-        ...process.env, CG_CLIENT_DIST: resolve('dist'), CG_DESKTOP_DIRECTORY: directory,
+        ...process.env, CG_ARCHIVE_FIXTURE: options.archive ? '1' : '', CG_CLIENT_DIST: resolve('dist'), CG_DESKTOP_DIRECTORY: directory,
         CG_DESKTOP_BOOT_DELAY_MS: String(options.bootDelayMs ?? process.env.CG_DESKTOP_BOOT_DELAY_MS ?? 0),
       },
     });
