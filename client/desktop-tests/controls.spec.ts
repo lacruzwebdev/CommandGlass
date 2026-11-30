@@ -88,3 +88,17 @@ test('console holds use IPC and release after focus and catalogue loss', async (
     expect(http).toEqual([]);
   } finally { await desktop.close(); }
 });
+
+test('a surviving console reloads the binding catalogue when its worker reconnects', async () => {
+  const desktop = await startDesktop();
+  try {
+    await expect.poll(() => desktop.app.windows().length).toBe(2);
+    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    await desktop.control('remove-hold-binding');
+    await page.evaluate(() => { location.hash = 'mandos'; });
+    const hold = page.getByRole('button', { name: 'Increase Engines, While held', exact: true });
+    await expect(page.getByRole('button', { name: /^Increase Engines.*Unavailable/ })).toBeVisible();
+    await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
+    await expect(hold).toBeVisible();
+  } finally { await desktop.close(); }
+});

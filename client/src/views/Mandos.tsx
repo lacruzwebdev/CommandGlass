@@ -44,7 +44,8 @@ function availability(a: BoundAction | undefined): Avail {
 
 /** Controls always opens Ship; normalize and persist all retired mode preferences. */
 export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: ReactNode }) {
-  const { snapshot } = useLive();
+  const { snapshot, connected } = useLive();
+  const workerAvailable = !window.commandglassApplication || connected;
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
   const pushNotice = useNotices();
@@ -54,10 +55,15 @@ export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: 
     try { localStorage.setItem('cg-mandos', JSON.stringify({ mode: 'nave' })); } catch { /* storage unavailable */ }
   }, []);
   useEffect(() => {
-    readControls('controlCatalog').then(setData).catch(() =>
-      setData({ available: false, error: tr('No se ha podido cargar la lista de controles.', "Couldn't load the list of controls."), catalog: null }),
-    );
-  }, [lang]);
+    let current = true;
+    if (!workerAvailable) { setData(null); return; }
+    readControls('controlCatalog').then(catalog => {
+      if (current) setData(catalog);
+    }).catch(() => {
+      if (current) setData({ available: false, error: tr('No se ha podido cargar la lista de controles.', "Couldn't load the list of controls."), catalog: null });
+    });
+    return () => { current = false; };
+  }, [lang, workerAvailable]);
 
   const byId = useMemo(() => {
     const m = new Map<string, BoundAction>();
@@ -65,7 +71,7 @@ export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: 
     return m;
   }, [data]);
   // Deliberately the log ship, NOT the active telemetry vehicle.
-  const releaseContext = JSON.stringify([snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused, focus.available]);
+  const releaseContext = JSON.stringify([snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused, focus.available, workerAvailable]);
   const ctx: Ctx = useMemo(() => ({
     byId,
     notify: (kind, text) => {
