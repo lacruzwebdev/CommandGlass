@@ -207,6 +207,7 @@ test('catalog-localized long labels remain readable beside input delivery feedba
     })),
   }] } } }));
   await page.reload();
+  await page.evaluate(() => document.fonts.ready);
   const local = page.getByRole('region', { name: 'Ship local MFD', exact: true });
   await local.getByRole('button', { name: labels[0], exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Input sent');
@@ -229,6 +230,7 @@ for (const lang of ['en', 'es']) for (const theme of ['RSI', 'Anvil', 'Grey', 'D
       await page.route('**/api/stream', route => route.fulfill({ contentType: 'text/event-stream',
         body: `event: settings\ndata: ${JSON.stringify({ lang, theme })}\n\n` }));
       await page.reload();
+      await page.evaluate(() => document.fonts.ready);
       const local = page.getByRole('region', { name: lang === 'en' ? 'Ship local MFD' : 'MFD local de nave', exact: true });
       const nav = local.getByRole('navigation', { name: lang === 'en' ? 'Ship MFD pages' : 'Páginas del MFD de nave' });
       for (const name of lang === 'en' ? ['Configuration', 'Mining', 'Salvage'] : ['Configuración', 'Minería', 'Chatarreo']) {
