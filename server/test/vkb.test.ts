@@ -65,7 +65,7 @@ test('only a unique EVO L SEM receives initial FLAPS off', () => {
 
 test('FLAPS, power and QDRV follow the shared game stream beyond reader idle time without an MFD', { timeout: 5000 }, async t => {
   let now = 1000;
-  t.mock.timers.enable({ apis: ['setInterval'] });
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
   const game = createServer();
   const streams: ServerHttp2Stream[] = [];
   game.on('stream', stream => { streams.push(stream); stream.respond({ ':status': 200 }); });
@@ -83,15 +83,17 @@ test('FLAPS, power and QDRV follow the shared game stream beyond reader idle tim
     // Even when the reader performs its next idle check, this stream remains in use.
     now += 60_000;
     t.mock.timers.tick(60_000);
-    async function sendVehicle(gear?: number, power: number[] = [], qdrv?: number) {
+    function sendVehicle(gear?: number, power: number[] = [], qdrv?: number) {
       const state = [
         ...(gear === undefined ? [] : [66, 4, 10, 2, 16, gear]),
         ...(power.length ? [74, power.length, ...power] : []),
         ...(qdrv === undefined ? [] : [58, 2, 48, qdrv]),
       ];
-      const bytes = [26, state.length + 2, 18, state.length, ...state];
+      return send([26, state.length + 2, 18, state.length, ...state]);
+    }
+    async function send(bytes: number[]) {
       const received = once(source, 'frame', { signal: t.signal });
-      streams[0]!.write(Buffer.from([0, 0, 0, 0, bytes.length, ...bytes]));
+      streams.at(-1)!.write(Buffer.from([0, 0, 0, 0, bytes.length, ...bytes]));
       await received;
     }
     for (const gear of [1, 2, 4, 3, 3, 9, 4, 1, 3, undefined]) await sendVehicle(gear);
@@ -107,7 +109,7 @@ test('FLAPS, power and QDRV follow the shared game stream beyond reader idle tim
       { fields: [], lights: [0, 0, 0] },
     ];
     for (const { fields, lights } of powerCases) {
-      const before = writes.length;
+      const before: number = writes.length;
       await sendVehicle(3, fields);
       await sendVehicle(3, fields);
       assert.equal(writes.length, before + 1);
@@ -123,7 +125,7 @@ test('FLAPS, power and QDRV follow the shared game stream beyond reader idle tim
       [4, 31, 4, true], [6, 31, 4, false], [9, 0, 4, true], [1, 448, 4, true],
       [undefined, 0, 4, true],
     ] as const) {
-      const before = writes.length;
+      const before: number = writes.length;
       await sendVehicle(3, [16, 1], qdrv);
       assert.equal(writes.length, before + Number(changed));
       const report = writes.at(-1)!.report;
@@ -133,6 +135,30 @@ test('FLAPS, power and QDRV follow the shared game stream beyond reader idle tim
       assert.equal(report.readUInt16LE(33), rgb);
       assert.equal(report[35], mode);
     }
+    for (const actorFrame of [true, false]) {
+      await sendVehicle(3);
+      t.mock.timers.tick(1200);
+      await sendVehicle(3); // An unchanged observation starts a fresh validity period.
+      const lit: number = writes.length;
+      t.mock.timers.tick(1999);
+      if (actorFrame) await send([50, 0]);
+      assert.equal(writes.length, lit);
+      checkFlaps(writes.at(-1)!.report, 56, 4);
+      t.mock.timers.tick(1);
+      assert.equal(writes.length, lit + 1);
+      checkFlaps(writes.at(-1)!.report, 0, 4);
+    }
+    await sendVehicle(3);
+    t.mock.timers.tick(100);
+    const disconnected = once(source, 'disconnected', { signal: t.signal });
+    streams.at(-1)!.end();
+    await disconnected;
+    checkFlaps(writes.at(-1)!.report, 0, 4);
+    const reconnected = once(game, 'stream', { signal: t.signal });
+    t.mock.timers.tick(4000);
+    await reconnected;
+    await sendVehicle(2);
+    checkFlaps(writes.at(-1)!.report, 56, 12);
   } finally {
     stop();
     source.stop();
