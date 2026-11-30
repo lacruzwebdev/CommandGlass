@@ -46,6 +46,7 @@ test('Flight sends native operations and assists while instruments remain perman
 });
 
 test('Flight preserves unavailable reasons and fits both languages and manufacturer themes', async ({ page }) => {
+  test.slow(); // This test checks every control across eight language/theme combinations.
   const state = { requests: [] as unknown[], telemetry: { link: 'off', blocks: {}, vehicle: null } };
   await mockMfd(page, state);
   await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: [

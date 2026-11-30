@@ -55,7 +55,8 @@ test('both emergencies cancel on every local navigation, overlay, blur and mode 
   await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions:
     ['seat_general.v_eject', 'spaceship_general.v_self_destruct'].map(id => ({ id, label: id, keys: ['a'], sendable: true, mode: 'press', plan: { holdMs: 50 } })),
   }] } } }));
-  await page.clock.install();
+  await page.clock.install({ time: new Date('2026-11-28T12:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-11-28T12:01:00Z'));
   await page.goto('/#mandos');
   await expect(page.getByRole('img', { name: 'Game ready', exact: true })).toBeVisible();
   for (const label of ['Ejection', 'Self-destruct']) {
@@ -73,7 +74,10 @@ test('both emergencies cancel on every local navigation, overlay, blur and mode 
       if (cancel === 'mfd') await nav.getByRole('button', { name: 'Mining', exact: true }).click();
       if (cancel === 'secondary') await page.getByRole('button', { name: 'Next settings' }).click();
       if (cancel === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-      if (cancel === 'section') await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
+      if (cancel === 'section') {
+        await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
+        await expect(page.getByRole('heading', { name: 'Combat', exact: true })).toBeVisible();
+      }
       await page.clock.runFor(2000);
       expect(state.requests).toEqual([]);
     }
