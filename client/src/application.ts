@@ -4,7 +4,7 @@ import type { TradeRequest } from '../../modules/trade/index.ts';
 declare global { interface Window { commandglassApplication?: ApplicationBridge } }
 
 /** HTTP is retained only as the transitional/browser adapter. IPC failures never fall back. */
-export async function applicationRead(operation: 'balance' | 'trade', request: TradeRequest = {}, signal?: AbortSignal): Promise<Response> {
+export async function applicationRead(operation: 'balance' | 'trade' | 'combat', request: TradeRequest = {}, signal?: AbortSignal): Promise<Response> {
   const bridge = window.commandglassApplication;
   if (!bridge) {
     const query = new URLSearchParams();
@@ -15,7 +15,7 @@ export async function applicationRead(operation: 'balance' | 'trade', request: T
     return fetch(`/api/${operation}${suffix}`, { credentials: 'same-origin', signal });
   }
   signal?.throwIfAborted();
-  const pending = operation === 'balance' ? bridge.balance() : bridge.trade(request);
+  const pending = operation === 'balance' ? bridge.balance() : operation === 'combat' ? bridge.combat() : bridge.trade(request);
   const result = await new Promise<Awaited<typeof pending>>((resolve, reject) => {
     const abort = () => reject(signal?.reason);
     signal?.addEventListener('abort', abort, { once: true });

@@ -4,7 +4,9 @@ import { BlockHeader } from '../components/BlockHeader.tsx';
 import { useEffect, useState } from 'react';
 import { ago, day, hhmm, n } from '../format.ts';
 import { useLang } from '../lang.tsx';
-import { getJson, useLive } from '../live.tsx';
+import { useLive } from '../live.tsx';
+import { readCombat } from '../combat.ts';
+import type { CombatSummary } from '../../../modules/combat/index.ts';
 import './combate.css';
 
 /** Combate y ley: quién te derriba, qué derribas tú, de qué mueres y tus delitos. */
@@ -12,21 +14,6 @@ import './combate.css';
 interface Ranked {
   key: string;
   n: number;
-}
-
-interface CombatSummary {
-  shipsLost: number;
-  vehiclesDestroyed: number;
-  deaths: number;
-  kills2025: number;
-  lostBy: Ranked[];
-  lostReasons: Ranked[];
-  lostShips: Ranked[];
-  destroyedShips: Ranked[];
-  deathCauses: Ranked[];
-  crimes: { ts: string; crime: string; against: string | null }[];
-  crimeTypes: Ranked[];
-  feed: { id: number; ts: string; type: string; summary: string; tone: 'bad' | 'good' | 'neutral' }[];
 }
 
 function Bars({ items, tone, empty }: { items: Ranked[]; tone: 'bad' | 'good' | 'neutral'; empty: string }) {
@@ -57,7 +44,7 @@ export function Combate() {
   useEffect(() => {
     let active = true;
     setError(false);
-    getJson<CombatSummary>('/api/combat').then(value => {
+    readCombat().then(value => {
       if (active) setD(value);
     }).catch(() => {
       if (active) setError(true);

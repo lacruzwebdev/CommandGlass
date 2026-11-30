@@ -26,6 +26,11 @@ export function registerApplicationIpc(requests: WorkerRequests, allowed: (event
       return requests.request(operation, request);
     });
   }
+  ipcMain.handle('cg:combat', (e, request: unknown) => {
+    if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+    if (request !== undefined) return { status: 400, body: { error: 'Invalid combat request' } };
+    return requests.request('combat');
+  });
   for (const operation of ['contacts', 'contact', 'contactNote'] as const) {
     ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
       if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };

@@ -1,17 +1,36 @@
-import { tx } from '../i18n.ts';
-import { actorName, stripAiSuffix } from '../parser/names.ts';
-import { REASONS } from '../parser/rules.ts';
-import type { Store } from './db.ts';
-
 /** Combate y ley a partir del registro: naves perdidas y destruidas, causas, némesis y delitos. */
 
-interface Row {
+export interface CombatRow {
   id: number;
   ts: string;
   type: string;
   summary: string;
   summary_en: string | null;
   data: string;
+}
+
+export interface CombatHistory {
+  read(): CombatRow[];
+}
+
+/** Existing game names and interface language are supplied by the composition root. */
+export interface CombatPresentation {
+  text(es: string, en: string): string;
+  actorName(name: string): string;
+  stripAiSuffix(name: string): string;
+  reason(code: string): string | undefined;
+}
+
+export class Combat {
+  private history: CombatHistory;
+  private presentation: CombatPresentation;
+  constructor(history: CombatHistory, presentation: CombatPresentation) {
+    this.history = history;
+    this.presentation = presentation;
+  }
+  read(): CombatSummary {
+    return foldCombat(this.history.read(), this.presentation);
+  }
 }
 
 const count = <T extends string>(items: T[]) => {
@@ -36,7 +55,8 @@ export interface CombatSummary {
   feed: { id: number; ts: string; type: string; summary: string; tone: 'bad' | 'good' | 'neutral' }[];
 }
 
-export function foldCombat(rows: Row[]): CombatSummary {
+function foldCombat(rows: CombatRow[], presentation: CombatPresentation): CombatSummary {
+  const { text: tx, actorName, stripAiSuffix } = presentation;
   const lostBy: string[] = [];
   const lostReasons: string[] = [];
   const lostShips: string[] = [];
@@ -60,8 +80,8 @@ export function foldCombat(rows: Row[]): CombatSummary {
           // Quién: un jugador por su nombre, los NPC agrupados, y tú mismo (colisiones, autodestrucción).
           const killer = d.byMe ? tx('Tú mismo', 'Yourself') : d.killer ? actorName(String(d.killer)) : String(d.killerName ?? tx('desconocido', 'unknown'));
           lostBy.push(/^NPC \(/.test(killer) ? 'NPC' : killer);
-          const reason = REASONS[String(d.reason)];
-          lostReasons.push(reason ? tx(reason.es, reason.en) : String(d.reasonEs ?? d.reason ?? '—'));
+          const reason = presentation.reason(String(d.reason));
+          lostReasons.push(reason ?? String(d.reasonEs ?? d.reason ?? '—'));
           lostShips.push(String(d.ship ?? '—'));
           feed.push({ id: r.id, ts: r.ts, type: r.type, summary: r.summary, tone: 'bad' });
         } else if (d.byMe) {
@@ -114,12 +134,3 @@ export function foldCombat(rows: Row[]): CombatSummary {
   };
 }
 
-export function loadCombat(store: Store): CombatSummary {
-  const rows = store.db
-    .prepare(
-      `SELECT id, ts, type, summary, summary_en, data FROM events
-       WHERE type IN ('combat.vehicle_destroyed', 'combat.actor_death', 'health.death', 'law.crime', 'economy.refinery') ORDER BY id`,
-    )
-    .all() as unknown as Row[];
-  return foldCombat(rows);
-}

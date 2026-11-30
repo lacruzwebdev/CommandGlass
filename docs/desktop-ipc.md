@@ -1,6 +1,6 @@
 # Desktop application operations
 
-Balance and Trade routes use `window.commandglassApplication` in both preloads.
+Balance, Trade and Combat reads use `window.commandglassApplication` in both preloads.
 React's `applicationRead` selects this bridge when present; IPC failure never
 falls back to HTTP. History session/event/overview reads also use named IPC
 operations (see [history-ipc.md](history-ipc.md)). Remaining operations and
@@ -82,3 +82,19 @@ including persistent-cache fallback and language changes. `ships.spec.ts`
 exercises both preloads, HTTP equivalence, the active Archive consumer,
 independent gRPC telemetry/Auto, rejected identifiers/origins, source failures
 and worker loss. Desktop output and ports remain isolated by the existing harness.
+
+## Combat (#60)
+
+`modules/combat` owns historical aggregation, ranking, corpse-burst deduplication
+and feed/category limits. `server/src/adapters/combat/sqlite.ts` reads the existing
+schema; the presentation adapter supplies the existing language/game-name rules.
+The worker composes one `Combat` instance for HTTP and IPC. The named `combat()`
+bridge takes no arguments; both Combate and Comercio's refinery read use it.
+Existing live-event refresh and view retry behavior are preserved.
+
+Shared-file integration points are additive: `combat` in the operation union,
+bridge, preload, main handler, worker dispatch and worker/HTTP composition roots.
+Desktop fixtures also supply that instance; their exact bridge-key assertion
+must include it when merging other capabilities. Architecture enforcement covers
+the module, adapters and both consuming views (Comercio's other reads remain
+transitional). Combat statistics/history do not select a Mandos mode.

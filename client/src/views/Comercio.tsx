@@ -9,6 +9,7 @@ import { Mercado } from '../components/Mercado.tsx';
 import './trade-edge.css';
 import { BalancePanel } from '../components/BalancePanel.tsx';
 import type { Balance } from '../../../shared/balance.ts';
+import { readCombat } from '../combat.ts';
 
 /**
  * Comercio: Balance del juego, mercado e historial económico independiente.
@@ -33,7 +34,7 @@ export function Comercio() {
   const load = () => {
     setFailed(false);
     getJson<EconomyResponse>('/api/economy').then(setData).catch(() => setFailed(true));
-    getJson<{ refinery: { ts: string; station: string; orders: number }[] }>('/api/combat').then((c) => setRefinery(c.refinery)).catch(() => {});
+    readCombat().then((c) => setRefinery(c.refinery)).catch(() => {});
   };
   const lastEconomy = liveEvents.find((e) => e.category === 'economy')?.id ?? 0;
   useEffect(() => {

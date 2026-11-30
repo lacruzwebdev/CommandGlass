@@ -21,6 +21,9 @@ import { serveApplication, type ApplicationPort } from '../../server/src/adapter
 import { serveLive } from '../../server/src/adapters/live-ipc.ts';
 import { createShips } from '../../server/src/adapters/ships.ts';
 import { emptyState } from '../../server/src/state/reducer.ts';
+import { Combat } from '../../modules/combat/index.ts';
+import { sqliteCombat } from '../../server/src/adapters/combat/sqlite.ts';
+import { combatPresentation } from '../../server/src/adapters/combat/presentation.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 import { importBackups } from '../../server/src/ingest/importer.ts';
@@ -74,6 +77,7 @@ const trade = new Trade({
   market, balance, acquireBalance: () => telemetry.touch(), channel: 'LIVE',
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
+const combat = new Combat(sqliteCombat(store), combatPresentation);
 const catalog = new WikiCatalog(dir);
 catalog.vehicleNames = async () => [{ className: 'ANVL_Arrow', name: 'Arrow', gameName: 'Anvil Arrow' }];
 catalog.ship = async () => null;
@@ -89,7 +93,7 @@ community.lastError = 'Simulated offline source';
 const contracts = createContracts(store, wiki, community);
 const { server, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, ships, contracts, contacts, uex: market,
+  telemetry, balance, trade, combat, ships, contracts, contacts, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
   wiki, catalog,
   community, starmap: new GameStarmap(dir),
@@ -111,7 +115,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, ships, contracts, contacts, preferences, history });
+}, { telemetry, balance, trade, combat, ships, contracts, contacts, preferences, history });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -120,6 +124,17 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'combat-history') {
+    const session = store.openSession('combat-archive', '2025', 1);
+    const insert = store.db.prepare('INSERT INTO events(session_id, ts, type, category, importance, summary, summary_en, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    insert.run(session.id, '2025-06-01T12:00:00Z', 'combat.vehicle_destroyed', 'combat', 1,
+      'Nave histórica perdida', 'Historical ship lost', JSON.stringify({ mine: true, destroyed: true, killer: 'Archive pirate', ship: 'Anvil Arrow', reason: 'Collision' }));
+    insert.run(session.id, '2025-06-01T12:01:00Z', 'law.crime', 'combat', 1,
+      'Delito histórico', 'Historical crime', JSON.stringify({ crime: 'Homicide', against: 'Pilot' }));
+    insert.run(session.id, '2025-06-01T12:02:00Z', 'economy.refinery', 'economy', 1,
+      'Refinería histórica', 'Historical refinery', JSON.stringify({ station: 'ARC-L1', orders: 2 }));
+  } else if (command === 'combat-error') store.db.exec('ALTER TABLE events RENAME TO unavailable_events');
+  else if (command === 'combat-recover') store.db.exec('ALTER TABLE unavailable_events RENAME TO events');
   if (command === 'preferences-delay') delayPreferenceReply = true;
   if (command === 'preferences-release') {
     delayPreferenceReply = false;
