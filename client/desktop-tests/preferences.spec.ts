@@ -81,6 +81,12 @@ test('Auto follows telemetry while manual theme and MFD navigation remain indepe
     await desktop.control('vehicle-anvil');
     await expect(selector.locator('option:checked')).toHaveText('Auto · Anvil');
     await expect(consolePage.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+    // Legacy historical-ship links now route to Telemetry; their class is not active telemetry.
+    await consolePage.evaluate(() => { location.hash = 'hangar/DRAK_Cutlass_Black'; });
+    await expect(consolePage.getByRole('button', { name: 'Telemetry', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(consolePage.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
+    expect((await consolePage.evaluate(async () => (await window.commandglassApplication!.telemetry()).body)) as any)
+      .toMatchObject({ vehicle: { className: 'ANVL_Carrack' } });
     // Controls have not migrated yet; supply an empty game binding catalog only.
     await consolePage.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [] } } }));
     await consolePage.getByRole('button', { name: 'Controls', exact: true }).click();

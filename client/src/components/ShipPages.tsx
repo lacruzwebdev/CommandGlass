@@ -51,8 +51,8 @@ function loadPage() {
 }
 
 /** Local navigation never sends the game's MFD-cycle actions. */
-export function ShipPages({ action: Action, context, onContextChange }: {
-  action: MfdAction; context: number; onContextChange: () => void;
+export function ShipPages({ action: Action, onContextChange }: {
+  action: MfdAction; onContextChange: () => void;
 }) {
   const [selected, setSelected] = useState(loadPage);
   const [part, setPart] = useState(0);
@@ -62,7 +62,7 @@ export function ShipPages({ action: Action, context, onContextChange }: {
   const parts = Math.ceil(entries.length / 6);
   return <section className="ship-pages" aria-label={t('MFD local de nave', 'Ship local MFD')}>
     <h1>{t(page)}</h1>
-    <div className="ship-page-settings" key={`${selected}-${part}-${context}`}>
+    <div className="ship-page-settings" key={`${selected}-${part}`}>
       {entries.slice(part * 6, part * 6 + 6).map(entry =>
         <Action key={entry.id} btn={{ id: entry.id }} fallbackLabel={t(entry)} />)}
     </div>
