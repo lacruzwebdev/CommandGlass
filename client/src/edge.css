@@ -6,7 +6,7 @@
 .game-focus-dot.warn { background: #f5c26b; }
 .game-focus-dot.off { background: #ff6b76; }
 .topbar .clock strong { display: block; width: 5ch; text-align: left; }
-.clock-reading { display: inline-flex; align-items: center; gap: 3px; }
+.clock-reading { display: inline-flex; align-items: center; gap: 8px; }
 .now-shard { display: none; }
 @media (min-width: 1600px) and (max-height: 900px) {
   /* Keep the shared navigation anchored when Controls switches to its immersive shell. */
