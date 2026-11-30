@@ -54,6 +54,29 @@ from importing Electron, Node or server/desktop code. Existing module privacy
 and cycle checks apply. Native screen management, unrelated HTTP handlers and
 other inventoried legacy capabilities remain transitional.
 
+## Ships/catalog (#64)
+
+`modules/ships/index.ts` is the public historical ship/catalog boundary:
+`Ships.list`, `detail`, `names`, `resolver`, and `itemName`. It owns name
+resolution, historical aggregation, equipment fallback and upgrade enrichment.
+`createShips` composes SQLite/history and the existing cached WikiCatalog source;
+main supplies one instance to HTTP and the worker. Archive uses `resolver()`;
+Economy uses `itemName()`. Their surrounding history operations can migrate
+independently while retaining these shared enrichment rules.
+
+Named preload operations are `ships`, `shipDetail`, `shipNames` and
+`catalogItemName`. `desktop/ships-ipc.ts` localizes channel registration and
+identifier validation; `server/src/adapters/ships-ipc.ts` maps both transports
+to the module. Existing `/api/hangar` reads select IPC through `shipRead`;
+there is no new navigation entry. Ship reads have no telemetry/preference
+mutation port, so consulting history cannot change Auto.
+
+Tests cover the public module with real temporary SQLite and a simulated wiki,
+including persistent-cache fallback and language changes. `ships.spec.ts`
+exercises both preloads, HTTP equivalence, the active Archive consumer,
+independent gRPC telemetry/Auto, rejected identifiers/origins, source failures
+and worker loss. Desktop output and ports remain isolated by the existing harness.
+
 ### Controls
 
 `controlCatalog()`, `controlFocus()` and `controlSend({ id, phase, confirm })`

@@ -13,10 +13,13 @@ import { briefingFor, factionStats, kindStats, loadMissions } from '../store/mis
 import type { WikiMissions } from '../game/wiki.ts';
 import type { CommunityContracts } from '../game/starstrings.ts';
 import { UexMarket } from '../game/uex.ts';
-import { COMPONENT_LABEL, STAT_LABEL, type ComponentType, type WikiCatalog } from '../game/catalog.ts';
-import { defaultLang, getLang, pick, setLang, tx } from '../i18n.ts';
-import { itemName } from '../parser/names.ts';
-import { loadShips, nameIndex } from '../store/hangar.ts';
+import { getLang, pick, tx } from '../i18n.ts';
+import { createPreferences } from '../adapters/preferences.ts';
+import { validPreferenceChange } from '../../../modules/preferences/index.ts';
+import type { WikiCatalog } from '../game/catalog.ts';
+import type { Ships } from '../../../modules/ships/index.ts';
+import { createShips } from '../adapters/ships.ts';
+import { shipOperation } from '../adapters/ships-ipc.ts';
 import { jumpVisits, loadPlaces, placeInfo, placeLocator } from '../store/places.ts';
 import type { GameStarmap } from '../game/starmap.ts';
 import type { GameTelemetry, TelemetryFrame } from '../game/telemetry.ts';
@@ -58,12 +61,14 @@ export interface ServerDeps {
   telemetry: GameTelemetry;
   balance: GameBalance;
   trade: Trade;
+  ships?: Ships;
   contacts?: Contacts;
 }
 
-export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
-  const application = applicationOperations({ balance, trade, telemetry });
+export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships = createShips(store, tailer, catalog), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
+  const application = applicationOperations({ balance, trade, telemetry, ships, contacts });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
+  const preferences = createPreferences(store, () => live.refresh());
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -71,13 +76,10 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
   telemetry.on('disconnected', onDisconnect);
   // Conexiones en directo de las ventanas locales.
   const clients = new Map<ServerResponse, { since: string; agent: string }>();
-  const settings = () => ({ lang: gameLang(), theme: getSetting<string>(store, 'theme') });
   // Límite de informes por dirección, por si una interfaz manda errores sin parar.
   const clientLogHits = new Map<string, number[]>();
 
   // Idioma de la interfaz guardado; si no hay, el de Windows.
-  const saved = getSetting<string>(store, 'lang');
-  setLang(saved === 'es' || saved === 'en' ? saved : defaultLang());
 
   const onEvents = (raw: StoredEvent[], state: LiveState) => {
     balance.observe({ build: state.build ?? undefined });
@@ -268,7 +270,7 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
 
       if (path === '/api/wrapped') {
         const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
-        return json(res, 200, buildWrapped(store, year, nameIndex(await catalog.vehicleNames())));
+        return json(res, 200, buildWrapped(store, year, await ships.resolver()));
       }
 
       if (path === '/api/balance') {
@@ -292,7 +294,7 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
         const recent = purchases.slice(-60).reverse();
         const names = new Map<string, string>();
         await Promise.all(
-          [...new Set(recent.map((p) => p.item))].map(async (cls) => names.set(cls, itemName(cls) ?? (await catalog.itemName(cls)) ?? cls)),
+          [...new Set(recent.map((p) => p.item))].map(async (cls) => names.set(cls, await ships.itemName(cls))),
         );
         return json(res, 200, {
           balance: balance.snapshot(),
@@ -388,46 +390,14 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
       }
 
       if (path === '/api/hangar') {
-        const resolve = nameIndex(await catalog.vehicleNames());
-        const ships = loadShips(store, resolve);
-        // Lo más reciente que se sepa: la partida en curso o, si no, la última sesión que lo registró.
-        const states = [tailer.state, ...store.recentStates(30)].filter(Boolean) as LiveState[];
-        const fleet = states.find((s) => s.fleet)?.fleet ?? null;
-        const withGear = states.find((s) => s.loadout && Object.keys(s.loadout).length > 0);
-        const loadout = await Promise.all(
-          Object.entries(withGear?.loadout ?? {}).map(async ([port, v]) => ({
-            port,
-            cls: v.cls,
-            at: v.at,
-            name: itemName(v.cls) ?? (await catalog.itemName(v.cls)) ?? v.cls,
-          })),
-        );
-        return json(res, 200, { ships, fleet, loadout, loadoutAt: withGear?.lastEventAt ?? null });
+        const result = await shipOperation('ships', undefined, ships);
+        return json(res, result.status, result.body);
       }
 
       const shipRoute = /^\/api\/hangar\/ship\/([^/]+)$/.exec(path);
       if (shipRoute) {
-        const spec = await catalog.ship(decodeURIComponent(shipRoute[1]!));
-        if (!spec) return json(res, 404, { error: tx('La wiki no tiene ficha de esta nave', 'The wiki has no page for this ship') });
-        // Alternativas para cada componente principal que lleva de serie, por tamaño.
-        const slots = new Map<string, { type: ComponentType; size: number; stock: string[] }>();
-        for (const s of spec.stock) {
-          if (!(s.type in COMPONENT_LABEL) || s.size === null) continue;
-          const key = `${s.type}-${s.size}`;
-          const slot = slots.get(key) ?? { type: s.type as ComponentType, size: s.size, stock: [] };
-          slot.stock.push(s.name);
-          slots.set(key, slot);
-        }
-        const upgrades = await Promise.all(
-          [...slots.values()].map(async (s) => ({
-            type: s.type,
-            label: pick(COMPONENT_LABEL[s.type]),
-            size: s.size,
-            stock: s.stock,
-            options: (await catalog.upgrades(s.type, s.size)).slice(0, 8).map((o) => ({ ...o, statLabel: pick(STAT_LABEL[s.type]) })),
-          })),
-        );
-        return json(res, 200, { spec, upgrades });
+        const result = await shipOperation('shipDetail', decodeURIComponent(shipRoute[1]!), ships);
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/contacts') {
@@ -438,18 +408,11 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
       if (path === '/api/settings') {
         if (req.method === 'POST') {
           if (!req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Se esperaba JSON' });
-          const body = (await readJson(req)) as { lang?: unknown; theme?: unknown } | null;
-          if (!body || (body.lang === undefined && body.theme === undefined)) return json(res, 400, { error: 'Invalid settings' });
-          if (body.lang !== undefined && body.lang !== 'en' && body.lang !== 'es') return json(res, 400, { error: tx('Idioma no válido', 'Invalid language') });
-          if (body.theme !== undefined && (typeof body.theme !== 'string' || !['RSI', 'Anvil', 'Grey', 'Drake', 'Auto'].includes(body.theme))) return json(res, 400, { error: 'Invalid theme' });
-          if (body.lang !== undefined) {
-            setSetting(store, 'lang', body.lang);
-            setLang(body.lang);
-          }
-          if (body.theme !== undefined) setSetting(store, 'theme', body.theme);
-          live.refresh();
+          const body = await readJson(req);
+          if (!validPreferenceChange(body)) return json(res, 400, { error: 'Invalid settings' });
+          preferences.update(body);
         }
-        return json(res, 200, settings());
+        return json(res, 200, preferences.read());
       }
 
       if (path === '/api/controls') {
@@ -526,7 +489,7 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
     telemetry.off('disconnected', onDisconnect);
   });
   server.listen(config.port, '127.0.0.1');
-  return { server, live };
+  return { server, live, preferences };
 }
 
 // ---------------------------------------------------------------- auth

@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { VehicleName } from '../store/hangar.ts';
+import type { VehicleName, ComponentType, StockItem, ShipSpec, Upgrade } from '../../../modules/ships/index.ts';
+import { STAT_LABEL } from '../../../modules/ships/index.ts';
+export { COMPONENT_LABEL, STAT_LABEL, type ComponentType, type StockItem, type ShipSpec, type Upgrade } from '../../../modules/ships/index.ts';
 
 /**
  * Catálogo de naves y componentes de la Star Citizen Wiki (api.star-citizen.wiki), con copia local en data/game/wiki/.
@@ -23,70 +25,11 @@ export function sizeNumber(v: unknown): number | null {
   return ({ XS: 0, S: 1, M: 2, L: 3, XL: 4, C: 4 } as Record<string, number>)[s] ?? null;
 }
 
-export type ComponentType = 'Shield' | 'PowerPlant' | 'Cooler' | 'QuantumDrive';
-export const COMPONENT_LABEL: Record<ComponentType, { es: string; en: string }> = {
-  Shield: { es: 'Escudo', en: 'Shield' },
-  PowerPlant: { es: 'Planta de energía', en: 'Power Plant' },
-  Cooler: { es: 'Refrigerador', en: 'Cooler' },
-  QuantumDrive: { es: 'Motor cuántico', en: 'Quantum Drive' },
-};
-
-/** Nombre de la estadística con la que se ordenan las mejoras de cada tipo (la caché guarda el texto en español). */
-export const STAT_LABEL: Record<ComponentType, { es: string; en: string }> = {
-  Shield: { es: 'Vida del escudo', en: 'Shield HP' },
-  PowerPlant: { es: 'Segmentos de energía', en: 'Power segments' },
-  Cooler: { es: 'Segmentos de refrigeración', en: 'Cooling segments' },
-  QuantumDrive: { es: 'Velocidad (Mm/s)', en: 'Speed (Mm/s)' },
-};
-
-export interface StockItem {
-  slot: string;
-  type: string;
-  size: number | null;
-  name: string;
-  className: string;
-}
-
-export interface ShipSpec {
-  className: string;
-  name: string;
-  manufacturer: string | null;
-  role: string | null;
-  size: number | null;
-  crew: { min: number | null; max: number | null };
-  cargo: number | null;
-  medicalTier: number | null;
-  speed: { scm: number | null; max: number | null };
-  quantum: { speed: number | null; range: number | null; fuel: number | null; spool: number | null };
-  hull: number | null;
-  shield: { hp: number | null; faces: string | null };
-  weapons: { turretDps: number | null; missiles: number | null; missileDamage: number | null };
-  insurance: { claim: number | null; expedite: number | null; expediteCost: number | null };
-  image: string | null;
-  description: string | null;
-  webUrl: string | null;
-  stock: StockItem[];
-  version: string | null;
-}
-
-export interface Upgrade {
-  name: string;
-  className: string;
-  manufacturer: string | null;
-  grade: string | null;
-  klass: string | null;
-  /** Valor de la estadística con la que se ordena (más es mejor). */
-  stat: number | null;
-  statLabel: string;
-  price: number | null;
-  shop: string | null;
-}
-
 const STAT: Record<ComponentType, { label: string; pick: (i: Raw) => number | null }> = {
-  Shield: { label: 'Vida del escudo', pick: (i) => num(i.shield?.max_health) },
-  PowerPlant: { label: 'Segmentos de energía', pick: (i) => num(i.power_plant?.power_segment_generation) ?? num(i.power_plant?.power_output) },
-  Cooler: { label: 'Segmentos de refrigeración', pick: (i) => num(i.cooler?.coolant_segment_generation) ?? num(i.cooler?.cooling_rate) },
-  QuantumDrive: { label: 'Velocidad (Mm/s)', pick: (i) => { const v = num(i.quantum_drive?.standard_jump?.drive_speed); return v === null ? null : Math.round(v / 1e5) / 10; } },
+  Shield: { label: STAT_LABEL.Shield.es, pick: (i) => num(i.shield?.max_health) },
+  PowerPlant: { label: STAT_LABEL.PowerPlant.es, pick: (i) => num(i.power_plant?.power_segment_generation) ?? num(i.power_plant?.power_output) },
+  Cooler: { label: STAT_LABEL.Cooler.es, pick: (i) => num(i.cooler?.coolant_segment_generation) ?? num(i.cooler?.cooling_rate) },
+  QuantumDrive: { label: STAT_LABEL.QuantumDrive.es, pick: (i) => { const v = num(i.quantum_drive?.standard_jump?.drive_speed); return v === null ? null : Math.round(v / 1e5) / 10; } },
 };
 
 const STOCK_TYPES = new Set(['Shield', 'PowerPlant', 'Cooler', 'QuantumDrive', 'WeaponGun', 'Turret', 'MissileLauncher', 'Radar']);

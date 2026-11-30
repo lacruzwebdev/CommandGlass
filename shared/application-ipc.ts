@@ -2,17 +2,24 @@ import type { TradeRequest } from '../modules/trade/index.ts';
 import type { LiveMessage } from '../modules/live/index.ts';
 import type { ContactNoteRequest } from './contacts-ipc.ts';
 import type { ControlRequest } from '../modules/controls/index.ts';
+import type { PreferenceChange } from '../modules/preferences/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'controlCatalog' | 'controlFocus' | 'controlSend';
+export type ApplicationOperation = 'balance' | 'trade' | 'ships' | 'shipDetail' | 'shipNames' | 'catalogItemName' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'preferences' | 'updatePreferences' | 'controlCatalog' | 'controlFocus' | 'controlSend';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
+  preferences(): Promise<ApplicationResult>;
+  updatePreferences(change: PreferenceChange): Promise<ApplicationResult>;
   controlCatalog(): Promise<ApplicationResult>;
   controlFocus(): Promise<ApplicationResult>;
   controlSend(request: ControlRequest): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
   subscribeLive(listener: (message: LiveMessage) => void): () => void;
+  ships(): Promise<ApplicationResult>;
+  shipDetail(className: string): Promise<ApplicationResult>;
+  shipNames(): Promise<ApplicationResult>;
+  catalogItemName(className: string): Promise<ApplicationResult>;
   contacts(): Promise<ApplicationResult>;
   contact(name: string): Promise<ApplicationResult>;
   contactNote(request: ContactNoteRequest): Promise<ApplicationResult>;
@@ -40,4 +47,9 @@ export function validTradeRequest(value: unknown): value is TradeRequest | undef
     && (r.budget === undefined || r.budget === 'wallet')
     && (r.scu === undefined || typeof r.scu === 'number' && Number.isFinite(r.scu))
     && (r.illegal === undefined || typeof r.illegal === 'boolean');
+}
+
+/** Game class identifiers, never URL paths or arbitrary catalog queries. */
+export function validCatalogClass(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,255}$/.test(value) && !value.includes('..');
 }

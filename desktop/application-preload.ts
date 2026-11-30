@@ -7,6 +7,8 @@ const application: ApplicationBridge = {
   controlCatalog: () => ipcRenderer.invoke('cg:controlCatalog'),
   controlFocus: () => ipcRenderer.invoke('cg:controlFocus'),
   controlSend: request => ipcRenderer.invoke('cg:controlSend', request),
+  preferences: () => ipcRenderer.invoke('cg:preferences'),
+  updatePreferences: change => ipcRenderer.invoke('cg:updatePreferences', change),
   balance: () => ipcRenderer.invoke('cg:balance'),
   trade: request => ipcRenderer.invoke('cg:trade', request),
   subscribeLive(listener) {
@@ -26,6 +28,10 @@ const application: ApplicationBridge = {
       void ipcRenderer.invoke('cg:live-unsubscribe', token).catch(() => {});
     };
   },
+  ships: () => ipcRenderer.invoke('cg:ships'),
+  shipDetail: className => ipcRenderer.invoke('cg:shipDetail', className),
+  shipNames: () => ipcRenderer.invoke('cg:shipNames'),
+  catalogItemName: className => ipcRenderer.invoke('cg:catalogItemName', className),
   contacts: () => ipcRenderer.invoke('cg:contacts'),
   contact: name => ipcRenderer.invoke('cg:contact', name),
   contactNote: request => ipcRenderer.invoke('cg:contactNote', request),

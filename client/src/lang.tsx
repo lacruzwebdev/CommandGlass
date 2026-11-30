@@ -1,5 +1,5 @@
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { postJson } from './live.tsx';
+import { updatePreferences } from './preferences.ts';
 import { normalizeTheme, persistTheme, readTheme, useManufacturerTheme, type ManufacturerTheme, type ThemePreference } from './theme.ts';
 import { acquireStream } from './stream.ts';
 
@@ -126,7 +126,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     pending.current = {};
     sending.current = change;
     try {
-      const settings = await postJson<Preferences>('/api/settings', change);
+      const settings = await updatePreferences(change);
       sending.current = null;
       savePending(pending.current);
       if (!mounted.current) return;
