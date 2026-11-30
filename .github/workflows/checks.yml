@@ -14,7 +14,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  web:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Dependencias del cliente
+        run: npm ci --prefix client
+      - name: Chromium
+        working-directory: client
+        run: npx playwright install chromium
+      - name: Interfaz
+        run: npm --prefix client run test:ui
+        env:
+          CI: 'true'
+          CG_UI_PORT: '4187'
+      - name: Evidencia de interfaz
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-failure
+          path: |
+            client/test-results/
+            client/playwright-report/
+            client/playwright-evidence/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  desktop:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -43,11 +75,6 @@ jobs:
         run: npm test
       - name: Build
         run: npm run desktop:build
-      - name: Interfaz
-        run: npm --prefix client run test:ui
-        env:
-          CI: 'true'
-          CG_UI_PORT: '4187'
       - name: Electron IPC
         run: npm run test:desktop
       - name: Aplicación empaquetada
@@ -66,11 +93,11 @@ jobs:
           path: client/playwright-evidence/captures/
           retention-days: 14
           if-no-files-found: error
-      - name: Evidencia de interfaz
+      - name: Evidencia de escritorio
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-failure
+          name: desktop-failure
           path: |
             client/test-results/
             client/playwright-report/
@@ -78,3 +105,14 @@ jobs:
             client/desktop-test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  check:
+    needs: [web, desktop]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exigir ambas suites
+        env:
+          WEB: ${{ needs.web.result }}
+          DESKTOP: ${{ needs.desktop.result }}
+        run: test "$WEB" = success && test "$DESKTOP" = success

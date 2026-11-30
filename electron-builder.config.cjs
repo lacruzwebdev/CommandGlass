@@ -40,6 +40,10 @@ module.exports = {
   files: ['desktop/dist/main.mjs', 'desktop/dist/preload.cjs', 'desktop/dist/screen-preload.cjs', 'package.json', '!node_modules/**/*'],
   extraResources: [
     { from: 'desktop/dist/server.mjs', to: 'server/server.mjs' },
+    { from: 'node_modules/node-hid', to: 'server/node_modules/node-hid',
+      filter: ['package.json', 'nodehid.js', 'binding-options.js', 'prebuilds/HID-win32-x64/*.node', 'LICENSE*', 'hidapi/LICENSE*'] },
+    { from: 'node_modules/pkg-prebuilds', to: 'server/node_modules/pkg-prebuilds',
+      filter: ['package.json', 'bindings.js', 'lib/*.js', 'LICENSE'] },
     { from: 'client/dist', to: 'client' },
     { from: 'desktop/build/icon.png', to: 'assets/icon.png' },
   ],

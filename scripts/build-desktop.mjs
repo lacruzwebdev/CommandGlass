@@ -13,6 +13,7 @@ await build({
   ...common,
   entryPoints: ['server/src/main.ts'],
   outfile: 'desktop/dist/server.mjs',
+  external: ['node-hid'], // Native Node-API backend is shipped alongside the worker.
   format: 'esm',
   // qrcode es CommonJS: dentro de un bundle ESM necesita un require de verdad.
   banner: { js: "import { createRequire as __cgRequire } from 'node:module'; const require = __cgRequire(import.meta.url);" },

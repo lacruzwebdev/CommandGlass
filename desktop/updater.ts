@@ -38,7 +38,7 @@ export interface UpdaterHooks {
   /** Avisar de que hay una versión lista y se instalará al cerrar la app. */
   readyLater: (version: string) => void;
   /** Justo antes de cerrar la app para instalar. */
-  beforeInstall: () => void;
+  beforeInstall: () => Promise<void>;
 }
 
 export function startUpdater(hooks: UpdaterHooks) {
@@ -83,10 +83,10 @@ export function startUpdater(hooks: UpdaterHooks) {
   setTimeout(check, FIRST_CHECK_MS);
   setInterval(check, CHECK_EVERY_MS);
 
-  function install() {
+  async function install() {
     if (current.state !== 'ready') return;
     set({ state: 'installing', version: current.version });
-    hooks.beforeInstall();
+    await hooks.beforeInstall();
     // Instalación silenciosa y la app se vuelve a abrir al terminar (Windows pide permiso: se instala para todos los usuarios).
     setImmediate(() => autoUpdater.quitAndInstall(true, true));
   }

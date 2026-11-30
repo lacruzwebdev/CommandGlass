@@ -14,6 +14,19 @@ Añade el escenario propio de la capacidad con la etiqueta `@ipc-lifecycle` cuan
   demora la respuesta, reemplaza el proceso y comprueba qué ve el usuario, que un
   resultado antiguo no sobrescriba el nuevo y que la navegación local se conserve.
 
+## Primer recorrido de un periférico
+
+En el primer ticket, prueba desde la fuente real de datos hasta el transporte
+simulado qué recibe el dispositivo cuando coinciden dos transiciones. Elige
+los casos que puedan dejar una indicación antigua o un recurso sin liberar:
+
+- [Telemetría → HID](../../server/test/vkb.test.ts): distingue una trama sin
+  vehículo de otra que sí contiene el bloque de vehículo, pero vacío.
+- [Reconexión HID](../../server/test/vkb-lifecycle.test.ts): desenchufa y conecta
+  entre dos enumeraciones, con la misma ruta y sin cambio de estado observado.
+- [Cierre de la aplicación empaquetada](../../client/packaged-tests/desktop.spec.ts):
+  comprueba la salida mientras el cambio de canal está reemplazando el worker.
+
 ## Prueba física con el usuario
 
 Selecciona el mando del catálogo activo o de la pantalla que ve el usuario. Confirma

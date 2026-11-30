@@ -1,9 +1,24 @@
-import { _electron as electron, expect, test } from '@playwright/test';
+import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
+function workerPid(application: ElectronApplication) {
+  return application.evaluate(({ app }) => app.getAppMetrics()
+    .find(p => p.type === 'Utility' && p.name?.startsWith('CommandGlass'))?.pid);
+}
+
+async function settingsWindow(application: ElectronApplication) {
+  const url = 'commandglass://app/desktop.html';
+  // The hidden migration document also uses the settings URL, but has no application root.
+  await expect.poll(async () => {
+    const page = application.windows().find(page => page.url() === url);
+    return page && await page.locator('#root').count().catch(() => 0);
+  }, { timeout: 25_000 }).toBe(1);
+  return application.windows().find(page => page.url() === url)!;
+}
 
 function expectNoListener(pid: number) {
   for (const protocol of ['tcp', 'tcpv6']) {
@@ -12,6 +27,15 @@ function expectNoListener(pid: number) {
     expect(sockets).not.toMatch(new RegExp(`(?:0\\.0\\.0\\.0|\\[::\\]):0\\s+\\S+\\s+${pid}\\s*$`, 'm'));
   }
 }
+
+test('installed worker includes a loadable Windows HID backend', () => {
+  const install = resolve('../release/win-unpacked');
+  const backend = join(install, 'resources/server/node_modules/node-hid');
+  const result = execFileSync(join(install, 'CommandGlass.exe'), [
+    '-e', 'console.log(require(process.argv[1]).getHidapiVersion())', backend,
+  ], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' });
+  expect(result.trim()).toMatch(/^\d+\.\d+\.\d+$/);
+});
 
 test('installed layout opens both sandboxed pages and shares preferences without an application listener', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'cg-package-'));
@@ -35,9 +59,7 @@ test('installed layout opens both sandboxed pages and shares preferences without
       env: { ...process.env, PORT: String(address.port), SC_GAME_DIR: game },
     });
     expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(true);
-    await expect.poll(() => app!.windows().some(page => page.url() === 'commandglass://app/desktop.html'), { timeout: 25_000 }).toBe(true);
-    const settings = app.windows().find(page => page.url() === 'commandglass://app/desktop.html')!;
-    await expect(settings).toHaveURL('commandglass://app/desktop.html');
+    const settings = await settingsWindow(app);
     await expect(settings.locator('#root')).not.toBeEmpty();
     expect(await settings.evaluate(() => localStorage.getItem('cg-alert-sound'))).toBe('1');
     await expect.poll(() => settings.evaluate(async () => (await window.commandglassApplication.preferences()).body))
@@ -96,7 +118,7 @@ test('installed layout opens both sandboxed pages and shares preferences without
       });
       expect(assets).toMatchObject({ font: true, logo: true, node: 'undefined', balance: { status: 200 } });
     }
-    const worker = await app.evaluate(({ app }) => app.getAppMetrics().find(p => p.type === 'Utility' && p.name?.startsWith('CommandGlass'))?.pid);
+    const worker = await workerPid(app);
     expect(worker).toBeTruthy();
     expectNoListener(worker!);
     // A new session schedules a backup import on the running worker. Make that
@@ -107,9 +129,10 @@ test('installed layout opens both sandboxed pages and shares preferences without
     const log = join(dir, 'profile', 'data', 'logs', 'commandglass.log');
     await expect.poll(() => readFileSync(log, 'utf8'), { timeout: 12_000, intervals: [100] }).toContain('ENOTDIR');
     rmSync(backups);
-    await expect.poll(() => app!.evaluate(({ app }, previous) => app.getAppMetrics()
-      .some(p => p.type === 'Utility' && p.name?.startsWith('CommandGlass') && p.pid !== previous), worker),
-      { timeout: 15_000 }).toBe(true);
+    await expect.poll(async () => {
+      const pid = await workerPid(app!);
+      return pid !== undefined && pid !== worker;
+    }, { timeout: 15_000 }).toBe(true);
     await expect.poll(() => settings.evaluate(() => window.commandglassApplication.balance().then(r => r.status)),
       { timeout: 15_000 }).toBe(200);
     await expect(consolePage.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
@@ -126,10 +149,49 @@ test('installed layout opens both sandboxed pages and shares preferences without
       await expect(sessions).toBeVisible();
       await expect(sessions.getByRole('button')).toHaveCount(count);
     }
+    const lastWorker = await workerPid(app);
+    expect(lastWorker).toBeTruthy();
+    const closed = app.waitForEvent('close');
+    await app.evaluate(({ app }) => { setImmediate(() => app.quit()); });
+    await closed;
+    app = undefined;
+    expect(readFileSync(log, 'utf8')).toContain(`[desktop] worker stopped pid=${lastWorker}`);
   } finally {
     try { await app?.close(); } finally {
       blocker.close();
       rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    }
+  }
+});
+
+test('quitting during a channel switch waits for the retiring worker to shut down', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'cg-channel-quit-'));
+  const game = join(profile, 'LIVE');
+  mkdirSync(game);
+  writeFileSync(join(game, 'Game.log'), '');
+  mkdirSync(join(profile, 'PTU'));
+  writeFileSync(join(profile, 'PTU', 'Data.p4k'), '');
+  mkdirSync(join(profile, 'data'));
+  writeFileSync(join(profile, 'data', 'config.json'), JSON.stringify({ gameDir: game }));
+  let app;
+  try {
+    app = await electron.launch({
+      executablePath: resolve('../release/win-unpacked/CommandGlass.exe'),
+      args: [`--user-data-dir=${profile}`, '--host-resolver-rules=MAP * ~NOTFOUND'],
+      env: { ...process.env, SC_GAME_DIR: game },
+    });
+    const settings = await settingsWindow(app);
+    const retiring = await workerPid(app);
+    expect(retiring).toBeTruthy();
+    expect(await settings.evaluate(() => window.commandglass!.setChannel('PTU'))).toBe(true);
+    await app.close();
+    app = undefined;
+    expect(readFileSync(join(profile, 'data/logs/commandglass.log'), 'utf8'))
+      .toContain(`[desktop] worker stopped pid=${retiring}`);
+    expect(existsSync(join(profile, 'data-PTU/logs/commandglass.log'))).toBe(false);
+  } finally {
+    try { await app?.close(); } finally {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
     }
   }
 });
