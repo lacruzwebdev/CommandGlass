@@ -188,6 +188,7 @@ function startServer() {
 
   const child = utilityProcess.fork(paths.server, [], { env, stdio: 'pipe', serviceName: 'CommandGlass · servidor' });
   server = child;
+  let readySince: number | undefined;
   applicationRequests.attach(child);
   keyboard.attach(child, new KeySender(dataDir));
   applicationLive.attach(child);
@@ -205,7 +206,7 @@ function startServer() {
     if (m?.type === 'ready') {
       serverReady = true;
       appendLog(`[desktop] ready pid=${process.pid} ${paths.client}`);
-      restarts = 0;
+      readySince = Date.now();
       loadUi();
       void syncLang();
       // Restore screens once. Live IPC recovers without resetting each window's presentation.
@@ -220,13 +221,15 @@ function startServer() {
   });
   child.on('exit', (code) => {
     if (server !== child) return; // reinicio intencionado
+    const wasReady = serverReady;
     server = null;
     serverReady = false;
     if (quitting) return;
     // Si ha dicho por qué no arranca, ese motivo ya está en la ventana: reintentar solo daría el mismo fallo.
     if (serverError) return showError(serverError);
+    if (readySince !== undefined && Date.now() - readySince >= 60_000) restarts = 0;
     // Si se cae, se reintenta un par de veces antes de rendirse.
-    if (restarts < 2 && code !== 1) {
+    if (restarts < 2 && (wasReady || code !== 1)) {
       restarts++;
       scheduleRestart(1500);
     } else {
@@ -258,6 +261,7 @@ function scheduleRestart(delay: number) {
 }
 
 function restartServer() {
+  restarts = 0;
   keyboard.stop();
   applicationRequests.detach();
   applicationLive.detach();
@@ -345,7 +349,6 @@ function showWindow() {
         if (!win?.webContents.getURL().startsWith('data:')) return;
         if (url === 'cg://logs' || url === 'cg://logs/') void shell.openPath(logsDir());
         else if (url === 'cg://retry' || url === 'cg://retry/') {
-          restarts = 0;
           restartServer();
         }
         return;

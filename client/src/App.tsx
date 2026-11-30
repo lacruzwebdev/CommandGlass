@@ -65,6 +65,7 @@ function useHashSection(): [string, (id: string) => void] {
 
 export function App() {
   const [sectionId, go] = useHashSection();
+  const { generation } = useLive();
   const section = SECTIONS.find((s) => s.id === sectionId) ?? SECTIONS[0]!;
   const { t } = useLang();
   const { theme } = useTheme();
@@ -109,7 +110,8 @@ export function App() {
       <TopBar title={t(section.title)} theme={theme} />
       {navigation}
       <div className="main">
-        <main className="view" key={section.id}>
+        <main className="view" key={['ahora', 'archivo', 'contactos', 'combate', 'comercio'].includes(section.id)
+          ? `${section.id}:${generation}` : section.id}>
           {section.view ? (
             section.id === 'comercio' || section.id === 'telemetria'
               ? <BalanceProvider>{section.view()}</BalanceProvider>

@@ -11,6 +11,12 @@ test('Archive selects historical periods and copies session text with all Archiv
       .toMatchObject({ status: 200, body: { summary: { id: 1, rewards: 4500 } } });
     expect(await page.evaluate(() => window.commandglassApplication!.archiveSummary(-1)))
       .toMatchObject({ status: 400 });
+    expect(await page.evaluate(() => Reflect.apply(window.commandglassApplication.archiveHistory, null, [1])))
+      .toMatchObject({ status: 400 });
+    expect(await page.evaluate(() => Reflect.apply(window.commandglassApplication.archiveSummary, null, [1, 'extra'])))
+      .toMatchObject({ status: 400 });
+    expect(await desktop.app.evaluate(() => (globalThis as any).fixtureWorkerRequest('balance', 'unexpected')))
+      .toMatchObject({ status: 400 });
     expect(await page.evaluate(() => window.commandglassApplication!.archiveYear(NaN)))
       .toMatchObject({ status: 400 });
     expect(await page.evaluate(() => window.commandglassApplication!.archiveSummary(999)))
@@ -34,6 +40,9 @@ test('Archive selects historical periods and copies session text with all Archiv
     await expect(review).toContainText('4,500');
     expect(reads).toBe(0);
     await desktop.app.evaluate(() => (globalThis as any).fixtureKill());
+    await expect.poll(() => page.evaluate(() => window.commandglassApplication.archiveHistory())).toMatchObject({ status: 503 });
+    expect(await page.evaluate(() => Reflect.apply(window.commandglassApplication.archiveHistory, null, [1])))
+      .toMatchObject({ status: 400 });
     await page.getByRole('button', { name: '2026', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Could not load annual review.' })).toBeVisible();
     expect(reads).toBe(0);
