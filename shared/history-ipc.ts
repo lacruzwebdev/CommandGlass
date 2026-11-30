@@ -1,9 +1,8 @@
 import type { HistoryQuery } from '../modules/history/index.ts';
 
 export type HistoryOperation = 'historySessions' | 'historyOverview' | 'historyEvents';
-export function validHistoryRequest(operation: HistoryOperation, value: unknown): boolean {
-  if (operation === 'historyOverview') return value === undefined;
-  if (operation === 'historySessions') return value === undefined || integer(value, 1, 500);
+export const validSessionLimit = (value: unknown) => value === undefined || integer(value, 1, 500);
+export function validHistoryQuery(value: unknown): value is HistoryQuery | undefined {
   if (value === undefined) return true;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const q = value as Record<string, unknown>;

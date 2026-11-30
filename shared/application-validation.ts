@@ -3,9 +3,9 @@ import { validCatalogClass, validCommodityId, validControlRequest, validMarketTo
   type ApplicationBridge, type ApplicationOperation } from './application-ipc.ts';
 import { validArchiveSession, validArchiveYear } from './archive-ipc.ts';
 import { validContactName, validContactNote } from './contacts-ipc.ts';
-import { validContractsRequest } from './contracts-ipc.ts';
+import { validContractId, validContractLimit } from './contracts-ipc.ts';
 import { validClientReport, validDiagnosticsOptions } from './diagnostics-ipc.ts';
-import { validHistoryRequest } from './history-ipc.ts';
+import { validSessionLimit, validHistoryQuery } from './history-ipc.ts';
 
 const noArgument = (value: unknown) => value === undefined;
 const validators = {
@@ -13,9 +13,8 @@ const validators = {
   balance: noArgument, trade: validTradeRequest, economy: noArgument, commodity: validCommodityId, marketToken: validMarketToken,
   ships: noArgument, shipNames: noArgument, shipDetail: validCatalogClass, catalogItemName: validCatalogClass,
   contacts: noArgument, contact: validContactName, contactNote: validContactNote,
-  historyOverview: noArgument, historySessions: value => validHistoryRequest('historySessions', value),
-  historyEvents: value => validHistoryRequest('historyEvents', value),
-  contracts: value => validContractsRequest('contracts', value), contract: value => validContractsRequest('contract', value),
+  historyOverview: noArgument, historySessions: validSessionLimit, historyEvents: validHistoryQuery,
+  contracts: validContractLimit, contract: validContractId,
   blueprints: noArgument, combat: noArgument, map: noArgument,
   controlSend: validControlRequest, controlCatalog: noArgument, controlFocus: noArgument,
   preferences: noArgument, updatePreferences: validPreferenceChange, telemetry: noArgument, telemetryDebug: noArgument,

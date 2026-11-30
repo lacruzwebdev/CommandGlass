@@ -62,6 +62,10 @@ test('helper releases a held key on worker death, without confirmation or replay
     await expect.poll(events).toEqual(['down 49', 'up 49']);
     expect((await page.evaluate(() => window.commandglassApplication!.controlFocus())).status).toBe(200);
     expect(events()).toEqual(['down 49', 'up 49']);
+    await desktop.app.evaluate(() => (globalThis as any).fixtureKill());
+    await expect.poll(() => page.evaluate(() => window.commandglassApplication.controlFocus())).toMatchObject({ status: 503 });
+    expect(await page.evaluate(() => window.commandglassApplication.controlSend({ id: 'seat_general.v_eject', phase: 'up' })))
+      .toMatchObject({ status: 503, body: { reason: 'indeterminate' } });
   } finally { await desktop.close(); }
 });
 

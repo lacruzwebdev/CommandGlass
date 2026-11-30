@@ -20,6 +20,8 @@ export function registerApplicationIpc(requests: WorkerRequests, allowed: (event
     if (args.length !== 1 || !validApplicationRequest(message)) return { status: 400, body: { error: 'Invalid control request' } };
     const { request } = message;
     const { id, phase } = request;
+    const disconnected = requests.disconnected;
+    if (disconnected.aborted) return indeterminate(503);
     const current = holds.get(id);
     const sender = e.sender;
     if (phase === 'up') {
@@ -27,7 +29,6 @@ export function registerApplicationIpc(requests: WorkerRequests, allowed: (event
       return current.release();
     }
     if (current) return { status: 409, body: { ok: false, reason: 'busy', message: 'Action already in progress.' } };
-    const disconnected = requests.disconnected;
     let releasing: Promise<Result> | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const owner = { sender, release };
