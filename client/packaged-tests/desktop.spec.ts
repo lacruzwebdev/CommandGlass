@@ -62,15 +62,25 @@ test('installed layout opens both sandboxed pages and shares preferences without
     if (output) {
       mkdirSync(output, { recursive: true });
       await expect(settings.locator('.desk')).toHaveAttribute('data-theme', 'Anvil');
-      const filename = 'packaged-settings.png';
-      await settings.screenshot({ path: join(output, filename), animations: 'disabled' });
       const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-      writeFileSync(join(output, 'packaged-settings.json'), JSON.stringify({
-        commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
-        viewport: await settings.evaluate(() => ({ width: innerWidth, height: innerHeight })),
-        theme: 'Anvil', lang: 'en', simulated: true, profile: 'packaged-tests/legacy-profile.cjs',
-        files: [filename],
-      }, null, 2));
+      const metadata = { commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'),
+        workingTree: git('status', '--porcelain'), lang: 'en', simulated: true, profile: 'packaged-tests/legacy-profile.cjs' };
+      for (const state of ['setup-error', 'configured']) {
+        if (state === 'configured') {
+          // This is a synthetic configured profile, not verification of a real UEX account.
+          writeFileSync(join(dir, 'profile', 'uex-token.json'), JSON.stringify({ token: 'synthetic-profile' }));
+          await expect(settings.getByRole('region', { name: 'Displays and touch controls' })).toBeVisible();
+        }
+        for (const theme of ['Anvil', 'RSI', 'Grey', 'Drake'] as const) {
+          await settings.evaluate(theme => window.commandglassApplication.updatePreferences({ theme }), theme);
+          await expect(settings.locator('.desk')).toHaveAttribute('data-theme', theme);
+          const name = `packaged-settings-${state}-${theme}`;
+          await settings.screenshot({ path: join(output, `${name}.png`), animations: 'disabled', fullPage: true });
+          writeFileSync(join(output, `${name}.json`), JSON.stringify({ ...metadata, theme, state,
+            viewport: await settings.evaluate(() => ({ width: innerWidth, height: innerHeight })), files: [`${name}.png`],
+          }, null, 2));
+        }
+      }
     }
     for (const page of [settings, consolePage]) {
       const assets = await page.evaluate(async () => {

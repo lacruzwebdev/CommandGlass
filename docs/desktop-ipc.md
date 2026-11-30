@@ -1,5 +1,9 @@
 # Desktop application operations
 
+Stage record (#54–#69). For the final operation/consumer inventory and packaged
+transport, see [Packaged desktop](packaged-desktop.md). The transitional HTTP
+adapter described below was removed in #70.
+
 Balance, Trade and Combat reads use `window.commandglassApplication` in both preloads.
 React's `applicationRead` selects this bridge when present; IPC failure never
 falls back to HTTP. History session/event/overview reads also use named IPC

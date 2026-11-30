@@ -90,7 +90,8 @@ Chromium preferences at the former configured origin. It occupies that port,
 launches `release/win-unpacked/CommandGlass.exe` and reads the old event and
 preferences over production IPC. Controls restores the old MFD page and
 normalizes the retired mode. With `CG_EVIDENCE` set this run also records the
-settings window. The UI capturer records all ten sections, manufacturer themes,
+initial setup error and configured settings dashboard in each manufacturer
+theme. The UI capturer records all ten sections, manufacturer themes,
 open/closed emergency covers, notices and a simulated delivery failure.
 Compare control rectangles in the warning/error manifests. The manifest commit
 and `workingTree` identify the captured source; use a clean checkout for delivery.
