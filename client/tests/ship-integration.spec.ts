@@ -16,6 +16,7 @@ test('catalogue loading and failure preserve the complete console and readable f
   await page.goto('/#mandos');
   await expect(page.getByRole('status')).toHaveText('Loading controls…');
   await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('main').evaluate(view => Promise.all(view.getAnimations().map(animation => animation.finished)).then(() => undefined));
   const geometry = () => page.locator('.ship-column button').evaluateAll(buttons =>
     buttons.map(button => button.getBoundingClientRect().toJSON()));
   const before = await geometry();
