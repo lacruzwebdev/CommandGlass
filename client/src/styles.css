@@ -1573,11 +1573,18 @@ kbd {
 
 /* ------------------------------------------------------------ mandos v2 (pantalla completa) */
 
-/* Sin barra lateral, cabecera ni franja de estado: el marco solo envuelve el panel de control. */
+/* Mandos dedica toda el área de contenido al MFD. */
 .app.immersive {
   grid-template: 'main' minmax(0, 1fr) / minmax(0, 1fr);
   padding-top: calc(var(--inset-t) + 14px);
   padding-bottom: calc(var(--inset-b) + 12px);
+}
+
+.immersive .view {
+  display: grid;
+  grid-template: 'main' minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 0;
+  overflow: visible;
 }
 
 .mx {

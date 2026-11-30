@@ -84,35 +84,28 @@ export function App() {
     </nav>
   );
 
-  // Controls shares the header and all ten section links without adding a status footer.
-  if (section.id === 'mandos') {
-    return (
-        <div className="app immersive" data-theme={theme}>
-        <span className="hud-notch" aria-hidden />
-        <TopBar title={t(section.title)} theme={theme} />
-        {navigation}
-        <Mandos theme={theme} navigation={
-          <nav className="mfd-nav" aria-label={t('Secciones', 'Sections')}>
-            {SECTIONS.map((s) => (
-              <button key={s.id} type="button" onClick={() => go(s.id)} aria-current={s.id === section.id ? 'page' : undefined}>
-                <s.icon size={20} aria-hidden />{t(s.label)}
-              </button>
-            ))}
-          </nav>
-        } />
-      </div>
-    );
-  }
+  const isControls = section.id === 'mandos';
 
   return (
-    <div className="app" data-theme={theme} data-context={section.id === 'ahora' ? 'integrated' : 'hud'}>
+    <div className={isControls ? 'app immersive' : 'app'} data-theme={theme}
+      data-context={isControls ? undefined : section.id === 'ahora' ? 'integrated' : 'hud'}>
       <span className="hud-notch" aria-hidden />
       <TopBar title={t(section.title)} theme={theme} />
       {navigation}
       <div className="main">
         <main className="view" key={['ahora', 'archivo', 'contactos', 'combate', 'comercio'].includes(section.id)
           ? `${section.id}:${generation}` : section.id}>
-          {section.view ? (
+          {isControls ? (
+            <Mandos theme={theme} navigation={
+              <nav className="mfd-nav" aria-label={t('Secciones', 'Sections')}>
+                {SECTIONS.map((s) => (
+                  <button key={s.id} type="button" onClick={() => go(s.id)} aria-current={s.id === section.id ? 'page' : undefined}>
+                    <s.icon size={20} aria-hidden />{t(s.label)}
+                  </button>
+                ))}
+              </nav>
+            } />
+          ) : section.view ? (
             section.id === 'comercio' || section.id === 'telemetria'
               ? <BalanceProvider>{section.view()}</BalanceProvider>
               : section.view()
@@ -131,7 +124,7 @@ export function App() {
           )}
         </main>
       </div>
-      <StatusBar theme={theme} />
+      {!isControls && <StatusBar theme={theme} />}
     </div>
   );
 }
