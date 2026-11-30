@@ -5,7 +5,7 @@ test('React shows commodity and token errors and saves using IPC with economy HT
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     let httpRequests = 0;
     await page.route(/\/api\/(?:economy|trade)(?:\/|\?|$)/, route => { httpRequests++; return route.abort(); });
     await desktop.control('economy-history');
@@ -28,7 +28,7 @@ test('React shows commodity and token errors and saves using IPC with economy HT
   } finally { await desktop.close(); }
 });
 
-test('economy and market operations share HTTP rules through restricted desktop IPC without changing Balance', async () => {
+test('economy and market operations work through restricted desktop IPC without changing Balance', async () => {
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
@@ -45,17 +45,11 @@ test('economy and market operations share HTTP rules through restricted desktop 
         recent: [{ quantity: 51, price: 306 }], rewards: [{ amount: 500 }],
         balance: { amount: 0, status: 'fresh' },
       } });
-      expect(await p.evaluate(async () => {
-        const r = await fetch('/api/economy'); return { status: r.status, body: await r.json() };
-      })).toEqual(movements);
       const detail = await p.evaluate(() => window.commandglassApplication!.commodity(1));
       expect(detail).toMatchObject({ status: 200, body: { name: 'Gold',
         buy: [{ terminal: 'Baijini Point', buy: 100, scuBuy: 100 }],
         sell: [{ terminal: 'Area18', sell: 150 }],
       } });
-      expect(await p.evaluate(async () => {
-        const r = await fetch('/api/trade/commodity/1'); return { status: r.status, body: await r.json() };
-      })).toEqual(detail);
       expect(await p.evaluate(() => window.commandglassApplication!.commodity(-1))).toMatchObject({ status: 400 });
     }
     for (const [token, status, code] of [
@@ -69,10 +63,6 @@ test('economy and market operations share HTTP rules through restricted desktop 
       if (code) expect(response.body).toMatchObject({ code, error: expect.any(String) });
       else expect(response.body).toEqual({ ok: true, configured: true });
       expect(JSON.stringify(response)).not.toContain(token);
-      expect(await page.evaluate(async token => {
-        const r = await fetch('/api/trade/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
-        return { status: r.status, body: await r.json() };
-      }, token)).toEqual(response);
     }
     expect(await page.evaluate(() => window.commandglassApplication!.balance())).toEqual(balance);
     await desktop.control('market-error');

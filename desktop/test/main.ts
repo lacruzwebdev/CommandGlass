@@ -1,3 +1,5 @@
+import { consoleUrl, settingsUrl, isApplicationPage } from '../app-origin.ts';
+import { servePackagedAssets } from '../app-protocol.ts';
 import { app, BrowserWindow, ipcMain, utilityProcess } from 'electron';
 import { once } from 'node:events';
 import { join } from 'node:path';
@@ -28,15 +30,14 @@ function boot() {
   const requests = new WorkerRequests();
   const keyboard = new WorkerKeyboard();
   const live = new WorkerLive();
-  let origin = '';
-  let port = 0;
+  servePackagedAssets(process.env.CG_CLIENT_DIST!);
   let opened = false;
   let late: (() => void) | undefined;
   registerLiveIpc(live, e =>
-    e.senderFrame === e.sender.mainFrame && e.senderFrame.url.startsWith(`${origin}/`)
+    e.senderFrame === e.sender.mainFrame && isApplicationPage(e.senderFrame.url)
     && BrowserWindow.fromWebContents(e.sender) !== null);
   registerApplicationIpc(requests, e =>
-    e.senderFrame === e.sender.mainFrame && e.senderFrame.url.startsWith(`${origin}/`)
+    e.senderFrame === e.sender.mainFrame && isApplicationPage(e.senderFrame.url)
     && BrowserWindow.fromWebContents(e.sender) !== null, keyboard);
   let sequence = 0;
   const controls = new Map<number, () => void>();
@@ -72,7 +73,7 @@ function boot() {
   });
   function launch() {
     const child = utilityProcess.fork(join(import.meta.dirname, 'worker.mjs'), [], {
-      env: { ...process.env, CG_DATA_DIR: directory, CG_SHARED_DIR: directory, CG_LOCALE: 'en', CG_FIXTURE_PORT: String(port) },
+      env: { ...process.env, CG_DATA_DIR: directory, CG_SHARED_DIR: directory, CG_LOCALE: 'en' },
       stdio: 'pipe',
     });
     child.stdout?.on('data', data => process.stdout.write(data));
@@ -87,11 +88,9 @@ function boot() {
         controls.delete(message.id);
       }
       if (message.type !== 'ready') return;
-      port = message.port;
-      origin = `http://127.0.0.1:${message.port}`;
       if (opened) return;
       opened = true;
-      for (const [path, preload] of [['/', 'screen-preload.cjs'], ['/escritorio', 'preload.cjs']]) {
+      for (const [path, preload] of [[consoleUrl, 'screen-preload.cjs'], [settingsUrl, 'preload.cjs']]) {
         const window = new BrowserWindow({
           width: 1920, height: 1080, show: true,
           webPreferences: {
@@ -99,7 +98,7 @@ function boot() {
             sandbox: true, contextIsolation: true, nodeIntegration: false,
           },
         });
-        await window.loadURL(origin + path);
+        await window.loadURL(path!);
       }
     });
     return child;

@@ -1,3 +1,4 @@
+import { saveMarketToken } from './economy.ts';
 import '@fontsource/rajdhani/500.css';
 import '@fontsource/rajdhani/600.css';
 import '@fontsource/rajdhani/700.css';
@@ -211,10 +212,8 @@ function useDesktopInfo() {
   useEffect(() => {
     let alive = true;
     const tick = () =>
-      (window.commandglassApplication
-        ? window.commandglassApplication.desktopInfo().then(r => r.status === 200 ? r.body : Promise.reject(new Error(String(r.status))))
-        : fetch('/api/desktop', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((d: DesktopInfo) => alive && (setInfo(d), setError(false)))
+      window.commandglassApplication.desktopInfo().then(r => r.status === 200 ? r.body : Promise.reject(new Error(String(r.status))))
+        .then(d => alive && (setInfo(d as DesktopInfo), setError(false)))
         .catch(() => alive && setError(true));
     tick();
     const t = window.setInterval(tick, 3000);
@@ -304,9 +303,6 @@ function Desktop() {
           <div className="label"><Monitor size={16} aria-hidden /> {t('Tu panel de vuelo', 'Your flight dashboard')}</div>
           <p>{t('Usa CommandGlass en un monitor secundario o en tu Corsair Xeneon Edge (2560×720). Selecciona una pantalla para abrir los paneles a tamaño completo.', 'Use CommandGlass on a secondary monitor or your Corsair Xeneon Edge (2560×720). Select a display to open the dashboard full screen.')}</p>
           <LocalScreens />
-          <a className="chip" href="/" target="_blank" rel="noreferrer">
-            <ExternalLink size={15} aria-hidden /> {t('Abrir paneles en el navegador', 'Open dashboard in browser')}
-          </a>
         </section>
 
         <section className={`panel desk-game ${info && !info.gameDirFound ? 'warn' : ''}`} aria-label="Star Citizen">
@@ -599,13 +595,7 @@ function Setup({ info, chooseDir, choosing, dirMsg, theme, preference, onThemeCh
   const save = async () => {
     setState({ k: 'saving' });
     try {
-      const res = await fetch('/api/trade/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      });
-      const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      if (!res.ok) throw new Error(body?.error ?? t('No se ha podido guardar el token.', "Couldn't save the token."));
+      await saveMarketToken(token);
       // La ventana se refresca sola en unos segundos y muestra las pantallas.
       setState({ k: 'saved' });
       setToken('');

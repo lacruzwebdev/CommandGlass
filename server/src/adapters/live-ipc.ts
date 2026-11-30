@@ -5,7 +5,7 @@ import type { ApplicationPort } from './application.ts';
 export function serveLive(port: ApplicationPort & {
   removeListener?(event: 'message', listener: (event: { data: unknown }) => void): unknown;
 }, live: LiveFeed) {
-  const subscriptions = new Map<number, () => void>();
+  const subscriptions = new Map<number, { since: string; release: () => void }>();
   let disposed = false;
   const receive = ({ data }: { data: unknown }) => {
     if (disposed) return;
@@ -13,18 +13,21 @@ export function serveLive(port: ApplicationPort & {
     if (!Number.isSafeInteger(m?.id)) return;
     const id = m.id!;
     if (m.type === 'live:subscribe') {
-      subscriptions.get(id)?.();
-      subscriptions.set(id, live.subscribe(message => port.postMessage({ type: 'live:message', id, message })));
+      subscriptions.get(id)?.release();
+      subscriptions.set(id, { since: new Date().toISOString(), release: live.subscribe(message => port.postMessage({ type: 'live:message', id, message })) });
     } else if (m.type === 'live:unsubscribe') {
-      subscriptions.get(id)?.();
+      subscriptions.get(id)?.release();
       subscriptions.delete(id);
     }
   };
   port.on('message', receive);
-  return () => {
-    disposed = true;
-    port.removeListener?.('message', receive);
-    for (const release of subscriptions.values()) release();
-    subscriptions.clear();
+  return {
+    devices: () => [...subscriptions.values()].map(({ since }) => ({ agent: 'CommandGlass', since })),
+    dispose() {
+      disposed = true;
+      port.removeListener?.('message', receive);
+      for (const subscription of subscriptions.values()) subscription.release();
+      subscriptions.clear();
+    },
   };
 }

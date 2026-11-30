@@ -1,10 +1,11 @@
+import { applicationBody } from '../application.ts';
 import { Activity, Crosshair, FileText, MapPin, Rocket, ShieldAlert, ShieldCheck, Target } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ContractGains } from '../components/ContractGains.tsx';
 import { EventRow } from '../components/EventRow.tsx';
 import { useLang } from '../lang.tsx';
 import { duration, hhmm, n } from '../format.ts';
-import { getJson, mergeEvents, useLive } from '../live.tsx';
+import { mergeEvents, useLive } from '../live.tsx';
 import type { GameEvent, LiveState } from '../types.ts';
 
 export function Ahora() {
@@ -27,7 +28,7 @@ export function Ahora() {
       return;
     }
     setFeedStatus('loading');
-    getJson<GameEvent[]>('/api/events?session=current&min=1&limit=14').then((evs) => {
+    applicationBody<GameEvent[]>(window.commandglassApplication.historyEvents({ session: 'current', minImportance: 1, limit: 14 })).then((evs) => {
       if (!current) return;
       setRecent(evs);
       setBaseline(evs[0]?.id ?? 0);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bestRoutes, terminalsAt, uexFetch, vehicleByName, type UexCommodity, type UexPrice, type UexTerminal, type UexVehicle } from '../src/game/uex.ts';
+import { bestRoutes, terminalsAt, vehicleByName, type UexCommodity, type UexPrice, type UexTerminal, type UexVehicle } from '../../modules/trade/index.ts';
+import { uexFetch } from '../src/game/uex.ts';
 
 const term = (id: number, name: string, displayname: string, system: string, extra: Partial<UexTerminal> = {}): UexTerminal => ({
   id,

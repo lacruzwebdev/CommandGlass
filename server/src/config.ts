@@ -11,7 +11,6 @@ export const DATA_DIR = process.env.CG_DATA_DIR ?? join(ROOT_DIR, 'data');
  * del jugador y no del historial, como el token de UEX. Instalada, %APPDATA%\CommandGlass; en desarrollo, data/.
  */
 export const SHARED_DIR = process.env.CG_SHARED_DIR ?? DATA_DIR;
-export const CLIENT_DIST = process.env.CG_CLIENT_DIST ?? join(ROOT_DIR, 'client', 'dist');
 export const APP_VERSION = process.env.CG_VERSION ?? 'desarrollo';
 
 /** Súbelo cuando cambien las reglas: el historial se vuelve a procesar entero. */
@@ -22,12 +21,10 @@ export interface AppConfig {
   gameDir: string;
   /** false si no se ha encontrado el juego: la interfaz pide elegir la carpeta. */
   gameDirFound: boolean;
-  port: number;
 }
 
 interface SavedConfig {
   gameDir?: string;
-  port?: number;
 }
 
 const CONFIG_FILE = join(DATA_DIR, 'config.json');
@@ -63,12 +60,10 @@ export function loadConfig(): AppConfig {
   const config: AppConfig = {
     gameDir: gameDir ?? saved.gameDir ?? FALLBACK_GAME_DIR,
     gameDirFound: gameDir !== null && isGameDir(gameDir),
-    port: Number(process.env.PORT ?? saved.port ?? 8777),
   };
   const next: SavedConfig = {
     // Solo se recuerda una carpeta que de verdad tiene el juego.
     ...(config.gameDirFound ? { gameDir: config.gameDir } : {}),
-    port: config.port,
   };
   if (JSON.stringify(saved) !== JSON.stringify(next)) writeSavedConfig(next);
   return config;

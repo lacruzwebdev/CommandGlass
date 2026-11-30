@@ -21,8 +21,7 @@ Un worktree nuevo requiere elegir explícitamente sus datos; el diagnóstico
 no crea ni comparte carpetas automáticamente.
 El comando resuelve la rama, commit y datos; compila antes de cerrar la instancia
 anterior, prepara Electron si falta, identifica las instancias de desarrollo de
-CommandGlass y reinicia desde el destino elegido. Comprueba que el HTML servido
-coincida con su build. Si el puerto sigue ocupado, falla sin arrancar otra instancia.
+CommandGlass y reinicia desde el destino elegido. Verifica en el registro que el proceso de trabajo de la nueva instancia está listo. No necesita un puerto HTTP.
 
 Los datos no se copian ni se redirigen: cada worktree utiliza su `data` existente
 (incluidas junctions), las carpetas por canal y la configuración habitual de

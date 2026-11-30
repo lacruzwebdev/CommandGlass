@@ -12,5 +12,5 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  webServer: { command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`, port, reuseExistingServer: !process.env.CI && !process.env.CG_UI_PORT },
+  webServer: { command: `npm run dev -- --config vite.fixture.config.ts --host 127.0.0.1 --port ${port} --strictPort`, port, reuseExistingServer: !process.env.CI && !process.env.CG_UI_PORT },
 });

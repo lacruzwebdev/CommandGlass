@@ -127,7 +127,7 @@ export function createScreens(o: Options) {
       return { action: 'deny' };
     });
     win.webContents.on('will-navigate', (e, url) => {
-      if (!url.startsWith(o.url())) e.preventDefault();
+      if (url.split('#')[0] !== o.url()) e.preventDefault();
     });
     void win.loadURL(`${o.url()}${hash ? `#${hash}` : ''}`);
     o.log(`[pantallas] abierta en ${displayLabel(d, screen.getAllDisplays().findIndex((x) => x.id === d.id))} (${d.bounds.width}×${d.bounds.height})`);
@@ -168,7 +168,7 @@ export function createScreens(o: Options) {
 
   ipcMain.on('cg:screen-keyboard', (e, on: unknown) => {
     const win = owner(e);
-    if (!win) return;
+    if (!win || e.senderFrame !== e.sender.mainFrame || e.senderFrame.url.split('#')[0] !== o.url()) return;
     if (on === true) {
       // Para escribir hace falta el teclado: la ventana coge el foco mientras tanto.
       win.setFocusable(true);
@@ -200,6 +200,7 @@ if ($p) {
 
   return {
     list,
+    owns: (sender: Electron.WebContents) => [...wins.values()].some(window => window.webContents === sender),
     toggle,
     restore,
     reload,

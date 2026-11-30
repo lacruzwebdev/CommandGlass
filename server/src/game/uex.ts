@@ -2,8 +2,6 @@ import { tx } from '../i18n.ts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type { UexTerminal, UexCommodity, UexPrice, UexVehicle } from '../../../modules/trade/index.ts';
-export type { UexTerminal, UexCommodity, UexPrice, UexVehicle, Route } from '../../../modules/trade/index.ts';
-export { normName, terminalsAt, vehicleByName, bestRoutes } from '../../../modules/trade/index.ts';
 
 /**
  * Mercado de UEX (uexcorp.space, API 2.0): precios de mercancías por terminal, que reportan los propios jugadores.

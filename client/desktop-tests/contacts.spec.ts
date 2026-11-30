@@ -5,21 +5,14 @@ test('Contacts lists, opens and saves notes over IPC, recovering persisted notes
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await page.waitForFunction(() => Boolean(window.commandglassApplication));
     expect(await page.evaluate(() => window.commandglassApplication!.contacts())).toMatchObject({ status: 200, body: [] });
     await desktop.control('contacts-seed');
     expect(await page.evaluate(async () => {
       const ipc = await window.commandglassApplication!.contactNote({ name: 'Pilot', mark: 'invalid', note: '  initial  ' });
-      const http = await fetch('/api/contacts/Pilot/note', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mark: 'invalid', note: '  initial  ' }),
-      });
-      return { ipc, http: { status: http.status, body: await http.json() } };
-    })).toEqual({
-      ipc: { status: 200, body: { mark: null, note: 'initial' } },
-      http: { status: 200, body: { mark: null, note: 'initial' } },
-    });
+      return ipc;
+    })).toEqual({ status: 200, body: { mark: null, note: 'initial' } });
     let http = 0;
     await page.route(/\/api\/contacts/, route => { http++; return route.abort(); });
     await page.evaluate(() => { location.hash = 'contactos'; });

@@ -153,7 +153,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     stream.addEventListener('settings', onSettings);
     stream.addEventListener('open', onOpen);
     replay('settings', onSettings);
-    if (stream.readyState === EventSource.OPEN) onOpen();
+    if (stream.readyState === 1) onOpen();
     return () => {
       mounted.current = false;
       clearTimeout(retry.current);

@@ -2,8 +2,6 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { reportClientError } from './clientLog.ts';
 import type { GameEvent, Snapshot } from './types.ts';
 import { acquireStream } from './stream.ts';
-import { shipRead } from './ships.ts';
-import { historyRead } from './history.ts';
 
 export interface Alert {
   id: string;
@@ -47,7 +45,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setAlerts([]);
       // El navegador reintenta solo; si en 15 s no ha vuelto, queda constancia en el PC (una vez por página).
       lost ??= setTimeout(() => {
-        if (es.readyState !== EventSource.OPEN) reportClientError('Conexión en directo perdida más de 15 s');
+        if (es.readyState !== 1) reportClientError('Conexión en directo perdida más de 15 s');
       }, 15_000);
     };
     const onState = (e: Event) => setSnapshot(JSON.parse((e as MessageEvent).data));
@@ -70,7 +68,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     for (const [event, listener] of Object.entries(listeners)) es.addEventListener(event, listener);
     replay('state', onState);
     replay('status', onStatus);
-    if (es.readyState === EventSource.OPEN) onOpen();
+    if (es.readyState === 1) onOpen();
     return () => {
       clearTimeout(lost);
       for (const [event, listener] of Object.entries(listeners)) es.removeEventListener(event, listener);
@@ -82,32 +80,6 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 }
 
 export const useLive = () => useContext(LiveContext);
-
-export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  signal?.throwIfAborted();
-  const res = await shipRead(url, signal) ?? await (historyRead(url) ?? fetch(url, { credentials: 'same-origin', signal }));
-  signal?.throwIfAborted();
-  if (!res.ok) {
-    reportClientError(`API ${res.status} ${url.split('?')[0]}`);
-    throw new Error(`${res.status} ${url}`);
-  }
-  return (await res.json()) as T;
-}
-
-export async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    // El servidor explica el problema en "error" (para mostrarlo tal cual).
-    const detail = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(detail?.error ?? `${res.status} ${url}`);
-  }
-  return (await res.json()) as T;
-}
 
 /** Une eventos sin duplicados, del más reciente al más antiguo. */
 export function mergeEvents(a: GameEvent[], b: GameEvent[]): GameEvent[] {

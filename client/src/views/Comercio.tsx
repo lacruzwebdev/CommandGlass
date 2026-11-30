@@ -4,12 +4,12 @@ import { BlockHeader } from '../components/BlockHeader.tsx';
 import { useEffect, useState } from 'react';
 import { hhmm, n, shortDay } from '../format.ts';
 import { useLang } from '../lang.tsx';
-import { getJson, useLive } from '../live.tsx';
+import { useLive } from '../live.tsx';
 import { economyMovements } from '../economy.ts';
 import { Mercado } from '../components/Mercado.tsx';
 import './trade-edge.css';
 import { BalancePanel } from '../components/BalancePanel.tsx';
-import type { Balance } from '../../../shared/balance.ts';
+import type { Balance } from '../../../modules/balance/index.ts';
 import { readCombat } from '../combat.ts';
 
 /**

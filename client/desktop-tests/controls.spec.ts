@@ -41,7 +41,7 @@ test('helper releases a held key on worker death, without confirmation or replay
 test('closing the sending window releases its unacknowledged hold while settings stays usable', async () => {
   const desktop = await startDesktop();
   try {
-    const consolePage = desktop.app.windows().find(page => !page.url().includes('escritorio'))!;
+    const consolePage = desktop.app.windows().find(page => !page.url().includes('desktop.html'))!;
     const settings = desktop.app.windows().find(page => page !== consolePage)!;
     const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
     const gate = join(directory, 'delay-key-ack');
@@ -93,7 +93,7 @@ test('console holds use IPC and release after focus and catalogue loss', async (
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     const http: string[] = [];
     await page.route('**/api/controls**', route => { http.push(route.request().url()); return route.abort(); });
     await page.reload();
@@ -119,7 +119,7 @@ test('a surviving console reloads the binding catalogue when its worker reconnec
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await desktop.control('remove-hold-binding');
     await page.evaluate(() => { location.hash = 'mandos'; });
     const hold = page.getByRole('button', { name: 'Increase Engines, While held', exact: true });
@@ -132,7 +132,7 @@ test('a surviving console reloads the binding catalogue when its worker reconnec
 test('restarts disarm ejection but retain the open cover and selected MFD page', async () => {
   const desktop = await startDesktop();
   try {
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
     await page.evaluate(() => { location.hash = 'mandos'; });
     await expect(page.getByRole('img', { name: 'Game ready' })).toBeVisible();
@@ -181,7 +181,7 @@ test('navigation discards an unsent hold queued behind a previous gesture', asyn
     const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
     const gate = join(directory, 'delay-key-ack');
     const journal = join(directory, 'key-events');
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await page.evaluate(() => { location.hash = 'mandos'; });
     const hold = page.getByRole('button', { name: 'Increase Engines, While held', exact: true });
     await expect(page.getByRole('img', { name: 'Game ready' })).toBeVisible();

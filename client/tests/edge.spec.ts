@@ -214,6 +214,7 @@ test('Now distinguishes loading the logbook from an API error and can retry', as
 
 test('empty and waiting states, event text and secondary text meet Edge reading sizes', async ({ page }) => {
   await isolate(page);
+  await page.addInitScript(() => sessionStorage.setItem('fixture-disconnected', '1'));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Waiting for the game' })).toBeInViewport();
   await expect(page.getByText('No connection to the PC', { exact: true })).toBeVisible();

@@ -8,29 +8,19 @@ export function readControls(operation: 'controlFocus'): Promise<Focus>;
 export function readControls(operation: 'controlCatalog'): Promise<ControlsResponse>;
 export async function readControls(operation: 'controlFocus' | 'controlCatalog') {
   const bridge = window.commandglassApplication;
-  if (bridge) {
-    const result = await bridge[operation]();
-    if (result.status !== 200) throw new Error('Controls unavailable');
-    return result.body as ControlsResponse | Focus;
-  }
-  const response = await fetch(operation === 'controlFocus' ? '/api/controls/focus' : '/api/controls');
-  if (!response.ok) throw new Error('Controls unavailable');
-  return response.json();
+  const result = await bridge[operation]();
+  if (result.status !== 200) throw new Error('Controls unavailable');
+  return result.body as ControlsResponse | Focus;
 }
 
 async function deliver(request: ControlRequest): Promise<SendResult> {
   const bridge = window.commandglassApplication;
-  const controller = new AbortController();
   let timer: number | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = window.setTimeout(() => { controller.abort(); reject(new Error('Timed out')); }, 8_000);
+    timer = window.setTimeout(() => { reject(new Error('Timed out')); }, 8_000);
   });
   try {
-    const pending = bridge ? bridge.controlSend(request).then(result => result.body)
-      : fetch('/api/controls/send', {
-        signal: controller.signal, method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
-      }).then(response => response.json());
+    const pending = bridge.controlSend(request).then(result => result.body as SendResult);
     const body = await Promise.race([pending, timeout]);
     if (body?.ok === true || (body?.ok === false && body.reason !== 'indeterminate')) return body;
   } catch {
