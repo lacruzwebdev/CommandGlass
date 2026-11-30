@@ -9,6 +9,8 @@ export class WorkerKeyboard {
   private keys: KeySender | null = null;
   private draining: Promise<void> | null = null;
 
+  release(id: string) { void this.keys?.up(id); }
+
   stop() {
     if (this.keys) {
       const closed = Promise.all([this.draining, this.keys.stop()]).then(() => {

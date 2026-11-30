@@ -25,3 +25,17 @@ test('an unresponsive worker has a bounded request lifetime', async () => {
   requests.attach(Object.assign(new EventEmitter(), { postMessage() {} }));
   assert.equal((await requests.request('balance')).status, 503);
 });
+
+test('an exit already being dispatched cannot detach a newly attached worker', async () => {
+  const old = Object.assign(new EventEmitter(), { postMessage() {} });
+  const current = Object.assign(new EventEmitter(), {
+    postMessage({ id }: { id: number }) {
+      current.emit('message', { type: 'application:result', id, result: { status: 200, body: 'current' } });
+    },
+  });
+  const requests = new WorkerRequests();
+  old.once('exit', () => requests.attach(current));
+  requests.attach(old);
+  old.emit('exit');
+  assert.deepEqual(await requests.request('controlFocus'), { status: 200, body: 'current' });
+});

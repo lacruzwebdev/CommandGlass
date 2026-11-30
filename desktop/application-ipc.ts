@@ -1,5 +1,6 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { WorkerRequests } from './worker-requests.ts';
+import type { WorkerKeyboard } from './worker-keyboard.ts';
 import { validControlRequest, validTradeRequest, validCommodityId, validMarketToken } from '../shared/application-ipc.ts';
 import { registerShipsIpc } from './ships-ipc.ts';
 import { validArchiveSession, validArchiveYear } from '../shared/archive-ipc.ts';
@@ -10,12 +11,43 @@ import { registerHistoryIpc } from './history-ipc.ts';
 import { validPreferenceChange } from '../modules/preferences/index.ts';
 
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
-export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean, diagnosticsTitle?: () => string) {
+export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean, keyboard: WorkerKeyboard, diagnosticsTitle?: () => string) {
   registerDiagnosticsIpc(requests, allowed, diagnosticsTitle);
+  // A renderer can disappear before acknowledging down or sending up. The
+  // main process retains its release until up, window destruction or worker
+  // exit (where the independent helper releases on EOF instead).
+  const holds = new Map<string, () => void>();
   ipcMain.handle('cg:controlSend', async (e, request: unknown) => {
     if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
     if (!validControlRequest(request)) return { status: 400, body: { error: 'Invalid control request' } };
+    const { id, phase } = request;
+    let forgetHold = holds.get(id);
+    if (phase === 'down') {
+      forgetHold?.();
+      const { sender } = e;
+      const disconnected = requests.disconnected;
+      const release = () => {
+        if (holds.get(id) !== forget) return;
+        forget();
+        // Release locally even if the worker is blocked. The ordered up also
+        // covers a down still in transit to the helper; KeySender joins both.
+        keyboard.release(id);
+        void requests.request('controlSend', { id, phase: 'up' });
+      };
+      function forget() {
+        if (holds.get(id) !== forget) return;
+        holds.delete(id);
+        sender.removeListener('destroyed', release);
+        disconnected.removeEventListener('abort', forget);
+      }
+      forgetHold = forget;
+      holds.set(id, forget);
+      sender.once('destroyed', release);
+      disconnected.addEventListener('abort', forget, { once: true });
+    }
     const result = await requests.request('controlSend', request);
+    const delivered = result.status === 200 && (result.body as { ok?: boolean })?.ok === true;
+    if ((phase === 'up' && delivered) || (phase === 'down' && !delivered)) forgetHold?.();
     if (result.status >= 500) return { status: result.status, body: { ok: false, reason: 'indeterminate', message: 'Input delivery was not confirmed.' } };
     return result;
   });

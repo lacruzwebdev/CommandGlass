@@ -153,9 +153,9 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
     settle(await press('tap'), started);
   };
   const onDown = () => {
-    if (avail !== 'ok' || held.current || arming.current) return;
+    if (avail !== 'ok' || (!btn.danger && !continuous) || held.current || arming.current) return;
     window.clearTimeout(timer.current);
-    const started = generation.current;
+    const started = ++generation.current;
     if (btn.danger) {
       arming.current = true;
       setPhase('arming');
