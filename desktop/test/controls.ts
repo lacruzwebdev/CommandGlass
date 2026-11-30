@@ -1,5 +1,5 @@
 import type { Bindings, BoundAction } from '../../modules/controls/index.ts';
-import { KeySender } from '../../server/src/game/keysender.ts';
+import { KeySender } from '../../server/src/native/index.ts';
 
 export function simulatedBindings(): Bindings {
   const action: BoundAction = {

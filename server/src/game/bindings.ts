@@ -4,7 +4,7 @@ import { tx } from '../i18n.ts';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseCryXml, parseTextXml, type XmlNode } from './cryxml.ts';
-import { keyLabel, parseCombo } from './keys.ts';
+import { keyLabel, parseCombo } from '../native/index.ts';
 import { extractFromP4k } from './p4k.ts';
 
 /**

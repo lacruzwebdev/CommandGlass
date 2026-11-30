@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planFor, readUserOverrides } from '../src/game/bindings.ts';
-import { keyLabel, parseCombo, scanKey } from '../src/game/keys.ts';
+import { keyLabel, parseCombo, scanKey } from '../src/native/index.ts';
 
 test('combinaciones: modificadores primero y teclas de ratón no enviables', () => {
   assert.deepEqual(parseCombo('f6+lalt'), { keys: ['lalt', 'f6'], sendable: true });

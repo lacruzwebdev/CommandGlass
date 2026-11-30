@@ -32,8 +32,10 @@ composition is in `server/src/main.ts`.
 - Contacts and map: `contacts`, `contact`, `contactNote`, `map` supply the list,
   details, editable marks/notes and map exploration.
 - Ships: `ships`, `shipDetail`, `shipNames`, `catalogItemName` preserve the #64
-  query contract. Archive and Economy use the worker's catalog enrichment;
-  the retired Hangar navigation remains retired.
+  query contract. Only the retired Hangar view references the first two in
+  renderer source; no active renderer calls the latter two. Archive and Economy
+  consume the worker's ship resolver/item names directly. `#hangar` redirects to
+  Telemetry; the packaged console has ten reachable sections.
 - Diagnostics: `desktopInfo`, `clientReport`, `saveDiagnostics`. The native
   dialog owns the destination. Connected panels are identified from live IPC
   subscriptions; the optional game log stays under the user's control.
@@ -66,6 +68,39 @@ After `npm ci`, `npm ci --prefix client` and `npm run desktop:build`:
   its executable with a private profile, a synthetic game directory and the old
   application port occupied. It checks migration, display opening, shared theme,
   Balance, fonts, images, absence of Node and absence of a worker TCP listener.
+  A second ordinary launch checks the main process without Playwright's debugger
+  sockets. Both listener checks include IPv4 and IPv6.
 - `npm --prefix client run test:ui` and `evidence:mfd` use a test-only application
   bridge and isolated scenario data. Set `CG_UI_PORT` for each concurrent run
   and `CG_EVIDENCE` for captures. The fixture is absent from the production build.
+
+## Integrated validation (#71)
+
+`client/desktop-tests/balance-trade.spec.ts` checks the complete bridge key set
+in **both** windows. The per-capability desktop scenarios use the real preload,
+main IPC handlers, broker and worker adapters. `live.spec.ts` and
+`preferences.spec.ts` exercise initial state, unsubscribe, restart, persisted
+settings and independent presentation. `controls.spec.ts` kills a worker during
+a hold, observes release at the helper boundary and checks for replay. These
+tests complement the public capability, SQLite and game-source suites.
+
+The packaged test seeds an independent pre-upgrade SQLite schema (the events
+table lacks `summary_en`), a historical event, language and manual theme, and
+Chromium preferences at the former configured origin. It occupies that port,
+launches `release/win-unpacked/CommandGlass.exe` and reads the old event and
+preferences over production IPC. Controls restores the old MFD page and
+normalizes the retired mode. With `CG_EVIDENCE` set this run also records the
+initial setup error and configured settings dashboard in each manufacturer
+theme. The UI capturer records all ten sections, manufacturer themes,
+open/closed emergency covers, notices and a simulated delivery failure.
+Compare control rectangles in the warning/error manifests. The manifest commit
+and `workingTree` identify the captured source; use a clean checkout for delivery.
+
+### Physical validation record
+
+No physical Corsair Xeneon Edge or running Star Citizen session was exercised
+for #71. Display placement on that device, touch while the game retains focus,
+actual in-game key delivery/release after worker loss, and observations from
+live game telemetry remain pending. The Windows packaged executable, simulated
+input helper, SQLite fixtures and 2560×720 screenshots are automated evidence
+only. Earlier device photos are not a physical sign-off for this commit.

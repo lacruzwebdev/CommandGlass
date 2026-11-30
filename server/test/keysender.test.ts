@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasAdminMark, KeySender, type SendResult } from '../src/game/keysender.ts';
+import { hasAdminMark, KeySender, type SendResult } from '../src/native/index.ts';
 
 // Salida real de «reg query HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers».
 const reg = (lines: string[]) =>

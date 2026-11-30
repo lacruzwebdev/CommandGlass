@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isGameDir, locateGameDir, normalizeGameDir } from './game/locate.ts';
+import { isGameDir, locateGameDir, normalizeGameDir } from './native/index.ts';
 
 export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** En la app instalada, %APPDATA%\CommandGlass (lo pasa la app de escritorio). En desarrollo, data/. */
