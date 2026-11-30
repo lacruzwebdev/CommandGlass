@@ -30,6 +30,7 @@ import { serveLive } from './adapters/live-ipc.ts';
 import { createShips } from './adapters/ships.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from './adapters/contacts/sqlite.ts';
+import { createContracts } from './adapters/contracts.ts';
 
 // Registro en data/logs/commandglass.log (va en el informe de diagnóstico).
 setupLog(DATA_DIR);
@@ -118,8 +119,9 @@ const trade = new Trade({
 });
 const ships = createShips(store, tailer, catalog);
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
-const { server, live, preferences } = startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, ships, contacts, preferences, controls });
+const contracts = createContracts(store, wiki, community);
+const { server, live, history, preferences } = startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships, contracts, contacts });
+if (parent) serveApplication(parent, { balance, trade, telemetry, ships, contracts, contacts, history, preferences, controls });
 if (parent) serveLive(parent, live);
 
 server.on('listening', () => {

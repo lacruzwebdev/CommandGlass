@@ -9,7 +9,7 @@ import './bitacora-edge.css';
 const PAGE = 120;
 
 export function Bitacora() {
-  const { snapshot, liveEvents } = useLive();
+  const { snapshot, liveEvents, connected } = useLive();
   const currentSession = snapshot?.status.sessionId ?? null;
   const [session, setSession] = useState<string>('current');
   const [cats, setCats] = useState<Category[]>([]);
@@ -23,12 +23,17 @@ export function Bitacora() {
   const [retry, setRetry] = useState(0);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const baseline = useRef(0);
+  const generation = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const { t } = useLang();
 
   useEffect(() => {
-    getJson<SessionSummary[]>('/api/sessions?limit=200').then(setSessions);
-  }, []);
+    let cancelled = false;
+    getJson<SessionSummary[]>('/api/sessions?limit=200').then(value => {
+      if (!cancelled) setSessions(value);
+    }).catch(() => { /* The event query exposes the retry state. Reconnect also retries sessions. */ });
+    return () => { cancelled = true; };
+  }, [connected, currentSession, retry]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(query.trim()), 300);
@@ -47,6 +52,7 @@ export function Bitacora() {
 
   useEffect(() => {
     let cancelled = false;
+    ++generation.current;
     setLoading(true);
     setError(null);
     getJson<GameEvent[]>(`/api/events?${params}`).then((evs) => {
@@ -63,10 +69,12 @@ export function Bitacora() {
     });
     return () => {
       cancelled = true;
+      ++generation.current;
     };
-  }, [params, retry]);
+  }, [params, retry, connected, currentSession]);
 
   const loadMore = () => {
+    const requestGeneration = generation.current;
     const last = events[events.length - 1];
     if (!last) return;
     const p = new URLSearchParams(params);
@@ -74,10 +82,12 @@ export function Bitacora() {
     setLoading(true);
     setError(null);
     getJson<GameEvent[]>(`/api/events?${p}`).then((evs) => {
+      if (requestGeneration !== generation.current) return;
       setEvents((prev) => mergeEvents(prev, evs));
       setDone(evs.length < PAGE);
       setLoading(false);
     }).catch(() => {
+      if (requestGeneration !== generation.current) return;
       setError('more');
       setLoading(false);
     });

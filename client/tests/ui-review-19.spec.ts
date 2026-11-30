@@ -146,6 +146,32 @@ test('failed pagination keeps its retry visible beside the retained history', as
   await expect(list.getByText(/^Record 76 —/)).toBeInViewport();
 });
 
+test('late pagination cannot contaminate a newly filtered logbook', async ({ page }) => {
+  await logbookFixture(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let requested!: () => void;
+  const started = new Promise<void>(resolve => { requested = resolve; });
+  await page.route('**/api/events?**', async route => {
+    if (!new URL(route.request().url()).searchParams.has('before')) return route.fallback();
+    requested();
+    await pending;
+    return route.fulfill({ json: history.filter(e => e.id < 81) });
+  });
+  await page.goto('/#bitacora');
+  const list = page.getByRole('region', { name: 'Logbook events' });
+  await expect(list.getByText(/^Record /)).toHaveCount(120);
+  await page.getByRole('button', { name: 'Load more', exact: true }).click();
+  await started;
+  await page.getByRole('searchbox', { name: 'Search the logbook' }).fill('Record 199');
+  await expect(list.getByText(/^Record /)).toHaveCount(1);
+  const response = page.waitForResponse(r => r.url().includes('before='));
+  release();
+  await response;
+  await expect(list.getByText(/^Record /)).toHaveCount(1);
+  await expect(list.getByText(/^Record 76 —/)).toHaveCount(0);
+});
+
 for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576 }, { width: 1707, height: 480 }, { width: 1280, height: 900 }]) {
   test(`logbook languages, themes and stable controls at ${viewport.width}×${viewport.height}`, async ({ page }, info) => {
     await page.setViewportSize(viewport);

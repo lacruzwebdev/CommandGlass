@@ -9,7 +9,7 @@ import { sendControl } from '../adapters/controls.ts';
 import { Contacts } from '../../../modules/contacts/index.ts';
 import { sqliteContacts } from '../adapters/contacts/sqlite.ts';
 import { contactOperation } from '../adapters/contacts/application.ts';
-import { briefingFor, factionStats, kindStats, loadMissions } from '../store/missions.ts';
+import { createContracts, contractsOperation, type ContractsApplication } from '../adapters/contracts.ts';
 import type { WikiMissions } from '../game/wiki.ts';
 import type { CommunityContracts } from '../game/starstrings.ts';
 import { UexMarket } from '../game/uex.ts';
@@ -35,6 +35,9 @@ import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import type { LiveState } from '../state/reducer.ts';
 import { applicationOperations } from '../adapters/application.ts';
 import { createLiveData } from '../adapters/live.ts';
+import { createHistory } from '../adapters/history.ts';
+import { historyOperation } from '../adapters/history-application.ts';
+import { historyQuery } from '../../../shared/history-ipc.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -63,12 +66,14 @@ export interface ServerDeps {
   trade: Trade;
   ships?: Ships;
   contacts?: Contacts;
+  contracts?: ContractsApplication;
 }
 
-export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships = createShips(store, tailer, catalog), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
+export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships = createShips(store, tailer, catalog), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), contracts = createContracts(store, wiki, community) }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry, ships, contacts });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
   const preferences = createPreferences(store, () => live.refresh());
+  const history = createHistory(store, () => tailer.status().sessionId);
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -188,63 +193,23 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
 
       if (path === '/api/state') return json(res, 200, live.snapshot());
 
-      if (path === '/api/overview') return json(res, 200, store.overview());
-
-      if (path === '/api/sessions') {
-        return json(res, 200, store.listSessions(Number(url.searchParams.get('limit') ?? 50)));
-      }
-
-      if (path === '/api/events') {
-        const p = url.searchParams;
-        const session = p.get('session');
-        const sessionId =
-          session === 'current' ? (tailer.status().sessionId ?? undefined) : session ? Number(session) : undefined;
-        return json(
-          res,
-          200,
-          store.queryEvents({
-            sessionId,
-            beforeId: p.get('before') ? Number(p.get('before')) : undefined,
-            limit: p.get('limit') ? Number(p.get('limit')) : 100,
-            minImportance: p.get('min') ? Number(p.get('min')) : undefined,
-            categories: p.get('cat')?.split(',').filter(Boolean),
-            search: p.get('q') ?? undefined,
-            mention: p.get('mention') ?? undefined,
-          }),
-        );
+      if (path === '/api/overview' || path === '/api/sessions' || path === '/api/events') {
+        const operation = path === '/api/overview' ? 'historyOverview' : path === '/api/sessions' ? 'historySessions' : 'historyEvents';
+        const request = operation === 'historyEvents' ? historyQuery(url.searchParams)
+          : operation === 'historySessions' ? Number(url.searchParams.get('limit') ?? 50) : undefined;
+        const result = historyOperation(history, operation, request);
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/missions') {
-        const missions = loadMissions(store).map((m) => ({ ...m, faction: wiki.lookup(m.contract, m.title)?.faction ?? null }));
-        const done = missions.filter((m) => m.outcome !== 'open');
-        return json(res, 200, {
-          missions: missions.slice(0, Number(url.searchParams.get('limit') ?? 400)),
-          kinds: kindStats(missions),
-          factions: factionStats(missions, (m) => wiki.lookup(m.contract, m.title)),
-          wiki: wiki.info,
-          totals: {
-            total: missions.length,
-            completed: missions.filter((m) => m.outcome === 'completed').length,
-            failed: missions.filter((m) => m.outcome === 'failed').length,
-            abandoned: missions.filter((m) => m.outcome === 'abandoned').length,
-            successRate: done.length ? Math.round((100 * done.filter((m) => m.outcome === 'completed').length) / done.length) : null,
-          },
-        });
+        const result = contractsOperation(contracts, 'contracts', Number(url.searchParams.get('limit') ?? 400));
+        return json(res, result.status, result.body);
       }
 
       const missionRoute = /^\/api\/missions\/([^/]+)$/.exec(path);
       if (missionRoute) {
-        const all = loadMissions(store);
-        const mission = all.find((m) => m.id === decodeURIComponent(missionRoute[1]!));
-        if (!mission) return json(res, 404, { error: tx('No encuentro ese contrato', 'Contract not found') });
-        return json(res, 200, {
-          mission,
-          briefing: briefingFor(mission, all),
-          intel: wiki.lookup(mission.contract, mission.title),
-          wiki: wiki.info,
-          community: community.lookup(mission.contract, mission.title),
-          communityInfo: community.info,
-        });
+        const result = contractsOperation(contracts, 'contract', decodeURIComponent(missionRoute[1]!));
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/combat') return json(res, 200, loadCombat(store));
@@ -259,13 +224,8 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
       }
 
       if (path === '/api/blueprints') {
-        const rows = store.db
-          .prepare("SELECT ts, json_extract(data, '$.name') AS name FROM events WHERE type = 'blueprint.received' ORDER BY id DESC")
-          .all() as { ts: string; name: string }[];
-        // Una entrada por blueprint, con la primera vez que la conseguiste.
-        const first = new Map<string, string>();
-        for (const r of rows) first.set(r.name, r.ts);
-        return json(res, 200, { received: [...first.entries()].map(([name, ts]) => ({ name, ts })).sort((a, b) => b.ts.localeCompare(a.ts)) });
+        const result = contractsOperation(contracts, 'blueprints');
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/wrapped') {
@@ -489,7 +449,7 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
     telemetry.off('disconnected', onDisconnect);
   });
   server.listen(config.port, '127.0.0.1');
-  return { server, live, preferences };
+  return { server, live, preferences, history };
 }
 
 // ---------------------------------------------------------------- auth

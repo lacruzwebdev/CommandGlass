@@ -36,7 +36,11 @@ const migrated = new Set([
   'client/src/components/ShipPages.tsx', 'client/src/components/MfdLeft.tsx',
   'desktop/ships-ipc.ts', 'client/src/ships.ts',
   'server/src/game/catalog.ts', 'server/src/store/hangar.ts',
+  'desktop/history-ipc.ts', 'shared/history-ipc.ts', 'client/src/history.ts',
+  'client/src/views/Bitacora.tsx',
   'client/src/contacts.ts', 'client/src/views/Contactos.tsx', 'shared/contacts-ipc.ts',
+  'client/src/contracts.ts', 'client/src/views/Contratos.tsx', 'shared/contracts-ipc.ts',
+  'client/src/components/ContractGains.tsx',
   'client/src/telemetry.ts', 'client/src/telemetry-read.ts', 'client/src/telemetry-types.ts',
   'client/src/components/Mfd.tsx', 'client/src/views/Telemetria.tsx',
 ]);

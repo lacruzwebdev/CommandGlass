@@ -2,6 +2,7 @@ import { ArrowLeft, Backpack, Cpu, ExternalLink, Rocket, Shield, Sparkles, Sword
 import { useEffect, useMemo, useState } from 'react';
 import { ago, n } from '../format.ts';
 import { getJson, useLive } from '../live.tsx';
+import { receivedBlueprints } from '../contracts.ts';
 import { useLang, type Translate } from '../lang.tsx';
 import { COMPONENT, GEAR_GROUP, GEAR_PORT, type Term } from '../terms.ts';
 import type { HangarResponse, ShipSpec, ShipUse, UpgradeSlot } from '../types.ts';
@@ -42,7 +43,7 @@ function useSelectedShip(): [string | null, (cls: string | null) => void] {
 
 export function Hangar() {
   const { t } = useLang();
-  const { snapshot } = useLive();
+  const { snapshot, liveEvents, connected } = useLive();
   const [data, setData] = useState<HangarResponse | null>(null);
   const [error, setError] = useState(false);
   const [onlyOwn, setOnlyOwn] = useState(true);
@@ -50,9 +51,14 @@ export function Hangar() {
 
   useEffect(() => {
     getJson<HangarResponse>('/api/hangar').then(setData).catch(() => setError(true));
-    getJson<{ received: { name: string; ts: string }[] }>('/api/blueprints').then((b) => setBlueprints(b.received)).catch(() => {});
   }, []);
   const [blueprints, setBlueprints] = useState<{ name: string; ts: string }[]>([]);
+  const lastBlueprint = liveEvents.find(e => e.type === 'blueprint.received')?.id ?? 0;
+  useEffect(() => {
+    let active = true;
+    receivedBlueprints().then(b => { if (active) setBlueprints(b.received); }).catch(() => {});
+    return () => { active = false; };
+  }, [lastBlueprint, connected]);
 
   const currentShip = snapshot?.state?.ship?.name?.toLowerCase() ?? null;
   const ships = useMemo(() => (data?.ships ?? []).filter((s) => !onlyOwn || s.own), [data, onlyOwn]);

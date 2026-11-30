@@ -3,6 +3,8 @@ import type { WorkerRequests } from './worker-requests.ts';
 import { validControlRequest, validTradeRequest } from '../shared/application-ipc.ts';
 import { registerShipsIpc } from './ships-ipc.ts';
 import { validContactName, validContactNote } from '../shared/contacts-ipc.ts';
+import { validContractsRequest } from '../shared/contracts-ipc.ts';
+import { registerHistoryIpc } from './history-ipc.ts';
 import { validPreferenceChange } from '../modules/preferences/index.ts';
 
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
@@ -30,6 +32,14 @@ export function registerApplicationIpc(requests: WorkerRequests, allowed: (event
     });
   }
   registerShipsIpc(requests, allowed);
+  registerHistoryIpc(requests, allowed);
+  for (const operation of ['contracts', 'contract', 'blueprints'] as const) {
+    ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
+      if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+      if (!validContractsRequest(operation, request)) return { status: 400, body: { error: 'Invalid contracts request' } };
+      return requests.request(operation, request);
+    });
+  }
   for (const operation of ['contacts', 'contact', 'contactNote'] as const) {
     ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
       if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };

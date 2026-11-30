@@ -9,6 +9,6 @@
   "server/src/store": ["combat.ts", "contacts.ts", "db.ts", "economy.ts", "missions.ts", "places.ts", "sessionSummary.ts", "uexToken.ts", "wrapped.ts"],
   "client/src": ["App.tsx", "clientLog.ts", "desktop.tsx", "format.ts", "lang.tsx", "live.tsx", "main.tsx", "stream.ts", "telemetry-types.ts", "telemetry.ts", "terms.ts", "theme.ts", "types.ts", "useReplacementJson.ts"],
   "client/src/components": ["AlertCenter.tsx", "BalancePanel.tsx", "BlockHeader.tsx", "ContractGains.tsx", "Emblem.tsx", "EventRow.tsx", "HeadedCard.tsx", "Notices.tsx", "SessionSummary.tsx", "ShipPower.tsx", "ShipSystems.tsx", "StarMap.tsx", "ThemeSwitch.tsx"],
-  "client/src/views": ["Ahora.tsx", "Archivo.tsx", "Bitacora.tsx", "Combate.tsx", "Comercio.tsx", "Contactos.tsx", "Contratos.tsx", "Hangar.tsx", "Mapa.tsx", "Telemetria.tsx"],
+  "client/src/views": ["Ahora.tsx", "Archivo.tsx", "Combate.tsx", "Comercio.tsx", "Contactos.tsx", "Contratos.tsx", "Hangar.tsx", "Mapa.tsx", "Telemetria.tsx"],
   "desktop": ["launcher.ts", "screens.ts", "updater.ts"]
 }
