@@ -37,7 +37,7 @@ function boot() {
     && BrowserWindow.fromWebContents(e.sender) !== null);
   registerApplicationIpc(requests, e =>
     e.senderFrame === e.sender.mainFrame && e.senderFrame.url.startsWith(`${origin}/`)
-    && BrowserWindow.fromWebContents(e.sender) !== null);
+    && BrowserWindow.fromWebContents(e.sender) !== null, keyboard);
   let sequence = 0;
   const controls = new Map<number, () => void>();
   let lastLiveMessage: Record<string, unknown> | undefined;

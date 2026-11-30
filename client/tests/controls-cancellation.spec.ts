@@ -76,6 +76,37 @@ test('pointer cancellation releases a pending down and ignores its late failure'
   await expect(page.getByRole('alert', { name: 'Notice' })).toHaveCount(0);
 });
 
+test('a previous ejection reply cannot replace the timer of a newly armed cover', async ({ page }) => {
+  await controlsFixture(page);
+  let finish!: () => void;
+  const delayed = new Promise<void>(resolve => { finish = resolve; });
+  let deliveries = 0;
+  await page.route('**/api/controls/send', async route => {
+    deliveries++;
+    await delayed;
+    await route.fulfill({ json: { ok: false, message: 'First ejection failed' } });
+  });
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.goto('/#mandos');
+  await expect(page.getByRole('img', { name: 'Game ready' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ejection: lift the cover' }).click();
+  const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await eject.dispatchEvent('pointerdown');
+  await page.clock.runFor(1501);
+  await expect.poll(() => deliveries).toBe(1);
+  await eject.dispatchEvent('pointerup');
+  await eject.dispatchEvent('pointerdown');
+  const reply = page.waitForResponse('**/api/controls/send');
+  finish();
+  await (await reply).finished();
+  await page.clock.runFor(10);
+  await expect(page.getByText('Ejection: First ejection failed')).toHaveCount(0);
+  await eject.dispatchEvent('pointercancel');
+  await page.clock.runFor(2000);
+  expect(deliveries).toBe(1);
+});
+
 test('a telemetry-only vehicle change does not replace the log cancellation context', async ({ page }) => {
   const sent = await controlsFixture(page);
   const observed = telemetry();

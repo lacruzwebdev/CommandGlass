@@ -10,6 +10,8 @@ interface Worker {
 /** One broker per supervisor. Never replay requests across worker generations. */
 export class WorkerRequests {
   private worker: Worker | null = null;
+  private lifetime = new AbortController();
+  get disconnected() { return this.lifetime.signal; }
   private sequence = 0;
   private pending = new Map<number, (result: ApplicationResult) => void>();
   private timeout: number;
@@ -17,16 +19,19 @@ export class WorkerRequests {
   private message = (message: any) => {
     if (message?.type === 'application:result') this.pending.get(message.id)?.(message.result);
   };
-  private exit = () => this.detach();
+  private exit?: () => void;
   attach(worker: Worker) {
     this.detach();
+    this.lifetime = new AbortController();
     this.worker = worker;
+    this.exit = () => { if (this.worker === worker) this.detach(); };
     worker.on('message', this.message);
     worker.on('exit', this.exit);
   }
   detach() {
+    this.lifetime.abort();
     this.worker?.removeListener('message', this.message);
-    this.worker?.removeListener('exit', this.exit);
+    if (this.exit) this.worker?.removeListener('exit', this.exit);
     this.worker = null;
     for (const settle of this.pending.values()) settle(unavailable());
   }

@@ -52,6 +52,7 @@ const keyboard = new WorkerKeyboard();
 let serverReady = false;
 let quitting = false;
 let restarts = 0;
+let restartTimer: ReturnType<typeof setTimeout> | undefined;
 // Motivo del último fallo al arrancar, tal como lo cuenta el servidor (puerto ocupado, error al leer el historial…).
 let serverError: string | null = null;
 let trayHintShown = false;
@@ -225,7 +226,7 @@ function startServer() {
     // Si se cae, se reintenta un par de veces antes de rendirse.
     if (restarts < 2 && code !== 1) {
       restarts++;
-      setTimeout(startServer, 1500);
+      scheduleRestart(1500);
     } else {
       showError(T(`El servidor de CommandGlass se ha detenido (código ${code}).`, `The CommandGlass server stopped (code ${code}).`));
     }
@@ -263,6 +264,11 @@ function logsDir(): string {
   return visibleDataDir(join(dataDirFor(readChannel()), 'logs'));
 }
 
+function scheduleRestart(delay: number) {
+  clearTimeout(restartTimer);
+  restartTimer = setTimeout(() => { if (!quitting) startServer(); }, delay);
+}
+
 function restartServer() {
   keyboard.stop();
   applicationRequests.detach();
@@ -270,7 +276,7 @@ function restartServer() {
   const old = server;
   server = null;
   old?.kill();
-  setTimeout(startServer, 600);
+  scheduleRestart(600);
 }
 
 function readInstallGameDir(): string | null {
@@ -450,6 +456,7 @@ function quit() {
 
 app.on('before-quit', event => {
   quitting = true;
+  clearTimeout(restartTimer);
   screens?.closeAllForQuit();
   server?.kill();
   const released = keyboard.stop();
@@ -506,7 +513,7 @@ function registerIpc() {
     && BrowserWindow.fromWebContents(e.sender) !== null);
   registerApplicationIpc(applicationRequests, e =>
     fromOurPage(e) && e.senderFrame === e.sender.mainFrame
-    && BrowserWindow.fromWebContents(e.sender) !== null,
+    && BrowserWindow.fromWebContents(e.sender) !== null, keyboard,
     () => T('Guardar informe de diagnóstico', 'Save diagnostic report'));
   ipcMain.handle('cg:choose-game-dir', async (e) => {
     if (!fromOurPage(e) || !win) return { ok: false, message: T('No permitido.', 'Not allowed.') };

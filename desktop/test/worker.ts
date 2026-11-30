@@ -156,6 +156,14 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'block-worker') {
+    parent.postMessage({ type: 'fixture:done', id: message.id });
+    const gate = join(dir, 'block-worker');
+    const deadline = Date.now() + 10_000;
+    const wait = new Int32Array(new SharedArrayBuffer(4));
+    while (existsSync(gate) && Date.now() < deadline) Atomics.wait(wait, 0, 0, 20);
+    return;
+  }
   if (command === 'remove-hold-binding') bindings.get('en').maps[0]!.actions.splice(1, 1);
   if (command === 'map-seed') {
     writeFileSync(join(dir, 'map-ready'), '');

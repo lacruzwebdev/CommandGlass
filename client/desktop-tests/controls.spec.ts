@@ -38,6 +38,32 @@ test('helper releases a held key on worker death, without confirmation or replay
   } finally { await desktop.close(); }
 });
 
+test('closing the sending window releases its unacknowledged hold while settings stays usable', async () => {
+  const desktop = await startDesktop();
+  try {
+    const consolePage = desktop.app.windows().find(page => !page.url().includes('escritorio'))!;
+    const settings = desktop.app.windows().find(page => page !== consolePage)!;
+    const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
+    const gate = join(directory, 'delay-key-ack');
+    const journal = join(directory, 'key-events');
+    const events = () => existsSync(journal) ? readFileSync(journal, 'utf8').trim().split(/\r?\n/) : [];
+    writeFileSync(gate, '');
+    await consolePage.evaluate(() => { void window.commandglassApplication!.controlSend({
+      id: 'spaceship_power.v_engineering_assignment_engine_increase', phase: 'down',
+    }); });
+    await expect.poll(events).toEqual(['down 49']);
+    const blocked = join(directory, 'block-worker');
+    writeFileSync(blocked, '');
+    await desktop.control('block-worker');
+    await consolePage.close();
+    unlinkSync(gate);
+    await expect.poll(events, { timeout: 3000 }).toEqual(['down 49', 'up 49']);
+    unlinkSync(blocked);
+    expect((await settings.evaluate(() => window.commandglassApplication!.controlFocus())).status).toBe(200);
+    expect(events()).toEqual(['down 49', 'up 49']);
+  } finally { await desktop.close(); }
+});
+
 test('only bound, confirmed actions reach the helper; delivery never changes the game observation', async () => {
   const desktop = await startDesktop();
   try {
@@ -100,6 +126,32 @@ test('a surviving console reloads the binding catalogue when its worker reconnec
     await expect(page.getByRole('button', { name: /^Increase Engines.*Unavailable/ })).toBeVisible();
     await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
     await expect(hold).toBeVisible();
+  } finally { await desktop.close(); }
+});
+
+test('restarts disarm ejection but retain the open cover and selected MFD page', async () => {
+  const desktop = await startDesktop();
+  try {
+    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
+    await page.evaluate(() => { location.hash = 'mandos'; });
+    await expect(page.getByRole('img', { name: 'Game ready' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Salvage' }).click();
+    await page.getByRole('button', { name: 'Ejection: lift the cover' }).click();
+    const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
+    await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
+    await eject.dispatchEvent('pointerdown');
+    for (let restart = 0; restart < 2; restart++) {
+      await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
+      await desktop.app.evaluate(() => (globalThis as any).fixtureLate());
+      await expect(eject).toBeEnabled();
+      await expect(page.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Ejection: close the cover' })).toBeVisible();
+    }
+    await page.clock.runFor(2000);
+    await page.evaluate(() => window.commandglassApplication!.controlFocus());
+    expect(existsSync(join(directory, 'key-events'))).toBe(false);
   } finally { await desktop.close(); }
 });
 
