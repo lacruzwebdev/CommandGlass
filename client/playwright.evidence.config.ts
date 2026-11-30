@@ -4,6 +4,6 @@ import config from './playwright.config';
 export default defineConfig({
   ...config,
   testDir: './evidence',
-  outputDir: './playwright-evidence/results',
+  outputDir: process.env.CG_RUN_RESULTS ?? './playwright-evidence/results',
   workers: 1,
 });

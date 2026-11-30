@@ -4,7 +4,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 for (const lifecycle of ['reload', 'crash'] as const) {
-  test(`a second window cannot steal a hold; ${lifecycle} releases the owner`, async () => {
+  test(`a second window cannot steal a hold; ${lifecycle} releases the owner`, { tag: '@ipc-lifecycle' }, async () => {
     const desktop = await startDesktop();
     try {
       const [owner, other] = desktop.app.windows();

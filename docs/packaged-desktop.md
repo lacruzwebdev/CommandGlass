@@ -104,3 +104,13 @@ actual in-game key delivery/release after worker loss, and observations from
 live game telemetry remain pending. The Windows packaged executable, simulated
 input helper, SQLite fixtures and 2560×720 screenshots are automated evidence
 only. Earlier device photos are not a physical sign-off for this commit.
+
+Follow-up on integrated commit `f3ed443` (Windows, XENEON EDGE, Star Citizen):
+
+- **Physically observed (user confirmation):** console on the Edge, settings on
+  the main monitor, touch navigation in the MFD, game focus and live telemetry.
+- **Verified with simulation:** Electron tests used the keyboard helper journal
+  to observe one release on worker loss and no replay after recovery.
+- **Accepted without physical testing:** the user accepted that automated result
+  for loss of the worker during a held input. No intentional worker crash or
+  resulting in-game key release was observed in the physical session.

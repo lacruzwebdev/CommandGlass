@@ -31,7 +31,7 @@ test('History reads cross the restricted desktop bridge and Bitácora merges liv
   } finally { await desktop.close(); }
 });
 
-test('Bitácora paginates imported history and preserves filters across worker recovery', async () => {
+test('Bitácora paginates imported history and preserves filters across worker recovery', { tag: '@ipc-lifecycle' }, async () => {
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);

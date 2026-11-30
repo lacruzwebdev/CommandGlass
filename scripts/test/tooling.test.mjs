@@ -40,6 +40,26 @@ test('closure requires the latest successful Checks for exactly HEAD', () => {
   ])).url, 'checks');
 });
 
+test('verify distinguishes missing, queued, failed and superseded Checks without accepting another SHA', () => {
+  function verify(latest, comparison) {
+    const initial = 'a'.repeat(40);
+    const replacement = 'b'.repeat(40);
+    return requireSuccessfulChecks((command, args) => {
+      if (command === 'git') return args[0] === 'status' ? '' : initial;
+      if (args.includes('--commit')) return JSON.stringify(latest ? [{ headSha: initial, headBranch: 'main', url: 'initial-run', ...latest }] : []);
+      if (args.includes('--branch')) return JSON.stringify([{ headSha: replacement, url: 'replacement-run' }]);
+      assert.ok(args.includes(`repos/${repository}/compare/${initial}...${replacement}`));
+      return comparison;
+    });
+  }
+  assert.throws(() => verify(null), /Sin ejecución/);
+  assert.throws(() => verify({ status: 'queued' }), /pendiente.*queued/);
+  assert.throws(() => verify({ status: 'completed', conclusion: 'failure' }), /sin éxito.*failure/);
+  const cancelled = { status: 'completed', conclusion: 'cancelled' };
+  assert.throws(() => verify(cancelled, 'ahead'), /cancelado.*sucesora.*replacement-run/);
+  assert.throws(() => verify(cancelled, 'diverged'), error => /cancelado/.test(error.message) && !error.message.includes('sucesora'));
+});
+
 test('pre-push hook permits fork and rejects another target without contacting any remote', () => {
   const invoke = url => spawnSync('git', [
     '-c', `core.hooksPath=${resolve('.githooks')}`, 'hook', 'run', 'pre-push', '--', 'origin', url,

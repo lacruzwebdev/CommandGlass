@@ -39,7 +39,7 @@ test('two windows share persisted preferences and recover without losing present
   } finally { await desktop.close(); }
 });
 
-test('React keeps successive pending choices through late IPC replies and worker loss', async () => {
+test('React keeps successive pending choices through late IPC replies and worker loss', { tag: '@ipc-lifecycle' }, async () => {
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);

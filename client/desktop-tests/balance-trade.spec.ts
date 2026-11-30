@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { startDesktop } from './harness';
 
-test('console and settings share worker Balance and Trade; worker loss settles pending requests', async () => {
+test('console and settings share worker Balance and Trade; worker loss settles pending requests', { tag: '@ipc-lifecycle' }, async () => {
   const desktop = await startDesktop();
   const { app } = desktop;
   try {

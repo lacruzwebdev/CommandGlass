@@ -1,6 +1,10 @@
 # Domain docs
 
 ## Lectura previa
+
+Para la migración de escritorio, la [especificación canónica #51](https://github.com/lacruzwebdev/CommandGlass/issues/51)
+y los ADR de [ventanas](../adr/0001-desktop-only-multiwindow.md) y
+[proceso aislado](../adr/0002-isolated-worker-ipc.md) se pueden consultar desde cualquier worktree.
 Antes de explorar el código, lee `GLOSSARY.md` en la raíz y los
 ADRs de `docs/adr/` relacionados con el área de trabajo.
 

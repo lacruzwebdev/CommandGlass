@@ -7,10 +7,10 @@
     "dev": "vite --host",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
-    "test:ui": "playwright test",
-    "test:desktop": "playwright test --config playwright.desktop.config.ts",
-    "test:packaged": "playwright test --config playwright.packaged.config.ts",
-    "evidence:mfd": "playwright test --config playwright.evidence.config.ts",
+    "test:ui": "node run-playwright.mjs ui",
+    "test:desktop": "node run-playwright.mjs desktop",
+    "test:packaged": "node run-playwright.mjs packaged",
+    "evidence:mfd": "node run-playwright.mjs evidence",
     "preview:edge": "vite --config vite.edge-preview.config.ts"
   },
   "dependencies": {

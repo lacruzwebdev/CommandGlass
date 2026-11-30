@@ -10,7 +10,9 @@ export function githubArgs(args) {
   }
   const [command, action, ...rest] = args;
   if (command === 'api') {
-    if (!action?.startsWith(`repos/${repository}/`) || action.includes('..') || action.includes('%') || action.includes('\\')) {
+    const prefix = `repos/${repository}/`;
+    const commitComparison = /^compare\/[0-9a-f]{40}\.\.\.[0-9a-f]{40}$/.test(action?.slice(prefix.length));
+    if (!action?.startsWith(prefix) || (action.includes('..') && !commitComparison) || action.includes('%') || action.includes('\\')) {
       throw new Error(`Solo se permiten rutas API de repos/${repository}/.`);
     }
     const methodIndex = rest.findIndex(arg => arg === '--method' || arg === '-X');
@@ -42,17 +44,32 @@ export function githubArgs(args) {
 const githubEnv = { ...process.env, GH_HOST: 'github.com' };
 const read = (command, args) => execFileSync(command, args, { encoding: 'utf8', env: githubEnv }).trim();
 
+function successorHint(run, latest) {
+  if (!latest.headBranch) return '';
+  const [next] = JSON.parse(run('gh', githubArgs(['run', 'list', '--workflow', 'checks.yml',
+    '--branch', latest.headBranch, '--limit', '1', '--json', 'headSha,url'])));
+  if (!next || next.headSha === latest.headSha) return '';
+  const status = run('gh', githubArgs(['api', `repos/${repository}/compare/${latest.headSha}...${next.headSha}`, '--jq', '.status']));
+  return status === 'ahead' ? ` Ejecución sucesora (${next.headSha}): ${next.url}` : '';
+}
+
 export function requireSuccessfulChecks(run = read) {
   if (run('git', ['status', '--porcelain'])) throw new Error('Guarda los cambios en un commit antes de verificar el cierre.');
   const sha = run('git', ['rev-parse', 'HEAD']);
   const runs = JSON.parse(run('gh', githubArgs([
     'run', 'list', '--workflow', 'checks.yml', '--commit', sha, '--limit', '1',
-    '--json', 'headSha,status,conclusion,url',
+    '--json', 'headSha,headBranch,status,conclusion,url',
   ])));
   const latest = runs[0];
-  if (!latest || latest.headSha !== sha || latest.status !== 'completed' || latest.conclusion !== 'success') {
-    throw new Error(`Checks debe pasar para HEAD ${sha} antes de cerrar trabajo. ${latest?.url ?? 'No hay ejecución publicada.'}`);
+  if (!latest || latest.headSha !== sha) throw new Error(`Sin ejecución de Checks para HEAD ${sha}.`);
+  if (latest.status !== 'completed') throw new Error(`Checks pendiente para ${sha} (${latest.status}): ${latest.url}`);
+  if (latest.conclusion === 'cancelled') {
+    let hint;
+    try { hint = successorHint(run, latest); }
+    catch { hint = ' No se pudo consultar la ejecución sucesora.'; }
+    throw new Error(`Checks cancelado para ${sha}: ${latest.url}.${hint}`);
   }
+  if (latest.conclusion !== 'success') throw new Error(`Checks sin éxito para ${sha} (${latest.conclusion}): ${latest.url}`);
   return latest;
 }
 

@@ -1,5 +1,31 @@
 # Integración, evidencia y cierre
 
+## Primer recorrido de cada capacidad IPC
+
+Al incorporar una operación, prueba su ciclo de vida antes de extenderla al resto
+de la vista. Tras `npm run desktop:build`, ejecuta `npm run test:ipc-lifecycle`:
+selecciona escenarios de la suite Electron completa, sin una segunda ejecución en CI.
+Añade el escenario propio de la capacidad con la etiqueta `@ipc-lifecycle` cuando:
+
+- Dos ventanas pueden actuar sobre el mismo recurso: comprueba quién adquiere la
+  acción y que el otro emisor no pueda terminarla. Al recargar o perder el documento
+  propietario, observa la liberación exactamente una vez.
+- Una lectura o escritura puede quedar pendiente durante el reemplazo del worker:
+  demora la respuesta, reemplaza el proceso y comprueba qué ve el usuario, que un
+  resultado antiguo no sobrescriba el nuevo y que la navegación local se conserve.
+
+## Prueba física con el usuario
+
+Selecciona el mando del catálogo activo o de la pantalla que ve el usuario. Confirma
+su nombre y efecto observable antes de pedir la pulsación; los nombres de fixtures
+no identifican mandos disponibles en una instalación. Para probar una liberación,
+usa una acción reversible cuyo efecto cese al soltar. Si no hay una adecuada, omite
+la interrupción. Registra por escenario el commit, dispositivo y resultado:
+
+- **Observado físicamente:** acción y efecto que la persona confirmó en ese equipo.
+- **Verificado con simulación:** prueba, límite observado (p. ej., mensajes al helper) y evidencia.
+- **Aceptado sin prueba física:** decisión explícita del usuario y qué efecto real no se observó.
+
 ## Antes de delegar trabajo visual
 
 Guarda la imagen proporcionada por el usuario con
@@ -20,8 +46,10 @@ completo y estados representativos. Registra commit, cambios locales, viewport,
 tema y datos simulados junto a las capturas. Las capturas parciales de agentes
 sirven para desarrollo, no para certificar la integración.
 
-Para el MFD usa `npm --prefix client run evidence:mfd`, con `CG_UI_PORT` propio
-y `CG_EVIDENCE` apuntando al directorio de salida compartido. El capturador
+Para el MFD usa `npm --prefix client run evidence:mfd`. En local, el lanzador
+imprime el directorio propio de cada ejecución y el puerto asignado. Para reunir
+capturas de distintas suites, fija `CG_EVIDENCE`; si necesitas un puerto concreto,
+fija `CG_UI_PORT`. El capturador
 produce los cuatro temas de fabricante, las páginas activas de Nave y tapas abiertas/cerradas, con metadatos Git
 y telemetría simulada. Ejecuta desde un árbol limpio para evidencia de entrega.
 Checks también ejecuta este capturador y publica `mfd-integrated-evidence`
@@ -45,6 +73,7 @@ La validación física o dentro del juego se registra separadamente.
 ## Comunicación
 
 Agrupa resultados por hitos: hallazgo que cambia el plan, bloqueo o resultado
-final. Mientras los agentes trabajan, usa actualizaciones breves en vez de
-respuestas finales repetidas. Conserva los logs completos en archivos y
+final. Mientras Checks sigue pendiente, continúa el seguimiento en segundo plano;
+comunica el resultado al cambiar la decisión (corregir, desbloquear o cerrar).
+Conserva los logs completos en archivos y
 comunica resultado, recuento y ruta; muestra detalle solo ante un fallo.
