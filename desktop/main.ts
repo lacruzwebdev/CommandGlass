@@ -260,15 +260,35 @@ function scheduleRestart(delay: number) {
   restartTimer = setTimeout(() => { if (!quitting) startServer(); }, delay);
 }
 
+let retiringWorker: Promise<void> | undefined;
+function retireWorker(): Promise<void> {
+  if (retiringWorker) return retiringWorker;
+  const child = server;
+  if (!child) return Promise.resolve();
+  server = null;
+  serverReady = false;
+  retiringWorker = new Promise<void>(resolve => {
+    const timeout = setTimeout(() => child.kill(), 3000);
+    child.once('exit', () => {
+      clearTimeout(timeout);
+      retiringWorker = undefined;
+      resolve();
+    });
+    try {
+      child.postMessage({ type: 'worker:shutdown' });
+    } catch {
+      child.kill(); // IPC may already be disconnected; still wait for this child's exit.
+    }
+  });
+  return retiringWorker;
+}
+
 function restartServer() {
   restarts = 0;
   keyboard.stop();
   applicationRequests.detach();
   applicationLive.detach();
-  const old = server;
-  server = null;
-  old?.kill();
-  scheduleRestart(600);
+  void retireWorker().then(() => { if (!quitting) scheduleRestart(600); });
 }
 
 function readInstallGameDir(): string | null {
@@ -442,13 +462,7 @@ function prepareQuit(): Promise<void> {
   quitting = true;
   clearTimeout(restartTimer);
   screens?.closeAllForQuit();
-  const child = server;
-  const stopped = child && new Promise<void>(resolve => {
-    const timeout = setTimeout(() => { child.kill(); resolve(); }, 3000);
-    child.once('exit', () => { clearTimeout(timeout); resolve(); });
-    child.postMessage({ type: 'worker:shutdown' });
-  });
-  shutdown = Promise.all([stopped, keyboard.stop()]).then(() => { shutdownComplete = true; });
+  shutdown = Promise.all([retireWorker(), keyboard.stop()]).then(() => { shutdownComplete = true; });
   return shutdown;
 }
 

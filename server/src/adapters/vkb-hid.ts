@@ -1,7 +1,22 @@
 import hid from 'node-hid';
-import type { HidTransport } from './vkb.ts';
+import { evoLeftSem, type HidTransport } from './vkb.ts';
 
 export const windowsHid: HidTransport = {
-  devices: () => hid.devices(0x231d, 0x0205),
-  open: path => new hid.HID(path),
+  devices: () => hid.devices(evoLeftSem.vendorId, evoLeftSem.productId),
+  open(path) {
+    const handle = new hid.HID(path);
+    return {
+      // A nonblocking input read can fail on a removed handle even when Windows reused its path.
+      isConnected() {
+        try {
+          handle.readTimeout(0);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      sendFeatureReport: report => handle.sendFeatureReport(report),
+      close: () => handle.close(),
+    };
+  },
 };

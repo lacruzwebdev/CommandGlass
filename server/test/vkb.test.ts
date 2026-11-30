@@ -17,6 +17,7 @@ function fakeHid(devices: ReturnType<HidTransport['devices']>) {
   const hid: HidTransport = {
     devices: () => devices,
     open: path => ({
+      isConnected: () => true,
       sendFeatureReport: report => { writes.push({ path, report: Buffer.from(report) }); },
       close() {},
     }),
@@ -24,7 +25,7 @@ function fakeHid(devices: ReturnType<HidTransport['devices']>) {
   return { hid, writes };
 }
 
-function checkFlaps(report: Buffer, color: number, mode: number) {
+function checkReport(report: Buffer) {
   assert.equal(report.length, 129);
   assert.deepEqual([...report.subarray(0, 3)], [0x59, 0xa5, 0x0a]);
   const count = report[7]!;
@@ -35,12 +36,15 @@ function checkFlaps(report: Buffer, color: number, mode: number) {
     for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? (crc >>> 1) ^ 0xa001 : crc >>> 1;
   }
   assert.equal(report.readUInt16LE(3), crc);
+  assert.equal(report[8 + (count - 1) * 4], 0x80);
+  assert.ok(report.subarray(9 + (count - 1) * 4).every(byte => byte === 0));
+}
+
+function checkFlaps(report: Buffer, color: number, mode: number) {
   for (const [index, led] of [17, 18, 19].entries()) {
     const offset = 8 + index * 4;
     assert.deepEqual([...report.subarray(offset, offset + 4)], [led, color, 0, mode]);
   }
-  assert.equal(report[8 + (count - 1) * 4], 0x80);
-  assert.ok(report.subarray(9 + (count - 1) * 4).every(byte => byte === 0));
 }
 
 test('only a unique EVO L SEM receives initial FLAPS off', () => {
@@ -59,6 +63,7 @@ test('only a unique EVO L SEM receives initial FLAPS off', () => {
     } finally {
       stop();
       source.stop();
+      for (const { report } of writes) checkReport(report);
     }
   }
 });
@@ -148,6 +153,9 @@ test('FLAPS, power and QDRV follow the shared game stream beyond reader idle tim
       assert.equal(writes.length, lit + 1);
       checkFlaps(writes.at(-1)!.report, 0, 4);
     }
+    await sendVehicle(3, [24, 1, 16, 1, 64, 1], 1);
+    await send([26, 0]); // Present vehicle block without vehicle state.
+    assert.deepEqual(writes.at(-1)!.report.subarray(8, 36), writes[0]!.report.subarray(8, 36));
     await sendVehicle(3);
     t.mock.timers.tick(100);
     const disconnected = once(source, 'disconnected', { signal: t.signal });
@@ -159,6 +167,7 @@ test('FLAPS, power and QDRV follow the shared game stream beyond reader idle tim
     await reconnected;
     await sendVehicle(2);
     checkFlaps(writes.at(-1)!.report, 56, 12);
+    for (const { report } of writes) checkReport(report);
   } finally {
     stop();
     source.stop();
