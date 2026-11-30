@@ -4,7 +4,8 @@ import { BlockHeader } from './BlockHeader.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { n } from '../format.ts';
 import { tr, useLang } from '../lang.tsx';
-import { getJson, postJson, useLive } from '../live.tsx';
+import { useLive } from '../live.tsx';
+import { commodityDetail, saveMarketToken } from '../economy.ts';
 import { useBalance } from '../balance.tsx';
 import { applicationRead } from '../application.ts';
 import type { Balance, BalanceUnavailable } from '../../../shared/balance.ts';
@@ -81,7 +82,7 @@ function TokenForm({ onSaved }: { onSaved: () => void }) {
   const save = async (value: string) => {
     setState({ k: 'saving' });
     try {
-      await postJson('/api/trade/token', { token: value });
+      await saveMarketToken(value);
       setToken('');
       setState({ k: 'idle' });
       onSaved();
@@ -226,7 +227,7 @@ export function Mercado() {
     setCommodityFailed(false);
     if (picked === null) return;
     detailRef.current?.scrollTo({ top: 0 });
-    getJson<CommodityResponse>(`/api/trade/commodity/${picked}`)
+    commodityDetail<CommodityResponse>(picked)
       .then(value => { if (active) setCommodity(value); })
       .catch(() => { if (active) setCommodityFailed(true); });
     return () => { active = false; };

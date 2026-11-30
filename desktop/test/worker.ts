@@ -15,7 +15,9 @@ import { CommunityContracts } from '../../server/src/game/starstrings.ts';
 import { GameStarmap } from '../../server/src/game/starmap.ts';
 import { UexMarket } from '../../server/src/game/uex.ts';
 import { GameBalance, BALANCE_FRESHNESS_MS } from '../../modules/balance/index.ts';
-import { Trade, type UexTerminal, type UexPrice } from '../../modules/trade/index.ts';
+import { Trade, MarketDetails, type UexTerminal, type UexPrice } from '../../modules/trade/index.ts';
+import { createEconomyCapabilities } from '../../server/src/adapters/economy.ts';
+import { saveUexToken } from '../../server/src/store/uexToken.ts';
 import { sqliteBalance } from '../../server/src/adapters/balance/sqlite.ts';
 import { serveApplication, type ApplicationPort } from '../../server/src/adapters/application.ts';
 import { serveLive } from '../../server/src/adapters/live-ipc.ts';
@@ -83,6 +85,15 @@ catalog.vehicleNames = async () => [{ className: 'ANVL_Arrow', name: 'Arrow', ga
 catalog.ship = async () => null;
 catalog.itemName = async () => null;
 const ships = createShips(store, tailer, catalog);
+const capabilities = createEconomyCapabilities({ store, balance, telemetry, ships, uex: market, sharedDir: dir });
+capabilities.marketDetails = new MarketDetails({
+  terminals: () => market.terminals(), prices: () => market.prices(),
+  check: token => UexMarket.check(token, async () => {
+    if (token.startsWith('Network')) throw new Error('Simulated network unavailable');
+    return token.startsWith('Valid') ? Response.json({ status: 'ok' }) : new Response('', { status: 401 });
+  }),
+  save: token => saveUexToken(store, dir, token), forget: () => market.forget(),
+});
 const contacts = new Contacts(sqliteContacts(store), () => null);
 const wiki = new WikiMissions(dir);
 wiki.lookup = () => null;
@@ -95,7 +106,7 @@ const { server, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
   telemetry, balance, trade, combat, ships, contracts, contacts, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
-  wiki, catalog,
+  wiki, catalog, ...capabilities,
   community, starmap: new GameStarmap(dir),
 });
 serveLive(parent, live);
@@ -115,7 +126,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, combat, ships, contracts, contacts, preferences, history });
+}, { telemetry, balance, trade, combat, ships, contracts, contacts, preferences, history, ...capabilities });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -212,6 +223,14 @@ parent.on('message', async ({ data }) => {
     const received = once(telemetry, 'frame');
     stream!.write(Buffer.concat([header, payload]));
     await received;
+  } else if (command === 'economy-history') {
+    const session = store.openSession('economy-fixture', null, 1);
+    store.insertEvents(session.id, [
+      { ts: '2026-11-28T12:00:00Z', type: 'economy.buy', category: 'economy', importance: 1,
+        summary: 'Purchase', data: { item: 'Drink_water', quantity: 51, price: 306, shop: 'SCShop_Test' } },
+      { ts: '2026-11-28T12:00:01Z', type: 'economy.reward', category: 'economy', importance: 1,
+        summary: 'Reward', data: { amount: 500 } },
+    ]);
   } else if (command === 'telemetry-disconnect') {
     const disconnected = once(telemetry, 'disconnected');
     stream!.close();
