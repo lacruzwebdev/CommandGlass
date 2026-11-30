@@ -1,5 +1,5 @@
 import { createLiveData } from './adapters/live.ts';
-import { observeBalance } from './adapters/balance/observe.ts';
+import { createBalance } from './adapters/balance.ts';
 import { createPreferences } from './adapters/preferences.ts';
 import { createHistory } from './adapters/history.ts';
 import { desktopOperations } from './adapters/desktop-operations.ts';
@@ -24,8 +24,6 @@ import { Store } from './store/db.ts';
 import { readUexToken } from './store/uexToken.ts';
 import { UexMarket } from './game/uex.ts';
 import { GameTelemetry } from './game/telemetry.ts';
-import { GameBalance } from '../../modules/balance/index.ts';
-import { sqliteBalance } from './adapters/balance/sqlite.ts';
 import { Trade } from '../../modules/trade/index.ts';
 import { tradeContext } from './adapters/trade/context.ts';
 import { serveApplication, type ApplicationPort } from './adapters/application.ts';
@@ -119,7 +117,7 @@ const starmap = new GameStarmap(DATA_DIR);
 void starmap.refresh();
 // Telemetría del juego (gRPC local, solo lectura): se conecta solo mientras está abierta la pestaña.
 const telemetry = new GameTelemetry();
-const balance = new GameBalance(sqliteBalance(store), Date.now, config.gameDir);
+const { balance, dispose: stopObserving } = createBalance({ store, now: Date.now, gameDir: config.gameDir, telemetry, tailer });
 const trade = new Trade({
   market: uex, balance, acquireBalance: () => telemetry.touch(),
   context: () => tradeContext(tailer, store),
@@ -135,7 +133,6 @@ const contracts = createContracts(store, wiki, community);
 const live = createLiveData({ store, tailer, wiki, community, gameDir: config.gameDir });
 const preferences = createPreferences(store, () => live.refresh());
 const history = createHistory(store, () => tailer.status().sessionId);
-const stopObserving = observeBalance(balance, telemetry, tailer);
 const subscriptions = serveLive(parent, live);
 const desktop = desktopOperations(() => ({ config, store, tailer, devices: subscriptions.devices(),
   sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: uex.configured } },
