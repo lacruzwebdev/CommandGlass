@@ -8,7 +8,8 @@ import './styles.css';
 import './desktop.css';
 import { Activity, CheckCircle2, Coffee, Download, ExternalLink, FolderOpen, FolderSearch, KeyRound, MessagesSquare, Monitor, Power, Radio, RefreshCw, TriangleAlert } from 'lucide-react';
 import madeByCommunity from './assets/made-by-the-community.png';
-import { StrictMode, useEffect, useState, type ReactNode } from 'react';
+import { StrictMode, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { acquireStream } from './stream.ts';
 import { createRoot } from 'react-dom/client';
 import { THEMES, type ManufacturerTheme, type ThemePreference } from './theme.ts';
 import { ThemeSwitch } from './components/ThemeSwitch.tsx';
@@ -235,17 +236,41 @@ function Desktop() {
   const [choosing, setChoosing] = useState(false);
 
   const [channels, setChannels] = useState<{ current: string; available: string[] } | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const channelRead = useRef(0);
+  const refreshChannels = useCallback(async () => {
+    const read = ++channelRead.current;
+    const actual = await bridge?.getChannels();
+    if (read === channelRead.current) setChannels(actual ?? null);
+  }, []);
   useEffect(() => {
     bridge
       ?.getOpenAtLogin()
       .then((v) => (v === null ? setStoreLogin(true) : setAtLogin(v)))
       .catch(() => setAtLogin(null));
-    bridge?.getChannels().then(setChannels).catch(() => setChannels(null));
-  }, []);
+    const { stream, release } = acquireStream();
+    const refresh = () => { void refreshChannels().catch(() => {}); };
+    refresh();
+    stream.addEventListener('open', refresh);
+    return () => {
+      channelRead.current++;
+      stream.removeEventListener('open', refresh);
+      release();
+    };
+  }, [refreshChannels]);
   const switchChannel = async (ch: string) => {
-    if (!bridge || ch === channels?.current) return;
+    if (!bridge || switching || ch === channels?.current) return;
+    setSwitching(true);
     setDirMsg(t(`Cambiando a ${ch}…`, `Switching to ${ch}…`));
-    await bridge.setChannel(ch);
+    try {
+      if (!await bridge.setChannel(ch)) throw new Error();
+      await refreshChannels();
+      setDirMsg(null);
+    } catch {
+      setDirMsg(t('No se ha podido cambiar de versión.', 'Could not switch game version.'));
+    } finally {
+      setSwitching(false);
+    }
   };
 
   const chooseDir = async () => {
@@ -345,7 +370,7 @@ function Desktop() {
               <div className="desk-sublabel">{t('Versión del juego', 'Game version')}</div>
               <div className="segmented" role="group" aria-label={t('Versión del juego', 'Game version')}>
                 {channels.available.map((ch) => (
-                  <button key={ch} className={`seg ${ch === channels.current ? 'on' : ''}`} onClick={() => switchChannel(ch)} aria-pressed={ch === channels.current}>
+                  <button key={ch} disabled={switching} className={`seg ${ch === channels.current ? 'on' : ''}`} onClick={() => switchChannel(ch)} aria-pressed={ch === channels.current}>
                     {ch}
                   </button>
                 ))}

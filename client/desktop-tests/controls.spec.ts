@@ -3,6 +3,33 @@ import { startDesktop } from './harness';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+for (const lifecycle of ['reload', 'crash'] as const) {
+  test(`a second window cannot steal a hold; ${lifecycle} releases the owner`, async () => {
+    const desktop = await startDesktop();
+    try {
+      const [owner, other] = desktop.app.windows();
+      const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
+      const journal = () => readFileSync(join(directory, 'key-events'), 'utf8').trim().split(/\r?\n/);
+      const send = (page: typeof owner, phase: 'down' | 'up') => page!.evaluate(phase =>
+        window.commandglassApplication!.controlSend({ id: 'spaceship_power.v_engineering_assignment_engine_increase', phase }), phase);
+      expect(await send(owner, 'down')).toMatchObject({ body: { ok: true } });
+      expect(await send(other, 'down')).toMatchObject({ body: { ok: false } });
+      await send(other, 'up');
+      await owner!.evaluate(() => {
+        location.hash = 'archivo';
+        document.body.appendChild(document.createElement('iframe')).src = 'about:blank';
+      });
+      expect(journal()).toEqual(['down 49']);
+      if (lifecycle === 'reload') await owner!.reload();
+      else await (await desktop.app.browserWindow(owner!)).evaluate(w => w.webContents.forcefullyCrashRenderer());
+      await expect.poll(journal).toEqual(['down 49', 'up 49']);
+      expect(await send(other, 'down')).toMatchObject({ body: { ok: true } });
+      expect(await send(other, 'up')).toMatchObject({ body: { ok: true } });
+      expect(journal()).toEqual(['down 49', 'up 49', 'down 49', 'up 49']);
+    } finally { await desktop.close(); }
+  });
+}
+
 test('Controls reads the custom catalogue and game focus through the desktop bridge', async () => {
   const desktop = await startDesktop();
   try {
@@ -35,6 +62,10 @@ test('helper releases a held key on worker death, without confirmation or replay
     await expect.poll(events).toEqual(['down 49', 'up 49']);
     expect((await page.evaluate(() => window.commandglassApplication!.controlFocus())).status).toBe(200);
     expect(events()).toEqual(['down 49', 'up 49']);
+    await desktop.app.evaluate(() => (globalThis as any).fixtureKill());
+    await expect.poll(() => page.evaluate(() => window.commandglassApplication.controlFocus())).toMatchObject({ status: 503 });
+    expect(await page.evaluate(() => window.commandglassApplication.controlSend({ id: 'seat_general.v_eject', phase: 'up' })))
+      .toMatchObject({ status: 503, body: { reason: 'indeterminate' } });
   } finally { await desktop.close(); }
 });
 

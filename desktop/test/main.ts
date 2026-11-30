@@ -45,6 +45,7 @@ function boot() {
   let worker = launch();
   Object.assign(globalThis, {
     fixtureDirectory: directory,
+    fixtureWorkerRequest: requests.request.bind(requests),
     fixtureControl: (args: unknown) => new Promise<void>(resolve => {
       const id = ++sequence;
       controls.set(id, resolve);

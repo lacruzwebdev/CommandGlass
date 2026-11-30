@@ -1,4 +1,6 @@
 import type { Catalog } from '../../modules/controls/index.ts';
+import type { FactionStats, KindStats, Mission, WikiIntel } from '../../modules/contracts/index.ts';
+export type { Briefing, Kind as MissionKind, KindStats, Mission, Outcome } from '../../modules/contracts/index.ts';
 export type { BindingMap, BoundAction, Delivery as SendResult } from '../../modules/controls/index.ts';
 
 // Tipos compartidos con el servidor (copia ligera de server/src).
@@ -24,44 +26,11 @@ export interface ControlsResponse {
   catalog: Catalog | null;
 }
 
-export type MissionKind = 'caza' | 'mercenario' | 'fps' | 'transporte' | 'recuperacion' | 'recoleccion' | 'infiltracion' | 'evento' | 'otros';
-export type Outcome = 'completed' | 'failed' | 'abandoned' | 'open';
-
-export interface Mission {
-  id: string;
-  title: string | null;
-  contract: string | null;
-  generator: string | null;
-  kind: MissionKind;
-  sessionId: number;
-  acceptedAt: string | null;
-  endedAt: string | null;
-  outcome: Outcome;
-  objectives: { text: string; at: string; state: 'active' | 'done' | 'failed' | 'withdrawn' }[];
-}
-
-export interface KindStats {
-  kind: MissionKind;
-  label: string;
-  total: number;
-  completed: number;
-  failed: number;
-  abandoned: number;
-  medianMinutes: number | null;
-}
-
-export interface MissionIntel {
+export interface MissionIntel extends WikiIntel {
   debugName: string;
   title: string | null;
-  giver: string | null;
-  faction: string | null;
-  rankRequired: string | null;
-  reputation: { faction: string; amount: number; scope: string | null }[];
-  rewardMin: number | null;
-  rewardMax: number | null;
   currency: string | null;
   systems: string[];
-  illegal: boolean;
   shareable: boolean;
   combat: boolean;
   enemies: { min: number | null; max: number | null };
@@ -80,19 +49,9 @@ export interface WikiInfo {
 export interface MissionsResponse {
   missions: (Mission & { faction: string | null })[];
   kinds: KindStats[];
-  factions: { faction: string; completed: number; total: number; reputation: number }[];
+  factions: FactionStats[];
   wiki: WikiInfo;
   totals: { total: number; completed: number; failed: number; abandoned: number; successRate: number | null };
-}
-
-export interface Briefing {
-  kind: MissionKind;
-  label: string;
-  outline: string[];
-  gear: string[];
-  tips: string[];
-  previous: { at: string; title: string | null; steps: string[] } | null;
-  record: { total: number; completed: number; failed: number; abandoned: number };
 }
 
 export interface ShipUse {

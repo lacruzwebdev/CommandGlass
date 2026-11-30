@@ -20,20 +20,23 @@ interface Live {
   /** Alertas recibidas en directo (más reciente primero). */
   alerts: Alert[];
   connected: boolean;
+  generation: number;
 }
 
-const LiveContext = createContext<Live>({ snapshot: null, liveEvents: [], alerts: [], connected: false });
+const LiveContext = createContext<Live>({ snapshot: null, liveEvents: [], alerts: [], connected: false, generation: 0 });
 
 export function LiveProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [liveEvents, setLiveEvents] = useState<GameEvent[]>([]);
   const [connected, setConnected] = useState(false);
+  const [generation, setGeneration] = useState(0);
   const [alerts, setAlerts] = useState<Alert[]>([]);
 
   useEffect(() => {
     const { stream: es, release, replay } = acquireStream();
     let lost: ReturnType<typeof setTimeout> | undefined;
     const onOpen = () => {
+      if (lost !== undefined) setGeneration(value => value + 1);
       setConnected(true);
       clearTimeout(lost);
       lost = undefined;
@@ -76,7 +79,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <LiveContext.Provider value={{ snapshot, liveEvents, alerts, connected }}>{children}</LiveContext.Provider>;
+  return <LiveContext.Provider value={{ snapshot, liveEvents, alerts, connected, generation }}>{children}</LiveContext.Provider>;
 }
 
 export const useLive = () => useContext(LiveContext);

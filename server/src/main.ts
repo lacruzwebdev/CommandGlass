@@ -48,8 +48,7 @@ if (!parent) throw new Error('Desktop worker requires IPC');
 // Un fallo antes de estar listo no se puede arreglar desde dentro: se avisa del motivo y se sale (ya está en el registro).
 let started = false;
 process.on('uncaughtException', (err) => {
-  if (started) return;
-  parent?.postMessage({ type: 'error', code: 'STARTUP', detail: err.message });
+  if (!started) parent?.postMessage({ type: 'error', code: 'STARTUP', detail: err.message });
   process.exit(1);
 });
 const config = loadConfig();

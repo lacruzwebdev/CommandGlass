@@ -18,6 +18,8 @@ test('installed layout opens both sandboxed pages and shares preferences without
   const game = join(dir, 'LIVE');
   mkdirSync(game);
   writeFileSync(join(game, 'Game.log'), '');
+  mkdirSync(join(dir, 'PTU'));
+  writeFileSync(join(dir, 'PTU', 'Data.p4k'), '');
   const blocker = createServer();
   await new Promise<void>(resolve => blocker.listen(0, '127.0.0.1', resolve));
   const address = blocker.address();
@@ -97,6 +99,33 @@ test('installed layout opens both sandboxed pages and shares preferences without
     const worker = await app.evaluate(({ app }) => app.getAppMetrics().find(p => p.type === 'Utility' && p.name?.startsWith('CommandGlass'))?.pid);
     expect(worker).toBeTruthy();
     expectNoListener(worker!);
+    // A new session schedules a backup import on the running worker. Make that
+    // import fail once, then restore the filesystem before the replacement starts.
+    const backups = join(game, 'logbackups');
+    writeFileSync(backups, 'not a directory');
+    writeFileSync(join(game, 'Game.log'), 'BackupNameAttachment="Build(5100) recovery"\n');
+    const log = join(dir, 'profile', 'data', 'logs', 'commandglass.log');
+    await expect.poll(() => readFileSync(log, 'utf8'), { timeout: 12_000, intervals: [100] }).toContain('ENOTDIR');
+    rmSync(backups);
+    await expect.poll(() => app!.evaluate(({ app }, previous) => app.getAppMetrics()
+      .some(p => p.type === 'Utility' && p.name?.startsWith('CommandGlass') && p.pid !== previous), worker),
+      { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => settings.evaluate(() => window.commandglassApplication.balance().then(r => r.status)),
+      { timeout: 15_000 }).toBe(200);
+    await expect(consolePage.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
+    writeFileSync(join(dir, 'profile', 'uex-token.json'), JSON.stringify({ token: 'synthetic-profile' }));
+    await consolePage.evaluate(() => { location.hash = 'archivo'; });
+    const sessions = consolePage.locator('.archive-layout').getByRole('region', { name: /Recent sessions|Sesiones recientes/ });
+    await expect(sessions.getByRole('button').first()).toBeVisible();
+    const liveCount = await sessions.getByRole('button').count();
+    for (const [channel, count] of [['PTU', 0], ['LIVE', liveCount]] as const) {
+      const button = settings.getByRole('button', { name: channel, exact: true });
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(settings.getByText(/Switching to|Cambiando a/)).toHaveCount(0);
+      await expect(sessions).toBeVisible();
+      await expect(sessions.getByRole('button')).toHaveCount(count);
+    }
   } finally {
     try { await app?.close(); } finally {
       blocker.close();
