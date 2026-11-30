@@ -11,7 +11,12 @@ test('console and settings share worker Balance and Trade; worker loss settles p
     const settings = pages.find(p => p.url().includes('desktop.html'))!;
     await Promise.all(pages.map(p => p.waitForFunction(() => Boolean(window.commandglassApplication))));
     const read = (page = consolePage) => page.evaluate(() => window.commandglassApplication!.balance());
-    expect((await read()).body).toMatchObject({ status: 'unavailable', amount: null });
+    const expectBalance = async (status: 'unavailable' | 'fresh' | 'stale', amount: number | null) => {
+      for (const page of [consolePage, settings]) {
+        expect(await read(page)).toMatchObject({ status: 200, body: { status, amount } });
+      }
+    };
+    await expectBalance('unavailable', null);
     for (const p of pages) {
       expect(await p.evaluate(() => ({ node: typeof (globalThis as any).require, keys: Object.keys(window.commandglassApplication!) })))
         .toEqual({ node: 'undefined', keys: ['controlCatalog', 'controlFocus', 'controlSend', 'preferences', 'updatePreferences', 'historySessions', 'historyOverview', 'historyEvents', 'contracts', 'contract', 'blueprints', 'map', 'balance', 'combat', 'trade', 'desktopInfo', 'clientReport', 'saveDiagnostics', 'archiveHistory', 'archiveSummary', 'archiveYear', 'economy', 'commodity', 'marketToken', 'subscribeLive', 'ships', 'shipDetail', 'shipNames', 'catalogItemName', 'contacts', 'contact', 'contactNote', 'telemetry', 'telemetryDebug'] });
@@ -20,12 +25,14 @@ test('console and settings share worker Balance and Trade; worker loss settles p
       .toMatchObject({ status: 400 });
     const control = (command: string, value?: number) => test.step(command, () => desktop.control(command, value), { timeout: 5000 });
     await control('balance', 0);
-    for (const p of pages) expect((await read(p)).body).toMatchObject({ status: 'fresh', amount: 0 });
+    await expectBalance('fresh', 0);
     const trade = () => consolePage.evaluate(() => window.commandglassApplication!.trade({ budget: 'wallet', scu: 4 }));
     expect((await trade()).body).toMatchObject({ budget: 0, routesHere: [], routesSystem: [] });
     await control('balance', 250);
+    await expectBalance('fresh', 250);
     expect((await trade()).body).toMatchObject({ budget: 250, routesHere: [{ scu: 2, profit: 100 }] });
     await control('stale');
+    await expectBalance('stale', 250);
     expect(await trade()).toMatchObject({ status: 409, body: { code: 'balance_unavailable' } });
     await control('balance', 250);
     await control('market-error');
