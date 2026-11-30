@@ -289,8 +289,9 @@ test('the drawn route still joins the visited planets when the viewport is panne
   ] });
   const map = page.getByRole('img', { name: 'Stanton system map', exact: true });
   const route = map.locator('polyline');
+  // ResizeObserver fits the projection after the SVG is first mounted.
+  await expect.poll(async () => (await route.boundingBox())?.width ?? 0).toBeGreaterThan(800);
   const before = (await route.boundingBox())!;
-  expect(before.width).toBeGreaterThan(800);
   const bounds = (await map.boundingBox())!;
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.mouse.down();
