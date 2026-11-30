@@ -7,7 +7,12 @@ import './mfd-pages.css';
 
 const STORE = 'cg-mfd-page';
 function loadPage() {
-  try { return localStorage.getItem(STORE) === 'configuration' ? 'configuration' : 'energy'; }
+  try {
+    const saved = sessionStorage.getItem(STORE) ?? localStorage.getItem(STORE);
+    const page = saved === 'configuration' ? 'configuration' : 'energy';
+    sessionStorage.setItem(STORE, page);
+    return page;
+  }
   catch { return 'energy'; }
 }
 
@@ -18,7 +23,7 @@ export function MfdPages({ action, onContextChange }: { action: MfdAction; onCon
     onContextChange();
     const next = page === 'energy' ? 'configuration' : 'energy';
     setPage(next);
-    try { localStorage.setItem(STORE, next); } catch { /* storage unavailable */ }
+    try { sessionStorage.setItem(STORE, next); } catch { /* storage unavailable */ }
   };
   return (
     <div className="mfd-pages">

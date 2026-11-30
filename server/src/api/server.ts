@@ -13,7 +13,9 @@ import type { WikiMissions } from '../game/wiki.ts';
 import type { CommunityContracts } from '../game/starstrings.ts';
 import { UexMarket } from '../game/uex.ts';
 import { COMPONENT_LABEL, STAT_LABEL, type ComponentType, type WikiCatalog } from '../game/catalog.ts';
-import { defaultLang, getLang, pick, setLang, tx } from '../i18n.ts';
+import { getLang, pick, tx } from '../i18n.ts';
+import { createPreferences } from '../adapters/preferences.ts';
+import { validPreferenceChange } from '../../../modules/preferences/index.ts';
 import { itemName } from '../parser/names.ts';
 import { loadShips, nameIndex } from '../store/hangar.ts';
 import { jumpVisits, loadPlaces, placeInfo, placeLocator } from '../store/places.ts';
@@ -87,6 +89,7 @@ const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego es
 export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
+  const preferences = createPreferences(store, () => live.refresh());
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -94,13 +97,10 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
   telemetry.on('disconnected', onDisconnect);
   // Conexiones en directo de las ventanas locales.
   const clients = new Map<ServerResponse, { since: string; agent: string }>();
-  const settings = () => ({ lang: gameLang(), theme: getSetting<string>(store, 'theme') });
   // Límite de informes por dirección, por si una interfaz manda errores sin parar.
   const clientLogHits = new Map<string, number[]>();
 
   // Idioma de la interfaz guardado; si no hay, el de Windows.
-  const saved = getSetting<string>(store, 'lang');
-  setLang(saved === 'es' || saved === 'en' ? saved : defaultLang());
 
   const onEvents = (raw: StoredEvent[], state: LiveState) => {
     balance.observe({ build: state.build ?? undefined });
@@ -461,18 +461,11 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       if (path === '/api/settings') {
         if (req.method === 'POST') {
           if (!req.headers['content-type']?.startsWith('application/json')) return json(res, 415, { error: 'Se esperaba JSON' });
-          const body = (await readJson(req)) as { lang?: unknown; theme?: unknown } | null;
-          if (!body || (body.lang === undefined && body.theme === undefined)) return json(res, 400, { error: 'Invalid settings' });
-          if (body.lang !== undefined && body.lang !== 'en' && body.lang !== 'es') return json(res, 400, { error: tx('Idioma no válido', 'Invalid language') });
-          if (body.theme !== undefined && (typeof body.theme !== 'string' || !['RSI', 'Anvil', 'Grey', 'Drake', 'Auto'].includes(body.theme))) return json(res, 400, { error: 'Invalid theme' });
-          if (body.lang !== undefined) {
-            setSetting(store, 'lang', body.lang);
-            setLang(body.lang);
-          }
-          if (body.theme !== undefined) setSetting(store, 'theme', body.theme);
-          live.refresh();
+          const body = await readJson(req);
+          if (!validPreferenceChange(body)) return json(res, 400, { error: 'Invalid settings' });
+          preferences.update(body);
         }
-        return json(res, 200, settings());
+        return json(res, 200, preferences.read());
       }
 
       if (path === '/api/controls') {
@@ -571,7 +564,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
     telemetry.off('disconnected', onDisconnect);
   });
   server.listen(config.port, '127.0.0.1');
-  return { server, live };
+  return { server, live, preferences };
 }
 
 // ---------------------------------------------------------------- auth

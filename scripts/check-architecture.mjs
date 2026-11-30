@@ -28,6 +28,7 @@ const migrated = new Set([
   'desktop/main.ts', 'desktop/preload.ts', 'desktop/screen-preload.ts',
   'client/src/components/Mercado.tsx',
   'client/src/live.tsx', 'client/src/stream.ts',
+  'client/src/preferences.ts', 'client/src/lang.tsx', 'client/src/theme.ts',
   'desktop/worker-live.ts', 'desktop/live-ipc.ts',
   'client/src/contacts.ts', 'client/src/views/Contactos.tsx', 'shared/contacts-ipc.ts',
   'client/src/telemetry.ts', 'client/src/telemetry-read.ts', 'client/src/telemetry-types.ts',

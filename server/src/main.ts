@@ -112,8 +112,8 @@ const trade = new Trade({
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
-const { server, live } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, contacts });
+const { server, live, preferences } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts });
+if (parent) serveApplication(parent, { balance, trade, telemetry, contacts, preferences });
 if (parent) serveLive(parent, live);
 
 server.on('listening', () => {

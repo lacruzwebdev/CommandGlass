@@ -6,8 +6,10 @@ import type { Contacts } from '../../../modules/contacts/index.ts';
 import { contactOperation } from './contacts/application.ts';
 import type { GameTelemetry } from '../game/telemetry.ts';
 import { telemetryRead } from './telemetry.ts';
+import { validPreferenceChange, type Preferences } from '../../../modules/preferences/index.ts';
 
 export interface ApplicationDependencies {
+  preferences?: Preferences;
   balance: GameBalance;
   trade: Trade;
   contacts?: Contacts;
@@ -46,6 +48,10 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
     let result: ApplicationResult;
     try {
       if (m.operation === 'balance') result = operations.balance();
+      else if (m.operation === 'preferences' && deps.preferences && m.request === undefined)
+        result = { status: 200, body: deps.preferences.read() };
+      else if (m.operation === 'updatePreferences' && deps.preferences && validPreferenceChange(m.request))
+        result = { status: 200, body: deps.preferences.update(m.request) };
       else if (m.operation === 'telemetry' || m.operation === 'telemetryDebug') result = operations.telemetry(m.operation === 'telemetryDebug');
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
       else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
