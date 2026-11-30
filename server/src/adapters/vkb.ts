@@ -10,6 +10,23 @@ export interface HidTransport {
   open(path: string): HidDevice;
 }
 
+// Each RGB channel is three bits; the VKB stores red in the lowest bits.
+const steady = 1 << 18;
+const blinking = 3 << 18;
+const green = 7 << 3;
+const blue = 7 << 6;
+const amber = (3 << 3) | 7;
+
+function qdrvValue(state: number | undefined) {
+  switch (state) {
+    case 1: return steady | blue;
+    case 2: return steady | green;
+    case 3: case 5: return blinking | amber;
+    case 4: case 6: return steady | amber;
+    default: return steady;
+  }
+}
+
 function featureReport(entries: readonly { led: number; value: number }[]) {
   const report = Buffer.alloc(129);
   report.set([0x59, 0xa5, 0x0a]);
@@ -35,7 +52,7 @@ function featureReport(entries: readonly { led: number; value: number }[]) {
 export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
   let device: HidDevice | undefined;
   let release: (() => void) | undefined;
-  let previous: number | undefined;
+  let previous: { led: number; value: number }[] | undefined;
   const stop = () => {
     source.off('frame', frame);
     source.off('disconnected', disconnected);
@@ -43,21 +60,27 @@ export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
     try { device?.close(); } catch { /* The device may already be gone. */ }
     device = undefined;
   };
-  function update(gear: number) {
+  function update(vehicle: TelemetryFrame['vehicle']) {
+    const gear = vehicle?.gear;
     const moving = gear === 2 || gear === 4;
-    const green = moving || gear === 3 ? 7 : 0;
-    const mode = moving ? 3 : 1;
-    const value = (mode << 18) | (green << 3);
-    if (!device || value === previous) return;
+    const value = moving ? blinking | green : gear === 3 ? steady | green : steady;
+    const entries = [17, 18, 19].map(led => ({ led, value }));
+    const power = vehicle?.power;
+    // Telemetry power fields: weapons, engines, shield generators.
+    for (const [i, powered] of [power?.[2], power?.[1], power?.[7]].entries()) {
+      entries.push({ led: 14 + i, value: steady | (powered ? green : 0) });
+    }
+    entries.push({ led: 10, value: qdrvValue(vehicle?.annunciators[5]) });
+    if (!device || entries.every((entry, i) => entry.value === previous?.[i]?.value)) return;
     try {
-      device.sendFeatureReport(featureReport([17, 18, 19].map(led => ({ led, value }))));
-      previous = value;
+      device.sendFeatureReport(featureReport(entries));
+      previous = entries;
     } catch { stop(); }
   }
   function frame({ vehicle }: TelemetryFrame) {
-    if (vehicle) update(vehicle.gear);
+    if (vehicle) update(vehicle);
   }
-  function disconnected() { update(0); }
+  function disconnected() { update(null); }
   try {
     const matches = hid.devices().filter(d =>
       d.vendorId === 0x231d && d.productId === 0x0205 && d.product?.includes('EVO L SEM'));
@@ -66,7 +89,7 @@ export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
       source.on('frame', frame);
       source.on('disconnected', disconnected);
       release = source.retain();
-      update(0);
+      update(null);
     }
   } catch { stop(); }
   return stop;
