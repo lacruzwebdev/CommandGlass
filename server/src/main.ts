@@ -121,6 +121,7 @@ const starmap = new GameStarmap(DATA_DIR);
 void starmap.refresh();
 // Un solo lector gRPC sirve a las ventanas y a los indicadores físicos.
 const telemetry = new GameTelemetry();
+console.log(`[VKB] HID worker pid=${process.pid} executable=${process.execPath}`);
 const stopVkb = startVkb(telemetry, windowsHid);
 const balance = new GameBalance(sqliteBalance(store), Date.now, config.gameDir);
 const trade = new Trade({
@@ -156,7 +157,11 @@ const shutdown = () => {
   tailer.stop();
   telemetry.stop();
   store.close();
+  console.log(`[desktop] worker stopped pid=${process.pid}`);
   process.exit(0);
 };
+parent.on('message', ({ data }) => {
+  if ((data as { type?: string } | null)?.type === 'worker:shutdown') shutdown();
+});
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

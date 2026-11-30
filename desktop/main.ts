@@ -428,29 +428,34 @@ function createTray() {
               click: (item) => (setOpenAtLogin(item.checked), refresh()),
             },
         { type: 'separator' },
-        { label: T('Salir', 'Quit'), click: () => quit() },
+        { label: T('Salir', 'Quit'), click: () => app.quit() },
       ]),
     ));
   refresh();
   tray.on('click', () => showWindow());
 }
 
-function quit() {
-  quitting = true;
-  server?.kill();
-  app.quit();
-}
-
-app.on('before-quit', event => {
+let shutdown: Promise<void> | undefined;
+let shutdownComplete = false;
+function prepareQuit(): Promise<void> {
+  if (shutdown) return shutdown;
   quitting = true;
   clearTimeout(restartTimer);
   screens?.closeAllForQuit();
-  server?.kill();
-  const released = keyboard.stop();
-  if (released) {
-    event.preventDefault();
-    void released.then(() => app.quit());
-  }
+  const child = server;
+  const stopped = child && new Promise<void>(resolve => {
+    const timeout = setTimeout(() => { child.kill(); resolve(); }, 3000);
+    child.once('exit', () => { clearTimeout(timeout); resolve(); });
+    child.postMessage({ type: 'worker:shutdown' });
+  });
+  shutdown = Promise.all([stopped, keyboard.stop()]).then(() => { shutdownComplete = true; });
+  return shutdown;
+}
+
+app.on('before-quit', event => {
+  if (shutdownComplete) return;
+  event.preventDefault();
+  if (!shutdown) void prepareQuit().then(() => app.quit());
 });
 app.on('window-all-closed', () => {
   /* sigue en la bandeja */
@@ -598,10 +603,7 @@ function startUpdates() {
         iconType: 'info',
       });
     },
-    beforeInstall: () => {
-      quitting = true;
-      server?.kill();
-    },
+    beforeInstall: prepareQuit,
   });
 }
 

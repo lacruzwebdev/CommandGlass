@@ -135,6 +135,14 @@ test('installed layout opens both sandboxed pages and shares preferences without
       await expect(sessions).toBeVisible();
       await expect(sessions.getByRole('button')).toHaveCount(count);
     }
+    const lastWorker = await app.evaluate(({ app }) => app.getAppMetrics()
+      .find(p => p.type === 'Utility' && p.name?.startsWith('CommandGlass'))?.pid);
+    expect(lastWorker).toBeTruthy();
+    const closed = app.waitForEvent('close');
+    await app.evaluate(({ app }) => { setImmediate(() => app.quit()); });
+    await closed;
+    app = undefined;
+    expect(readFileSync(log, 'utf8')).toContain(`[desktop] worker stopped pid=${lastWorker}`);
   } finally {
     try { await app?.close(); } finally {
       blocker.close();

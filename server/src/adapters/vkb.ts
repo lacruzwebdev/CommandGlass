@@ -34,40 +34,66 @@ function featureReport(entries: readonly { led: number; value: number }[]) {
 
 export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
   let device: HidDevice | undefined;
+  let path: string | undefined;
   let release: (() => void) | undefined;
   let previous: number | undefined;
-  const stop = () => {
-    source.off('frame', frame);
-    source.off('disconnected', disconnected);
+  let gear = 0;
+  function close() {
     release?.();
+    release = undefined;
     try { device?.close(); } catch { /* The device may already be gone. */ }
     device = undefined;
-  };
-  function update(gear: number) {
+    previous = undefined;
+    path = undefined;
+  }
+  function write(gear: number, force = false) {
     const moving = gear === 2 || gear === 4;
     const green = moving || gear === 3 ? 7 : 0;
     const mode = moving ? 3 : 1;
     const value = (mode << 18) | (green << 3);
-    if (!device || value === previous) return;
-    try {
-      device.sendFeatureReport(featureReport([17, 18, 19].map(led => ({ led, value }))));
-      previous = value;
-    } catch { stop(); }
+    if (!device || (!force && value === previous)) return;
+    device.sendFeatureReport(featureReport([17, 18, 19].map(led => ({ led, value }))));
+    previous = value;
+  }
+  function update(next: number) {
+    if (next === gear) return;
+    gear = next;
+    if (device) refresh();
   }
   function frame({ vehicle }: TelemetryFrame) {
     if (vehicle) update(vehicle.gear);
   }
   function disconnected() { update(0); }
-  try {
+  function uniquePath() {
     const matches = hid.devices().filter(d =>
       d.vendorId === 0x231d && d.productId === 0x0205 && d.product?.includes('EVO L SEM'));
-    if (matches.length === 1 && matches[0]?.path) {
-      device = hid.open(matches[0].path);
-      source.on('frame', frame);
-      source.on('disconnected', disconnected);
-      release = source.retain();
-      update(0);
-    }
-  } catch { stop(); }
-  return stop;
+    return matches.length === 1 ? matches[0]?.path : undefined;
+  }
+  function refresh() {
+    try {
+      const next = uniquePath();
+      if (path !== next) {
+        close();
+        if (!next) return;
+        device = hid.open(next);
+        path = next;
+        release = source.retain();
+      }
+      write(gear);
+    } catch { close(); }
+  }
+  source.on('frame', frame);
+  source.on('disconnected', disconnected);
+  refresh();
+  const poll = setInterval(refresh, 500);
+  poll.unref();
+  return () => {
+    clearInterval(poll);
+    source.off('frame', frame);
+    source.off('disconnected', disconnected);
+    try {
+      if (device && path === uniquePath()) write(0, true);
+    } catch { /* Best effort if unplugged or hidden during shutdown. */ }
+    close();
+  };
 }
