@@ -10,4 +10,4 @@ Cinco etiquetas estándar. Antes de clasificar incidencias, lee `docs/agents/tri
 Contexto único (single-context). Antes de explorar el código, lee `docs/agents/domain.md`.
 
 ### Validación y cierre
-Antes de delegar UI, generar evidencia integrada o cerrar trabajo, lee `docs/agents/validation.md`.
+Antes de probar periféricos, delegar UI, generar evidencia integrada o cerrar trabajo, lee `docs/agents/validation.md`.
