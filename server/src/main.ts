@@ -114,8 +114,8 @@ const trade = new Trade({
 });
 const ships = createShips(store, tailer, catalog);
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
-const { server, live } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, ships, contacts });
+const { server, live, preferences } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships, contacts });
+if (parent) serveApplication(parent, { balance, trade, telemetry, ships, contacts, preferences });
 if (parent) serveLive(parent, live);
 
 server.on('listening', () => {

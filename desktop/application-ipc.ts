@@ -3,9 +3,18 @@ import type { WorkerRequests } from './worker-requests.ts';
 import { validTradeRequest } from '../shared/application-ipc.ts';
 import { registerShipsIpc } from './ships-ipc.ts';
 import { validContactName, validContactNote } from '../shared/contacts-ipc.ts';
+import { validPreferenceChange } from '../modules/preferences/index.ts';
 
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
 export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean) {
+  for (const operation of ['preferences', 'updatePreferences'] as const) {
+    ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
+      if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+      if (operation === 'preferences' ? request !== undefined : !validPreferenceChange(request))
+        return { status: 400, body: { error: 'Invalid settings' } };
+      return requests.request(operation, request);
+    });
+  }
   registerShipsIpc(requests, allowed);
   for (const operation of ['contacts', 'contact', 'contactNote'] as const) {
     ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {

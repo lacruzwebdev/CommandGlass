@@ -4,7 +4,7 @@ import { createServer, type ServerHttp2Stream } from 'node:http2';
 import { join } from 'node:path';
 import { startServer } from '../../server/src/api/server.ts';
 import { Store } from '../../server/src/store/db.ts';
-import { setSetting } from '../../server/src/store/economy.ts';
+import { getSetting, setSetting } from '../../server/src/store/economy.ts';
 import { LiveTailer } from '../../server/src/ingest/tailer.ts';
 import { GameTelemetry } from '../../server/src/game/telemetry.ts';
 import { BindingsService } from '../../server/src/game/bindings.ts';
@@ -27,7 +27,7 @@ import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 const parent = (process as unknown as { parentPort: ApplicationPort }).parentPort;
 const dir = process.env.CG_DATA_DIR!;
 const store = new Store(join(dir, 'fixture.db'));
-setSetting(store, 'lang', 'en');
+if (!getSetting(store, 'lang')) setSetting(store, 'lang', 'en');
 const game = createServer();
 let stream: ServerHttp2Stream | undefined;
 game.on('stream', s => { stream = s; s.respond({ ':status': 200, 'content-type': 'application/grpc' }); });
@@ -78,7 +78,7 @@ catalog.ship = async () => null;
 catalog.itemName = async () => null;
 const ships = createShips(store, tailer, catalog);
 const contacts = new Contacts(sqliteContacts(store), () => null);
-const { server, live } = startServer({
+const { server, live, preferences } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
   telemetry, balance, trade, ships, contacts, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
@@ -86,7 +86,23 @@ const { server, live } = startServer({
   community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
 });
 serveLive(parent, live);
-serveApplication(parent, { telemetry, balance, trade, ships, contacts });
+let delayPreferenceReply = false;
+let preferenceReply: unknown;
+const preferenceRequests = new Set<number>();
+serveApplication({
+  on(_event, listener) {
+    return parent.on('message', event => {
+      const message = event.data as { operation?: string; id: number };
+      if (message.operation === 'updatePreferences') preferenceRequests.add(message.id);
+      listener(event);
+    });
+  },
+  postMessage(message) {
+    const result = message as { id: number };
+    if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
+    else parent.postMessage(message);
+  },
+}, { telemetry, balance, trade, ships, contacts, preferences });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -95,6 +111,24 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'preferences-delay') delayPreferenceReply = true;
+  if (command === 'preferences-release') {
+    delayPreferenceReply = false;
+    if (preferenceReply) parent.postMessage(preferenceReply);
+    preferenceReply = undefined;
+  }
+  if (command === 'vehicle-anvil' || command === 'vehicle-drake') {
+    telemetry.touch();
+    if (!stream || stream.destroyed) await once(game, 'stream');
+    const name = Buffer.from(command === 'vehicle-anvil' ? 'ANVL_Carrack' : 'DRAK_Cutlass_Black');
+    const vehicle = Buffer.concat([Buffer.from([18, name.length]), name]);
+    const payload = Buffer.concat([Buffer.from([26, vehicle.length + 2, 18, vehicle.length]), vehicle]);
+    const header = Buffer.alloc(5);
+    header.writeUInt32BE(payload.length, 1);
+    const received = once(telemetry, 'frame');
+    stream!.write(Buffer.concat([header, payload]));
+    await received;
+  }
   if (command === 'log') {
     const ts = new Date(Date.now() - value).toISOString();
     const received = once(tailer, 'events');

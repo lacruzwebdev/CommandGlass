@@ -1,11 +1,14 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
 import type { LiveMessage } from '../modules/live/index.ts';
 import type { ContactNoteRequest } from './contacts-ipc.ts';
+import type { PreferenceChange } from '../modules/preferences/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade' | 'ships' | 'shipDetail' | 'shipNames' | 'catalogItemName' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug';
+export type ApplicationOperation = 'balance' | 'trade' | 'ships' | 'shipDetail' | 'shipNames' | 'catalogItemName' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'preferences' | 'updatePreferences';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
+  preferences(): Promise<ApplicationResult>;
+  updatePreferences(change: PreferenceChange): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
   subscribeLive(listener: (message: LiveMessage) => void): () => void;

@@ -4,6 +4,8 @@ import type { LiveMessage } from '../modules/live/index.ts';
 
 let sequence = 0;
 const application: ApplicationBridge = {
+  preferences: () => ipcRenderer.invoke('cg:preferences'),
+  updatePreferences: change => ipcRenderer.invoke('cg:updatePreferences', change),
   balance: () => ipcRenderer.invoke('cg:balance'),
   trade: request => ipcRenderer.invoke('cg:trade', request),
   subscribeLive(listener) {

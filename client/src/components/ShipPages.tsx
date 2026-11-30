@@ -43,8 +43,10 @@ const settings: Record<ShipPage, ReturnType<typeof setting>[]> = {
 };
 function loadPage() {
   try {
-    const saved = localStorage.getItem(STORE);
-    return pages.find(page => page.id === saved)?.id ?? 'configuration';
+    const saved = sessionStorage.getItem(STORE) ?? localStorage.getItem(STORE);
+    const page = pages.find(page => page.id === saved)?.id ?? 'configuration';
+    sessionStorage.setItem(STORE, page);
+    return page;
   } catch { return 'configuration'; }
 }
 
@@ -80,7 +82,7 @@ export function ShipPages({ action: Action, onContextChange }: {
           onContextChange();
           setSelected(entry.id);
           setPart(0);
-          try { localStorage.setItem(STORE, entry.id); } catch { /* storage unavailable */ }
+           try { sessionStorage.setItem(STORE, entry.id); } catch { /* storage unavailable */ }
         }}>{t(entry)}</button>)}
     </nav>
   </section>;
