@@ -15,7 +15,8 @@ test('Ship presents four permanent columns and native Power controls beside obse
   const labels = ['Increase Weapons', 'Decrease Weapons', 'Increase Engines', 'Decrease Engines', 'Increase Shields', 'Decrease Shields',
     'Reset allocation', 'Main power', 'Toggle power: Engines · Unpowered', 'Flight Ready',
     'Toggle power: Weapons · Unpowered', 'Toggle power: Shields · Unpowered'];
-  const limits = ids.slice(0, 6).map(id => id.replace(/increase$/, 'max').replace(/decrease$/, 'min'));
+  const limits = ['weapons_max', 'weapons_min', 'engine_max', 'engine_min', 'shields_max', 'shields_min']
+    .map(suffix => `spaceship_power.v_engineering_assignment_${suffix}`);
   await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: [...ids, ...limits].map((id, index) => ({
     id, label: labels[index], keys: 'a', sendable: true, mode: 'tap', plan: { holdMs: 50 },
   })) }] } } }));
@@ -46,7 +47,17 @@ test('Ship presents four permanent columns and native Power controls beside obse
     await expect.poll(() => state.requests.slice(ids.length)).toEqual([{ id, phase: 'tap', confirm: false }]);
     state.requests.splice(ids.length);
   }
-  await expect(power.getByRole('button', { name: 'Toggle power: Engines · Unpowered', exact: true })).toBeVisible();
+  // A custom profile may bind only the limit, not the single step.
+  await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: [
+    { id: limits[0], label: 'Maximum weapons', keys: 'a', sendable: true, mode: '', plan: { holdMs: 400 } },
+  ] }] } } }));
+  await page.reload();
+  const holdOnly = power.getByRole('button', { name: 'Increase Weapons, Hold 0.5 s' });
+  await holdOnly.focus();
+  await page.keyboard.down('Space');
+  await expect.poll(() => state.requests.slice(ids.length)).toEqual([{ id: limits[0], phase: 'tap', confirm: false }]);
+  await page.keyboard.up('Space');
+  await expect(power.getByRole('button', { name: /Toggle power: Engines · Unpowered/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
 });
 

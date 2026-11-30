@@ -34,9 +34,15 @@ function VisibleNotice({ notice, dismiss }: { notice: Notice; dismiss: () => voi
   const { t } = useLang();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(document.hidden);
   const ref = useRef<HTMLDivElement>(null);
   const onDismiss = useRef(dismiss);
   onDismiss.current = dismiss;
+  useLayoutEffect(() => {
+    const syncVisibility = () => setHidden(document.hidden);
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => document.removeEventListener('visibilitychange', syncVisibility);
+  }, []);
   useLayoutEffect(() => {
     // A replacement can appear under a stationary pointer.
     setHovered(ref.current?.matches(':hover') ?? false);
@@ -47,14 +53,14 @@ function VisibleNotice({ notice, dismiss }: { notice: Notice; dismiss: () => voi
   });
   // Arm/clear expiry in the same commit as focus removal, before paint.
   useLayoutEffect(() => {
-    if (hovered || focused || !Number.isFinite(notice.remaining)) return;
+    if (hidden || hovered || focused || !Number.isFinite(notice.remaining)) return;
     const start = performance.now();
     const timer = window.setTimeout(() => onDismiss.current(), notice.remaining);
     return () => {
       window.clearTimeout(timer);
       notice.remaining = Math.max(0, notice.remaining - (performance.now() - start));
     };
-  }, [notice, hovered, focused]);
+  }, [notice, hidden, hovered, focused]);
   // Share the shell's stacking context with SHIP's raised emergency covers.
   // The provider (and remaining-time state) stays outside navigable views.
   return createPortal(<div ref={ref} className={`toast unified-notice ${notice.level}`}

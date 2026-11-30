@@ -128,17 +128,20 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   if (!btn.id) return <span className="mx-gap" aria-hidden />;
   const action = byId.get(btn.id);
   const avail = availability(action);
+  const longAction = btn.longPressId ? byId.get(btn.longPressId) : undefined;
+  const longAvail = availability(longAction);
+  const unavailable = avail !== 'ok' && longAvail !== 'ok';
   const continuous = avail === 'ok' && !btn.danger && !btn.longPressId && action?.mode === 'hold';
   const label = labelOverride ?? (action ? cleanLabel(action.label) : fallbackLabel ?? btn.id.split('.').pop() ?? btn.id);
-  const settle = (r: SendResult, started: number) => {
+  const settle = (r: SendResult, started: number, actionLabel = label) => {
     if (started !== generation.current) return;
     if (r.ok) {
       setPhase('ok');
-      if (labelOverride || fallbackLabel) notify('ok', `${label}: ${t('Entrada enviada · pendiente de observar el resultado', 'Input sent · result not yet observed')}`);
+      if (labelOverride || fallbackLabel) notify('ok', `${actionLabel}: ${t('Entrada enviada · pendiente de observar el resultado', 'Input sent · result not yet observed')}`);
       timer.current = window.setTimeout(() => setPhase('idle'), 500);
     } else {
       setPhase('err');
-      notify('err', `${label}: ${r.message}`);
+      notify('err', `${actionLabel}: ${r.message}`);
       timer.current = window.setTimeout(() => setPhase('idle'), 1500);
     }
   };
@@ -159,7 +162,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   const onDown = () => {
     if (held.current || arming.current) return;
     skipClick.current = false;
-    if (avail !== 'ok' || (!btn.danger && !continuous && !btn.longPressId)) return;
+    if (unavailable || (!btn.danger && !continuous && !btn.longPressId)) return;
     window.clearTimeout(timer.current);
     const started = ++generation.current;
     if (btn.longPressId) {
@@ -168,8 +171,12 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
       timer.current = window.setTimeout(async () => {
         arming.current = false;
         skipClick.current = true;
+        if (longAvail !== 'ok') {
+          notify('warn', t('La acción de pulsación larga no tiene una tecla disponible.', 'No keyboard binding available for the long press.'));
+          return;
+        }
         setPhase('busy');
-        settle(await press('tap', false, id), started);
+        settle(await press('tap', false, id), started, longAction?.label || label);
       }, 500);
     } else if (btn.danger) {
       arming.current = true;
@@ -204,27 +211,29 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
     onUp();
   };
   let badge: string | null = null;
-  if (avail === 'none') badge = t('Sin tecla', 'Unbound');
+  if (avail !== 'ok' && longAvail === 'ok') badge = t('Mantén 0,5 s', 'Hold 0.5 s');
+  else if (avail === 'none') badge = t('Sin tecla', 'Unbound');
   else if (avail === 'mouse') badge = t('Solo ratón', 'Mouse only');
   else if (avail === 'missing') badge = t('No disponible', 'Unavailable');
   else if (btn.danger) badge = t('Mantén 1,5 s', 'Hold 1.5 s');
   else if (continuous) badge = t('Mientras pulses', 'While held');
   const classes = ['mpad', className, btn.tone ? `toned t-${btn.tone}` : '', btn.danger ? 'toned t-red danger' : '', btn.big ? 'big' : '', btn.wide ? 'wide' : '',
-    avail !== 'ok' ? 'off' : '', phase].filter(Boolean).join(' ');
+    unavailable ? 'off' : '', phase].filter(Boolean).join(' ');
+  const handlesPressKey = (key: string) => (key === ' ' || key === 'Enter') && (continuous || btn.danger || btn.longPressId);
   return (
     <button type="button"
-      aria-disabled={((labelOverride || fallbackLabel) && avail !== 'ok') || undefined}
+      aria-disabled={((labelOverride || fallbackLabel) && unavailable) || undefined}
       className={classes}
       style={{ ...style, ...(action ? { ['--hold' as string]: `${Math.max(action.plan.holdMs, 300)}ms` } : {}) }}
       onClick={onClick} onPointerDown={e => { if (e.button === 0) onDown(); }} onPointerUp={onUp} onPointerLeave={cancelGesture} onPointerCancel={cancelGesture} onBlur={cancelGesture}
       onKeyDown={e => {
-        if ((e.key === ' ' || e.key === 'Enter') && (continuous || btn.danger || btn.longPressId)) {
+        if (handlesPressKey(e.key)) {
           e.preventDefault();
           if (!e.repeat) onDown();
         } else if (e.key === 'Escape') cancelGesture();
       }}
       onKeyUp={e => {
-        if ((e.key === ' ' || e.key === 'Enter') && (continuous || btn.danger || btn.longPressId)) {
+        if (handlesPressKey(e.key)) {
           e.preventDefault();
           onUp();
           if (btn.longPressId) void onClick();

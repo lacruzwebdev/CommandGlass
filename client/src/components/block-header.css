@@ -12,7 +12,8 @@
   background: repeating-linear-gradient(130deg, transparent 0 6px, var(--accent) 6px 8px);
   opacity: .45; mask-image: linear-gradient(to right, #000 65%, transparent);
 }
-.block-header > svg { flex: none; width: 22px; height: 22px; }
+.block-header > svg { flex: none; }
+:is(h2.block-header, header.block-header, .brief-h, .label) > svg:first-child { scale: .9; }
 button.block-header { corner-shape: bevel; border-radius: 8px 0; clip-path: none; }
 .block-header-plain::after { content: none; background: none; }
 :root .panel.headed-panel {

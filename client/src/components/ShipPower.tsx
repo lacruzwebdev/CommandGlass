@@ -18,13 +18,13 @@ export function ShipPower({ action: Action }: { action: MfdAction }) {
   const { t } = useLang();
   const { vehicle, freshness } = useObservedShip();
   const tracks = [
-    { label: t('Armas', 'Weapons'), icon: 'weapons', toggle: 'spaceship_power.v_power_toggle_weapons', index: POWER_INDEX.weapons, plus: 'spaceship_power.v_engineering_assignment_weapons_increase', minus: 'spaceship_power.v_engineering_assignment_weapons_decrease' },
-    { label: t('Motores', 'Engines'), icon: 'engines', toggle: 'spaceship_power.v_power_toggle_thrusters', index: POWER_INDEX.engines, plus: 'spaceship_power.v_engineering_assignment_engine_increase', minus: 'spaceship_power.v_engineering_assignment_engine_decrease' },
-    { label: t('Escudos', 'Shields'), icon: 'shields', toggle: 'spaceship_power.v_power_toggle_shields', index: POWER_INDEX.shieldGenerator, plus: 'spaceship_power.v_engineering_assignment_shields_increase', minus: 'spaceship_power.v_engineering_assignment_shields_decrease' },
+    { label: t('Armas', 'Weapons'), icon: 'weapons', toggle: 'spaceship_power.v_power_toggle_weapons', index: POWER_INDEX.weapons, assignment: 'spaceship_power.v_engineering_assignment_weapons' },
+    { label: t('Motores', 'Engines'), icon: 'engines', toggle: 'spaceship_power.v_power_toggle_thrusters', index: POWER_INDEX.engines, assignment: 'spaceship_power.v_engineering_assignment_engine' },
+    { label: t('Escudos', 'Shields'), icon: 'shields', toggle: 'spaceship_power.v_power_toggle_shields', index: POWER_INDEX.shieldGenerator, assignment: 'spaceship_power.v_engineering_assignment_shields' },
   ];
   return <div className="ship-power">
     <div className="ship-power-tracks">
-      {tracks.map(({ label, icon, plus, minus, toggle, index }) => {
+      {tracks.map(({ label, icon, assignment, toggle, index }) => {
         const powered = vehicle?.power[index];
         const state = powered == null ? 'unknown' : powered ? 'powered' : 'off';
         const stale = freshness === 'stale' && powered != null;
@@ -32,9 +32,9 @@ export function ShipPower({ action: Action }: { action: MfdAction }) {
           powered: t('Con energía', 'Powered'), off: t('Sin energía', 'Unpowered'),
           unknown: t('Sin datos', 'No data'),
         }[state] + (stale ? ' · ' + t('Lectura desactualizada', 'Stale reading') : '');
-        return <div className="ship-power-track" key={plus}>
-        <div className="ship-power-step"><Action btn={{ id: plus, longPressId: plus.replace(/_increase$/, '_max') }} label={t(`Aumentar ${label}`, `Increase ${label}`)} /><PowerChevron /></div>
-        <div className="ship-power-step"><Action btn={{ id: minus, longPressId: minus.replace(/_decrease$/, '_min') }} label={t(`Disminuir ${label}`, `Decrease ${label}`)} /><PowerChevron down /></div>
+        return <div className="ship-power-track" key={assignment}>
+        <div className="ship-power-step"><Action btn={{ id: `${assignment}_increase`, longPressId: `${assignment}_max` }} label={t(`Aumentar ${label}`, `Increase ${label}`)} /><PowerChevron /></div>
+        <div className="ship-power-step"><Action btn={{ id: `${assignment}_decrease`, longPressId: `${assignment}_min` }} label={t(`Disminuir ${label}`, `Decrease ${label}`)} /><PowerChevron down /></div>
         <Action btn={{ id: toggle }} label={t(`Alternar alimentación: ${label}`, `Toggle power: ${label}`) + " · " + description}><span className="channel-toggle-face" data-state={state} data-stale={stale || undefined}><span className="power-channel-glyph" role="img" aria-label={label} style={{ maskImage: `url(/icons/power/${icon}.png)` }} />{stale && <small className="observation-stale">{t('Desactualizado', 'Stale')}</small>}</span></Action>
       </div>; })}
     </div>
