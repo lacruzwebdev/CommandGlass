@@ -102,3 +102,22 @@ test('a surviving console reloads the binding catalogue when its worker reconnec
     await expect(hold).toBeVisible();
   } finally { await desktop.close(); }
 });
+
+test('an unacknowledged down times out; its ordered release still reaches the helper once', async () => {
+  const desktop = await startDesktop();
+  try {
+    await expect.poll(() => desktop.app.windows().length).toBe(2);
+    const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
+    const gate = join(directory, 'delay-key-ack');
+    writeFileSync(gate, '');
+    const page = desktop.app.windows()[0]!;
+    const request = { id: 'spaceship_power.v_engineering_assignment_engine_increase' };
+    const down = page.evaluate(request => window.commandglassApplication!.controlSend({ ...request, phase: 'down' }), request);
+    await expect.poll(() => existsSync(join(directory, 'key-events'))).toBe(true);
+    const up = page.evaluate(request => window.commandglassApplication!.controlSend({ ...request, phase: 'up' }), request);
+    expect(await down).toMatchObject({ body: { ok: false, reason: 'indeterminate' } });
+    unlinkSync(gate);
+    expect(await up).toMatchObject({ body: { ok: true } });
+    expect(readFileSync(join(directory, 'key-events'), 'utf8').trim().split(/\r?\n/)).toEqual(['down 49', 'up 49']);
+  } finally { await desktop.close(); }
+});
