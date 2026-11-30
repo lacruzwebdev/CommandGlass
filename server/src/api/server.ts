@@ -23,7 +23,7 @@ import { createMap } from '../adapters/map.ts';
 import type { MapApplication } from '../../../modules/map/index.ts';
 import type { GameStarmap } from '../game/starmap.ts';
 import type { GameTelemetry, TelemetryFrame } from '../game/telemetry.ts';
-import { addClientReport, buildDiagnostics } from '../diagnostics.ts';
+import { desktopOperations } from '../adapters/desktop-operations.ts';
 import { getSetting, setSetting } from '../store/economy.ts';
 import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade } from '../../../modules/trade/index.ts';
@@ -111,8 +111,11 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
   telemetry.on('disconnected', onDisconnect);
   // Conexiones en directo de las ventanas locales.
   const clients = new Map<ServerResponse, { since: string; agent: string }>();
-  // Límite de informes por dirección, por si una interfaz manda errores sin parar.
-  const clientLogHits = new Map<string, number[]>();
+  const desktop = desktopOperations(() => ({
+    config, store, tailer,
+    sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: uex.configured } },
+    devices: [...clients.values()],
+  }), () => uex.configured);
 
   // Idioma de la interfaz guardado; si no hay, el de Windows.
 
@@ -168,56 +171,21 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       if (path === '/api/desktop') {
         if (!isLoopback(req)) return json(res, 403, { error: tx('Solo desde este PC', 'Only from this PC') });
-        return json(res, 200, {
-          version: APP_VERSION,
-          gameDir: config.gameDir,
-          gameDirFound: config.gameDirFound,
-          dataDir: DATA_DIR,
-          status: tailer.status(),
-          // La configuración inicial no termina hasta que hay un token de UEX válido.
-          uexConfigured: uex.configured,
-        });
+        return json(res, 200, desktop.info());
       }
 
       // Informe de diagnóstico para mandarlo por correo si algo falla. Solo desde este PC: puede llevar el Game.log.
       if (path === '/api/diagnostics') {
         if (!isLoopback(req)) return json(res, 403, { error: tx('Solo desde este PC', 'Only from this PC') });
-        const { name, zip } = buildDiagnostics(
-          {
-            config,
-            store,
-            tailer,
-            sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: uex.configured } },
-            devices: [...clients.values()],
-          },
-          { gameLog: url.searchParams.get('gamelog') !== '0' },
-        );
+        const { name, zip } = desktop.diagnostics({ gameLog: url.searchParams.get('gamelog') !== '0' });
         console.log(`[diagnóstico] Informe creado: ${name} (${Math.round(zip.length / 1024)} KB)`);
         return send(res, 200, 'application/zip', zip, { 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
       }
 
       // Información de las ventanas locales y errores de su interfaz.
       if (path === '/api/client-log' && req.method === 'POST') {
-        const ip = req.socket.remoteAddress ?? '';
-        const now = Date.now();
-        const recent = (clientLogHits.get(ip) ?? []).filter((t) => now - t < 60_000);
-        if (recent.length >= 30) return json(res, 429, { ok: false });
-        clientLogHits.set(ip, [...recent, now]);
-        const body = (await readJson(req, 8192)) as { kind?: string; message?: unknown; detail?: unknown } | null;
-        if (!body || typeof body.message !== 'string') return json(res, 400, { ok: false });
-        const kind = body.kind === 'error' ? 'error' : 'hello';
-        const report = {
-          ts: new Date().toISOString(),
-          device: deviceName(req.headers['user-agent']),
-          kind,
-          message: body.message.slice(0, 600),
-          detail: typeof body.detail === 'string' ? body.detail.slice(0, 2000) : undefined,
-        } as const;
-        addClientReport(report);
-        const line = `[panel] ${report.device} · ${kind === 'error' ? 'error' : 'conexión'}: ${report.message}`;
-        if (kind === 'error') console.warn(`${line}${report.detail ? `\n${report.detail}` : ''}`);
-        else console.log(line);
-        return json(res, 200, { ok: true });
+        const result = desktop.report(await readJson(req, 8192), deviceName(req.headers['user-agent']));
+        return json(res, result.status, result.body);
       }
 
 
@@ -429,7 +397,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
     telemetry.off('disconnected', onDisconnect);
   });
   server.listen(config.port, '127.0.0.1');
-  return { server, live, preferences, history };
+  return { server, desktop, live, preferences, history };
 }
 
 // ---------------------------------------------------------------- auth

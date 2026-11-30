@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, screen, session, shell, Tray, utilityProcess, type UtilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, screen, shell, Tray, utilityProcess, type UtilityProcess } from 'electron';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { normalizeGameDir } from '../server/src/game/locate.ts';
@@ -95,17 +95,6 @@ function boot() {
   } catch {
     /* aún no existe */
   }
-  // Informe de diagnóstico: Windows pregunta dónde guardarlo (en Descargas por defecto) y luego se abre la carpeta.
-  session.defaultSession.on('will-download', (_e, item) => {
-    item.setSaveDialogOptions({
-      title: T('Guardar informe de diagnóstico', 'Save diagnostic report'),
-      defaultPath: join(app.getPath('downloads'), item.getFilename()),
-      filters: [{ name: 'ZIP', extensions: ['zip'] }],
-    });
-    item.once('done', (_ev, state) => {
-      if (state === 'completed') shell.showItemInFolder(item.getSavePath());
-    });
-  });
   screens = createScreens({
     file: join(app.getPath('userData'), 'screens.json'),
     url: () => `http://localhost:${PORT}/`,
@@ -507,7 +496,8 @@ function registerIpc() {
     && BrowserWindow.fromWebContents(e.sender) !== null);
   registerApplicationIpc(applicationRequests, e =>
     fromOurPage(e) && e.senderFrame === e.sender.mainFrame
-    && BrowserWindow.fromWebContents(e.sender) !== null);
+    && BrowserWindow.fromWebContents(e.sender) !== null,
+    () => T('Guardar informe de diagnóstico', 'Save diagnostic report'));
   ipcMain.handle('cg:choose-game-dir', async (e) => {
     if (!fromOurPage(e) || !win) return { ok: false, message: T('No permitido.', 'Not allowed.') };
     const r = await dialog.showOpenDialog(win, {

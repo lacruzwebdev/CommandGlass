@@ -1,12 +1,13 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
 import type { LiveMessage } from '../modules/live/index.ts';
+import type { ClientReportInput } from './diagnostics-ipc.ts';
 import type { ContactNoteRequest } from './contacts-ipc.ts';
 import type { HistoryQuery } from '../modules/history/index.ts';
 import type { HistoryOperation } from './history-ipc.ts';
 import type { PreferenceChange } from '../modules/preferences/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'contracts' | 'contract' | 'blueprints' | 'archiveHistory' | 'archiveSummary' | 'archiveYear' | HistoryOperation | 'map' | 'combat' | 'balance' | 'trade' | 'economy' | 'commodity' | 'marketToken' | 'ships' | 'shipDetail' | 'shipNames' | 'catalogItemName' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'preferences' | 'updatePreferences';
+export type ApplicationOperation = 'contracts' | 'contract' | 'blueprints' | 'archiveHistory' | 'archiveSummary' | 'archiveYear' | 'desktopInfo' | 'clientReport' | 'diagnostics' | HistoryOperation | 'map' | 'combat' | 'balance' | 'trade' | 'economy' | 'commodity' | 'marketToken' | 'ships' | 'shipDetail' | 'shipNames' | 'catalogItemName' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'preferences' | 'updatePreferences';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   preferences(): Promise<ApplicationResult>;
@@ -18,6 +19,9 @@ export interface ApplicationBridge {
   contract(id: string): Promise<ApplicationResult>;
   blueprints(): Promise<ApplicationResult>;
   map(): Promise<ApplicationResult>;
+  desktopInfo(): Promise<ApplicationResult>;
+  clientReport(report: ClientReportInput): Promise<ApplicationResult>;
+  saveDiagnostics(options: { gameLog: boolean }): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   combat(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;

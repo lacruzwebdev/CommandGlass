@@ -119,7 +119,7 @@ community.lookup = () => null;
 community.lastError = 'Simulated offline source';
 const contracts = createContracts(store, wiki, community);
 const archive = sqliteArchive(store, community, () => ships.resolver());
-const { server, live, preferences, history } = startServer({
+const { server, desktop, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
   telemetry, balance, trade, combat, ships, archive, contracts, contacts, map, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
@@ -143,7 +143,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, combat, ships, archive, contracts, contacts, preferences, history, map, ...capabilities });
+}, { telemetry, balance, trade, combat, ships, archive, contracts, contacts, desktop, preferences, history, map, ...capabilities });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');

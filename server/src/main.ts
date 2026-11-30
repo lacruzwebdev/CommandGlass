@@ -126,8 +126,8 @@ const archive = sqliteArchive(store, community, () => ships.resolver());
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
 const map = createMap(store, tailer, starmap);
 const contracts = createContracts(store, wiki, community);
-const { server, live, history, preferences } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ...economyCapabilities, combat, ships, archive, map, contracts, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, ...economyCapabilities, combat, ships, archive, map, contracts, contacts, history, preferences });
+const { server, desktop, live, history, preferences } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ...economyCapabilities, combat, ships, archive, map, contracts, contacts });
+if (parent) serveApplication(parent, { balance, trade, telemetry, ...economyCapabilities, combat, ships, archive, map, contracts, contacts, desktop, history, preferences });
 if (parent) serveLive(parent, live);
 
 server.on('listening', () => {

@@ -12,6 +12,10 @@ function post(kind: 'hello' | 'error', message: string, detail?: string) {
   if (seen.has(key)) return;
   seen.add(key);
   sent++;
+  if (window.commandglassApplication) {
+    void window.commandglassApplication.clientReport({ kind, message: message.slice(0, 600), detail: detail?.slice(0, 2000) }).catch(() => {});
+    return;
+  }
   void fetch('/api/client-log', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

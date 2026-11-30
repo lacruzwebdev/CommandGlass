@@ -8,6 +8,8 @@ import type { Ships } from '../../../modules/ships/index.ts';
 import { shipOperation } from './ships-ipc.ts';
 import type { Archive } from '../../../modules/archive/index.ts';
 import { validArchiveSession, validArchiveYear } from '../../../shared/archive-ipc.ts';
+import type { DesktopOperations } from './desktop-operations.ts';
+import { validDiagnosticsOptions } from '../../../shared/diagnostics-ipc.ts';
 import type { Contacts } from '../../../modules/contacts/index.ts';
 import { contactOperation } from './contacts/application.ts';
 import type { GameTelemetry } from '../game/telemetry.ts';
@@ -25,6 +27,7 @@ export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   trade: Trade;
   ships: Ships;
   archive?: Archive;
+  desktop?: DesktopOperations;
   contacts?: Contacts;
   history?: History;
   contracts?: ContractsApplication;
@@ -94,6 +97,10 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       else if (m.operation === 'archiveHistory' && m.request === undefined) result = operations.archiveHistory();
       else if (m.operation === 'archiveSummary' && validArchiveSession(m.request)) result = operations.archiveSummary(m.request);
       else if (m.operation === 'archiveYear' && validArchiveYear(m.request)) result = await operations.archiveYear(m.request);
+      else if (m.operation === 'desktopInfo' && deps.desktop) result = { status: 200, body: deps.desktop.info() };
+      else if (m.operation === 'clientReport' && deps.desktop) result = deps.desktop.report(m.request);
+      else if (m.operation === 'diagnostics' && deps.desktop && validDiagnosticsOptions(m.request))
+        result = { status: 200, body: deps.desktop.diagnostics(m.request) };
       else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else if (deps.contracts && ['contracts', 'contract', 'blueprints'].includes(m.operation ?? '')) result = contractsOperation(deps.contracts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
