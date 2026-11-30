@@ -3,6 +3,7 @@
 :is(.ship-column > h2,.ship-flight-header) { display: flex; align-items: center; gap: 12px; flex: none; min-height: 48px; padding: 8px 14px; color: var(--accent); border-top: 2px solid var(--accent); border-bottom: 1px solid var(--accent); background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
 :is(.ship-column > h2,.ship-flight-header h2)::after { content: ''; flex: 1 1 0; min-width: 0; height: 8px; background: repeating-linear-gradient(130deg, transparent 0 6px, var(--accent) 6px 8px); opacity: .45; mask-image: linear-gradient(to right, #000 65%, transparent); }
 .ship-column-content { display: flex; flex-direction: column; gap: 10px; padding: 10px; min-height: 0; overflow: auto; flex: 1; }
+.ship-console .ship-column { corner-shape: bevel; border-radius: 8px 0; overflow: clip; }
 .ship-console .mpad { corner-shape: bevel; border-radius: 8px 0; padding: 8px; width: 100%; }
 .ship-console .mpad:not(.danger) { --tone: var(--accent-rgb); }
 .ship-power { display: flex; flex-direction: column; gap: 8px; min-height: min-content; flex: 1; }
@@ -45,7 +46,7 @@
 .mx[data-mode] .ship-summary-row > .mx-toast { padding: 0 8px; font-size: 18px; }
 
 .ship-console { --cg-line:color-mix(in srgb,var(--accent) 40%,var(--seam)); }
-.ship-console :is(.ship-column>h2,.ship-flight-header) { padding:6px 10px; background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 23%,var(--panel)),var(--panel)); border:1px solid var(--cg-line); clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); letter-spacing:.09em;text-transform:uppercase;font-size:18px }
+.ship-console :is(.ship-column>h2,.ship-flight-header) { padding:6px 10px; background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 23%,var(--panel)),var(--panel)); border:1px solid var(--cg-line); clip-path:none; corner-shape:bevel; border-radius:8px 0 0; letter-spacing:.09em;text-transform:uppercase;font-size:18px }
 .ship-console .mpad { background-color:color-mix(in srgb,var(--accent) 7%,var(--panel));border-color:var(--cg-line) }
 .cg-flight-key { width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;text-align:left;gap:6px;padding:4px;line-height:1.1 }
 .cg-flight-key strong {font-size:clamp(15px,1vw,21px);overflow-wrap:anywhere}.cg-flight-key svg,.cg-ignition svg{color:var(--accent)}
