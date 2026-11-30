@@ -51,6 +51,20 @@ for (const layout of [
       expect(geometry.left).toBeLessThanOrEqual(2);
       expect(geometry.top).toBeLessThanOrEqual(2);
       expect(geometry.right).toBeLessThanOrEqual(2);
+      if (section === 'ahora') {
+        await heading.scrollIntoViewIfNeeded();
+        const corners = await heading.evaluate(el => {
+          const card = el.parentElement!;
+          const box = card.getBoundingClientRect();
+          const header = el.getBoundingClientRect();
+          return {
+            topLeft: card.contains(document.elementFromPoint(box.left + 1, box.top + 1)),
+            bottomRight: card.contains(document.elementFromPoint(box.right - 1, box.bottom - 1)),
+            separator: el.contains(document.elementFromPoint(header.right - 2, header.bottom - 2)),
+          };
+        });
+        expect(corners).toEqual({ topLeft: false, bottomRight: false, separator: true });
+      }
     }
   });
 }
