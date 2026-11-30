@@ -1,6 +1,7 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { WorkerRequests } from './worker-requests.ts';
 import { validTradeRequest } from '../shared/application-ipc.ts';
+import { registerShipsIpc } from './ships-ipc.ts';
 import { validContactName, validContactNote } from '../shared/contacts-ipc.ts';
 import { validPreferenceChange } from '../modules/preferences/index.ts';
 
@@ -14,6 +15,7 @@ export function registerApplicationIpc(requests: WorkerRequests, allowed: (event
       return requests.request(operation, request);
     });
   }
+  registerShipsIpc(requests, allowed);
   for (const operation of ['contacts', 'contact', 'contactNote'] as const) {
     ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
       if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };

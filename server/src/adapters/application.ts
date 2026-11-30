@@ -2,6 +2,8 @@ import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
 import { validTradeRequest, type ApplicationResult } from '../../../shared/application-ipc.ts';
 import { tx } from '../i18n.ts';
+import type { Ships } from '../../../modules/ships/index.ts';
+import { shipOperation } from './ships-ipc.ts';
 import type { Contacts } from '../../../modules/contacts/index.ts';
 import { contactOperation } from './contacts/application.ts';
 import type { GameTelemetry } from '../game/telemetry.ts';
@@ -12,6 +14,7 @@ export interface ApplicationDependencies {
   preferences?: Preferences;
   balance: GameBalance;
   trade: Trade;
+  ships: Ships;
   contacts?: Contacts;
   telemetry: Pick<GameTelemetry, 'touch' | 'snapshot' | 'debug'>;
 }
@@ -54,6 +57,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
         result = { status: 200, body: deps.preferences.update(m.request) };
       else if (m.operation === 'telemetry' || m.operation === 'telemetryDebug') result = operations.telemetry(m.operation === 'telemetryDebug');
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
+      else if (['ships', 'shipDetail', 'shipNames', 'catalogItemName'].includes(m.operation ?? '')) result = await shipOperation(m.operation!, m.request, deps.ships);
       else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };
     } catch {

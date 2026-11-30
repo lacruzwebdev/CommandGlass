@@ -19,6 +19,8 @@ import { Trade, type UexTerminal, type UexPrice } from '../../modules/trade/inde
 import { sqliteBalance } from '../../server/src/adapters/balance/sqlite.ts';
 import { serveApplication, type ApplicationPort } from '../../server/src/adapters/application.ts';
 import { serveLive } from '../../server/src/adapters/live-ipc.ts';
+import { createShips } from '../../server/src/adapters/ships.ts';
+import { emptyState } from '../../server/src/state/reducer.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 
@@ -70,12 +72,17 @@ const trade = new Trade({
   market, balance, acquireBalance: () => telemetry.touch(), channel: 'LIVE',
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
+const catalog = new WikiCatalog(dir);
+catalog.vehicleNames = async () => [{ className: 'ANVL_Arrow', name: 'Arrow', gameName: 'Anvil Arrow' }];
+catalog.ship = async () => null;
+catalog.itemName = async () => null;
+const ships = createShips(store, tailer, catalog);
 const contacts = new Contacts(sqliteContacts(store), () => null);
 const { server, live, preferences } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, contacts, uex: market,
+  telemetry, balance, trade, ships, contacts, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
-  wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
+  wiki: new WikiMissions(dir), catalog,
   community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
 });
 serveLive(parent, live);
@@ -95,7 +102,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, contacts, preferences });
+}, { telemetry, balance, trade, ships, contacts, preferences });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -163,7 +170,28 @@ parent.on('message', async ({ data }) => {
     stream!.close();
     await disconnected;
     stream = undefined;
-  } else if (command === 'stale') now += BALANCE_FRESHNESS_MS + 1;
+  } else if (command === 'ships-fixture') {
+    const state = emptyState();
+    state.startedAt = state.lastEventAt = `${new Date().getFullYear()}-01-01T12:00:00Z`;
+    const session = store.openSession('historical-ships', null, 1);
+    store.insertEvents(session.id, [{
+      ts: state.lastEventAt, type: 'ship.boarded', category: 'travel', importance: 1,
+      summary: 'Historical ship', data: { ship: 'Anvil Arrow', own: true },
+    }]);
+    store.updateSessionProgress(session.id, 0, 1, state);
+    telemetry.touch();
+    if (!stream) await once(game, 'stream');
+    const cls = Buffer.from('DRAK_Cutlass_Black');
+    const vehicle = Buffer.concat([Buffer.from([18, cls.length]), cls]);
+    const block = Buffer.concat([Buffer.from([18, vehicle.length]), vehicle]);
+    const payload = Buffer.concat([Buffer.from([26, block.length]), block]);
+    const header = Buffer.alloc(5);
+    header.writeUInt32BE(payload.length, 1);
+    const received = once(telemetry, 'frame');
+    stream!.write(Buffer.concat([header, payload]));
+    await received;
+  } else if (command === 'catalog-error') catalog.vehicleNames = async () => { throw new Error('Catalog source failed'); };
+  else if (command === 'stale') now += BALANCE_FRESHNESS_MS + 1;
   else if (command === 'market-error') mode = 'error';
   else if (command === 'market-delay') { mode = 'delay'; entered = false; }
   else if (command === 'market-waiting' && !entered) await new Promise<void>(resolve => { waiting = resolve; });
