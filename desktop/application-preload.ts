@@ -23,6 +23,10 @@ const application: ApplicationBridge = {
       void ipcRenderer.invoke('cg:live-unsubscribe', token).catch(() => {});
     };
   },
+  ships: () => ipcRenderer.invoke('cg:ships'),
+  shipDetail: className => ipcRenderer.invoke('cg:shipDetail', className),
+  shipNames: () => ipcRenderer.invoke('cg:shipNames'),
+  catalogItemName: className => ipcRenderer.invoke('cg:catalogItemName', className),
   contacts: () => ipcRenderer.invoke('cg:contacts'),
   contact: name => ipcRenderer.invoke('cg:contact', name),
   contactNote: request => ipcRenderer.invoke('cg:contactNote', request),
