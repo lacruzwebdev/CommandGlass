@@ -31,6 +31,9 @@ import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import type { LiveState } from '../state/reducer.ts';
 import { applicationOperations } from '../adapters/application.ts';
 import { createLiveData } from '../adapters/live.ts';
+import { createHistory } from '../adapters/history.ts';
+import { historyOperation } from '../adapters/history-application.ts';
+import { historyQuery } from '../../../shared/history-ipc.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -87,6 +90,7 @@ const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego es
 export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
+  const history = createHistory(store, () => tailer.status().sessionId);
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
   const onFrame = (frame: TelemetryFrame) => balance.receive(frame.actor?.uecBalance ?? null);
   const onDisconnect = () => balance.disconnect();
@@ -209,30 +213,12 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       if (path === '/api/state') return json(res, 200, live.snapshot());
 
-      if (path === '/api/overview') return json(res, 200, store.overview());
-
-      if (path === '/api/sessions') {
-        return json(res, 200, store.listSessions(Number(url.searchParams.get('limit') ?? 50)));
-      }
-
-      if (path === '/api/events') {
-        const p = url.searchParams;
-        const session = p.get('session');
-        const sessionId =
-          session === 'current' ? (tailer.status().sessionId ?? undefined) : session ? Number(session) : undefined;
-        return json(
-          res,
-          200,
-          store.queryEvents({
-            sessionId,
-            beforeId: p.get('before') ? Number(p.get('before')) : undefined,
-            limit: p.get('limit') ? Number(p.get('limit')) : 100,
-            minImportance: p.get('min') ? Number(p.get('min')) : undefined,
-            categories: p.get('cat')?.split(',').filter(Boolean),
-            search: p.get('q') ?? undefined,
-            mention: p.get('mention') ?? undefined,
-          }),
-        );
+      if (path === '/api/overview' || path === '/api/sessions' || path === '/api/events') {
+        const operation = path === '/api/overview' ? 'historyOverview' : path === '/api/sessions' ? 'historySessions' : 'historyEvents';
+        const request = operation === 'historyEvents' ? historyQuery(url.searchParams)
+          : operation === 'historySessions' ? Number(url.searchParams.get('limit') ?? 50) : undefined;
+        const result = historyOperation(history, operation, request);
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/missions') {
@@ -571,7 +557,7 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
     telemetry.off('disconnected', onDisconnect);
   });
   server.listen(config.port, '127.0.0.1');
-  return { server, live };
+  return { server, live, history };
 }
 
 // ---------------------------------------------------------------- auth

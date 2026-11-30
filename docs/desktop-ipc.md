@@ -2,7 +2,9 @@
 
 Balance and Trade routes use `window.commandglassApplication` in both preloads.
 React's `applicationRead` selects this bridge when present; IPC failure never
-falls back to HTTP. Other operations and resource loading still use HTTP/SSE.
+falls back to HTTP. History session/event/overview reads also use named IPC
+operations (see [history-ipc.md](history-ipc.md)). Remaining operations and
+resource loading still use HTTP/SSE during migration.
 
 Telemetry and Ship observations now use the named `telemetry()` and
 `telemetryDebug()` bridge operations. `client/src/telemetry-read.ts` is their

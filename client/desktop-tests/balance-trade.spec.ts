@@ -21,7 +21,7 @@ test('console and settings share worker Balance and Trade; HTTP equivalence and 
     await equivalentBalance();
     for (const p of pages) {
       expect(await p.evaluate(() => ({ node: typeof (globalThis as any).require, keys: Object.keys(window.commandglassApplication!) })))
-        .toEqual({ node: 'undefined', keys: ['balance', 'trade', 'subscribeLive', 'contacts', 'contact', 'contactNote', 'telemetry', 'telemetryDebug'] });
+        .toEqual({ node: 'undefined', keys: ['historySessions', 'historyOverview', 'historyEvents', 'balance', 'trade', 'subscribeLive', 'contacts', 'contact', 'contactNote', 'telemetry', 'telemetryDebug'] });
     }
     expect(await consolePage.evaluate(() => window.commandglassApplication!.trade({ scu: 'invalid' } as any)))
       .toMatchObject({ status: 400 });

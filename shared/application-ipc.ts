@@ -1,11 +1,16 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
 import type { LiveMessage } from '../modules/live/index.ts';
 import type { ContactNoteRequest } from './contacts-ipc.ts';
+import type { HistoryQuery } from '../modules/history/index.ts';
+import type { HistoryOperation } from './history-ipc.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug';
+export type ApplicationOperation = HistoryOperation | 'balance' | 'trade' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
+  historySessions(limit?: number): Promise<ApplicationResult>;
+  historyOverview(): Promise<ApplicationResult>;
+  historyEvents(query?: HistoryQuery): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
   subscribeLive(listener: (message: LiveMessage) => void): () => void;
