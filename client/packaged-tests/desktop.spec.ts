@@ -35,8 +35,14 @@ test('installed layout opens both sandboxed pages and shares preferences without
       env: { ...process.env, PORT: String(address.port), SC_GAME_DIR: game },
     });
     expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(true);
-    await expect.poll(() => app!.windows().some(page => page.url() === 'commandglass://app/desktop.html'), { timeout: 25_000 }).toBe(true);
-    const settings = app.windows().find(page => page.url() === 'commandglass://app/desktop.html')!;
+    // The temporary storage-migration document also uses the settings URL.
+    const settingsWindow = async () => {
+      for (const page of app!.windows()) {
+        if (page.url() === 'commandglass://app/desktop.html' && await page.locator('#root').isVisible().catch(() => false)) return page;
+      }
+    };
+    await expect.poll(settingsWindow, { timeout: 25_000 }).toBeDefined();
+    const settings = (await settingsWindow())!;
     await expect(settings).toHaveURL('commandglass://app/desktop.html');
     await expect(settings.locator('#root')).not.toBeEmpty();
     expect(await settings.evaluate(() => localStorage.getItem('cg-alert-sound'))).toBe('1');
