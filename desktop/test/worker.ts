@@ -230,6 +230,10 @@ parent.on('message', async ({ data }) => {
     const received = once(tailer, 'events');
     appendFileSync(log, `<${ts}> [Notice] <SHUDEvent_OnNotification> Added notification "Received Blueprint: Live IPC ${ts}: " [1] to queue. New queue size: 1, MissionId: [], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]\n`);
     await received;
+  } else if (command === 'log-quit') {
+    const received = once(tailer, 'events');
+    appendFileSync(log, `<${new Date(now).toISOString()}> [Notice] <SystemQuit> reason=User requested quit [System]\n`);
+    await received;
   } else if (command === 'history-seed') {
     const archive = join(dir, 'Game Build(10000058) 27 Nov 26 (12 00 00).log');
     writeFileSync(archive, Array.from({ length: value || 125 }, (_, i) =>
