@@ -18,6 +18,18 @@ export async function startDesktop(options: { bootDelayMs?: number; archive?: bo
       },
     });
     const launched = app;
+    let startupErrors = '';
+    const capture = (chunk: Buffer) => { startupErrors = (startupErrors + chunk.toString()).slice(-4000); };
+    launched.process().stderr?.on('data', capture);
+    try {
+      await expect.poll(() => launched.windows().length, {
+        message: 'Console and settings must open before the fixture is usable', timeout: 25_000,
+      }).toBe(2);
+    } catch (error) {
+      throw new Error(`Desktop windows failed to open: ${startupErrors}`, { cause: error });
+    } finally {
+      launched.process().stderr?.off('data', capture);
+    }
     await expect.poll(() => launched.evaluate(() => ({
       directory: (globalThis as any).fixtureDirectory,
       control: typeof (globalThis as any).fixtureControl,

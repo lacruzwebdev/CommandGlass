@@ -10,8 +10,8 @@ test('delayed desktop startup returns usable controls and removes its profile on
     directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
     expect(typeof directory).toBe('string');
     expect(existsSync(directory)).toBe(true);
+    expect(desktop.app.windows()).toHaveLength(2);
     await desktop.control('telemetry-zero');
-    await expect.poll(() => desktop.app.windows().length).toBe(2);
     const page = desktop.app.windows()[0]!;
     await page.waitForFunction(() => Boolean(window.commandglassApplication));
     expect((await page.evaluate(() => window.commandglassApplication!.telemetry())).body)
