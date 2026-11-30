@@ -10,6 +10,23 @@ export interface HidTransport {
   open(path: string): HidDevice;
 }
 
+// Each RGB channel is three bits; the VKB stores red in the lowest bits.
+const steady = 1 << 18;
+const blinking = 3 << 18;
+const green = 7 << 3;
+const blue = 7 << 6;
+const amber = (3 << 3) | 7;
+
+function qdrvValue(state: number | undefined) {
+  switch (state) {
+    case 1: return steady | blue;
+    case 2: return steady | green;
+    case 3: case 5: return blinking | amber;
+    case 4: case 6: return steady | amber;
+    default: return steady;
+  }
+}
+
 function featureReport(entries: readonly { led: number; value: number }[]) {
   const report = Buffer.alloc(129);
   report.set([0x59, 0xa5, 0x0a]);
@@ -32,12 +49,28 @@ function featureReport(entries: readonly { led: number; value: number }[]) {
   return report;
 }
 
+function indicators(vehicle: TelemetryFrame['vehicle']) {
+  const gear = vehicle?.gear;
+  const moving = gear === 2 || gear === 4;
+  const value = moving ? blinking | green : gear === 3 ? steady | green : steady;
+  const entries = [17, 18, 19].map(led => ({ led, value }));
+  const power = vehicle?.power;
+  // Telemetry power fields: weapons, engines, shield generators.
+  for (const [i, powered] of [power?.[2], power?.[1], power?.[7]].entries()) {
+    entries.push({ led: 14 + i, value: steady | (powered ? green : 0) });
+  }
+  entries.push({ led: 10, value: qdrvValue(vehicle?.annunciators[5]) });
+  return entries;
+}
+
 export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
   let device: HidDevice | undefined;
   let path: string | undefined;
   let release: (() => void) | undefined;
-  let previous: number | undefined;
-  let gear = 0;
+  const off = indicators(null);
+  let current = off;
+  let previous: typeof current | undefined;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
   function close() {
     release?.();
     release = undefined;
@@ -46,24 +79,22 @@ export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
     previous = undefined;
     path = undefined;
   }
-  function write(gear: number, force = false) {
-    const moving = gear === 2 || gear === 4;
-    const green = moving || gear === 3 ? 7 : 0;
-    const mode = moving ? 3 : 1;
-    const value = (mode << 18) | (green << 3);
-    if (!device || (!force && value === previous)) return;
-    device.sendFeatureReport(featureReport([17, 18, 19].map(led => ({ led, value }))));
-    previous = value;
-  }
-  function update(next: number) {
-    if (next === gear) return;
-    gear = next;
+  function update(next: typeof current) {
+    if (next.every((entry, i) => entry.value === current[i]?.value)) return;
+    current = next;
     if (device) refresh();
   }
   function frame({ vehicle }: TelemetryFrame) {
-    if (vehicle) update(vehicle.gear);
+    if (!vehicle) return;
+    clearTimeout(expiry);
+    expiry = setTimeout(disconnected, 2000);
+    expiry.unref();
+    update(indicators(vehicle));
   }
-  function disconnected() { update(0); }
+  function disconnected() {
+    clearTimeout(expiry);
+    update(off);
+  }
   function uniquePath() {
     const matches = hid.devices().filter(d =>
       d.vendorId === 0x231d && d.productId === 0x0205 && d.product?.includes('EVO L SEM'));
@@ -79,7 +110,10 @@ export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
         path = next;
         release = source.retain();
       }
-      write(gear);
+      if (device && current !== previous) {
+        device.sendFeatureReport(featureReport(current));
+        previous = current;
+      }
     } catch { close(); }
   }
   source.on('frame', frame);
@@ -89,10 +123,11 @@ export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
   poll.unref();
   return () => {
     clearInterval(poll);
+    clearTimeout(expiry);
     source.off('frame', frame);
     source.off('disconnected', disconnected);
     try {
-      if (device && path === uniquePath()) write(0, true);
+      if (device && path === uniquePath()) device.sendFeatureReport(featureReport(off));
     } catch { /* Best effort if unplugged or hidden during shutdown. */ }
     close();
   };
