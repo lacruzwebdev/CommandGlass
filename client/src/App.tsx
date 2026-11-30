@@ -185,9 +185,8 @@ function TopBar({ title, theme }: { title: string; theme: ManufacturerTheme }) {
         <span className="pill"><span className={`dot ${dot}`} /> {text}</span>
         {state?.player.name && <span className="pill"><UserRound size={16} strokeWidth={1.6} aria-hidden /> {state.player.name}</span>}
         <AlertSoundButton />
-        <GameFocusDot />
         <span className="pill clock">
-          <strong>{hhmm(now)}</strong>
+          <span className="clock-reading"><GameFocusDot /><strong>{hhmm(now)}</strong></span>
           <small>{t('Hora local', 'Local time')}</small>
         </span>
       </div>

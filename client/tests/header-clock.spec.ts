@@ -44,6 +44,10 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
         await expect(dot).toBeVisible();
         await expect(dot).toHaveText('');
         await expect(dot).not.toHaveAttribute('title');
+        const indicator = (await dot.boundingBox())!;
+        const bell = (await page.locator('.alert-sound').boundingBox())!;
+        expect(indicator.x).toBeGreaterThanOrEqual(bell.x + bell.width);
+        expect(indicator.x + indicator.width).toBeLessThanOrEqual(baseline!.x);
         expect(await value.boundingBox()).toEqual(baseline);
         await expect(clock).toBeInViewport({ ratio: 1 });
       }

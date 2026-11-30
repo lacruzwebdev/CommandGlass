@@ -15,7 +15,8 @@ test('Ship presents four permanent columns and native Power controls beside obse
   const labels = ['Increase Weapons', 'Decrease Weapons', 'Increase Engines', 'Decrease Engines', 'Increase Shields', 'Decrease Shields',
     'Reset allocation', 'Main power', 'Toggle power: Engines · Unpowered', 'Flight Ready',
     'Toggle power: Weapons · Unpowered', 'Toggle power: Shields · Unpowered'];
-  await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: ids.map((id, index) => ({
+  const limits = ids.slice(0, 6).map(id => id.replace(/increase$/, 'max').replace(/decrease$/, 'min'));
+  await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: [...ids, ...limits].map((id, index) => ({
     id, label: labels[index], keys: 'a', sendable: true, mode: 'tap', plan: { holdMs: 50 },
   })) }] } } }));
   await page.goto('/#mandos');
@@ -38,6 +39,13 @@ test('Ship presents four permanent columns and native Power controls beside obse
     await button.click();
   }
   expect(state.requests).toEqual(ids.map(id => ({ id, phase: 'tap', confirm: false })));
+  for (const [index, label] of labels.slice(0, 6).entries()) {
+    const id = limits[index];
+    const button = power.getByRole('button', { name: label, exact: true });
+    await button.click({ delay: 600 });
+    await expect.poll(() => state.requests.slice(ids.length)).toEqual([{ id, phase: 'tap', confirm: false }]);
+    state.requests.splice(ids.length);
+  }
   await expect(power.getByRole('button', { name: 'Toggle power: Engines · Unpowered', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
 });

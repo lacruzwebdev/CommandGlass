@@ -2,6 +2,7 @@ import { applicationBody } from '../application.ts';
 import { Activity, Crosshair, FileText, MapPin, Rocket, ShieldAlert, ShieldCheck, Target } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ContractGains } from '../components/ContractGains.tsx';
+import { BlockHeader } from '../components/BlockHeader.tsx';
 import { EventRow } from '../components/EventRow.tsx';
 import { useLang } from '../lang.tsx';
 import { duration, hhmm, n } from '../format.ts';
@@ -74,7 +75,7 @@ export function Ahora() {
       </div>
 
       <div className="panel now-events" role="region" aria-label={t('Bitácora en directo', 'Live logbook')} tabIndex={0}>
-        <div className="label"><Activity size={14} aria-hidden /> {t('Bitácora en directo', 'Live logbook')}</div>
+        <BlockHeader icon={Activity}>{t('Bitácora en directo', 'Live logbook')}</BlockHeader>
         {feedStatus === 'loading' && <div className="empty" role="status">{t('Cargando eventos recientes…', 'Loading recent events…')}</div>}
         {feedStatus === 'error' && <div role="alert">
           <p>{t('No se pudieron cargar los eventos recientes.', 'Could not load recent events.')}</p>
@@ -94,7 +95,7 @@ function LocationCard({ s }: { s: LiveState }) {
   const loc = s.location;
   return (
     <div className="panel" role="region" aria-label={t('Ubicación', 'Location')} tabIndex={0}>
-      <div className="label"><MapPin size={14} aria-hidden /> {t('Ubicación', 'Location')}</div>
+      <BlockHeader icon={MapPin}>{t('Ubicación', 'Location')}</BlockHeader>
       {loc ? (
         <>
           <div className="big">{loc.name}</div>
@@ -118,9 +119,7 @@ function ZoneCard({ s }: { s: LiveState }) {
   const lawless = !!j?.lawless;
   return (
     <div className={`panel ${lawless ? 'warn' : s.armistice ? 'safe' : ''}`} role="region" aria-label={t('Jurisdicción', 'Jurisdiction')} tabIndex={0}>
-      <div className="label">
-        {lawless ? <ShieldAlert size={14} aria-hidden /> : <ShieldCheck size={14} aria-hidden />} {t('Jurisdicción', 'Jurisdiction')}
-      </div>
+      <BlockHeader icon={lawless ? ShieldAlert : ShieldCheck}>{t('Jurisdicción', 'Jurisdiction')}</BlockHeader>
       <div className="big">{j ? (lawless ? t('Sin ley', 'Lawless') : j.name) : '—'}</div>
       <div className="sub" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
         {s.armistice && <span className="badge green">{t('Armisticio', 'Armistice Zone')}</span>}
@@ -137,7 +136,7 @@ function ShipCard({ s }: { s: LiveState }) {
   const ship = s.ship;
   return (
     <div className="panel" role="region" aria-label={t('Nave', 'Ship')} tabIndex={0}>
-      <div className="label"><Rocket size={14} aria-hidden /> {t('Nave', 'Ship')}</div>
+      <BlockHeader icon={Rocket}>{t('Nave', 'Ship')}</BlockHeader>
       {ship ? (
         <>
           <div className="big">{ship.name}</div>
@@ -159,7 +158,7 @@ function MissionsCard({ s }: { s: LiveState }) {
   const { t } = useLang();
   return (
     <div className="panel now-missions" role="region" aria-label={t('Contratos activos', 'Active contracts')} tabIndex={0}>
-      <div className="label"><FileText size={14} aria-hidden /> {t('Contratos activos', 'Active contracts')} · {s.missions.length}</div>
+      <BlockHeader icon={FileText}>{t('Contratos activos', 'Active contracts')} · {s.missions.length}</BlockHeader>
       {s.missions.length === 0 && (
         <div className="empty">{t('Ningún contrato activo. Acepta uno en el mobiGlas del juego.', 'No active contracts. Accept one from your in-game mobiGlas.')}</div>
       )}
@@ -188,9 +187,7 @@ function SessionCard({ s }: { s: LiveState }) {
   const st = s.stats;
   return (
     <div className="panel now-session" role="region" aria-label={t('Esta sesión', 'This session')} tabIndex={0}>
-      <div className="label">
-        <Crosshair size={14} aria-hidden /> {t('Esta sesión', 'This session')} {s.startedAt && `· ${duration(s.startedAt, s.endedAt)}`}
-      </div>
+      <BlockHeader icon={Crosshair}>{t('Esta sesión', 'This session')} {s.startedAt && `· ${duration(s.startedAt, s.endedAt)}`}</BlockHeader>
       <div className="sub now-shard">Shard · {s.shard?.label ?? '—'}</div>
       <div className="stat-grid">
         <Stat v={st.missionsCompleted} k={t('Contratos completados', 'Contracts completed')} tone="good" />

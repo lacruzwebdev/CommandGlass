@@ -3,7 +3,7 @@ import { blockFresh, useTelemetry, type Vehicle } from '../telemetry.ts';
 import './mfd.css';
 import './mfd-energy.css';
 
-export interface MfdActionProps { btn: { id: string }; label?: string; fallbackLabel?: string; children?: ReactNode }
+export interface MfdActionProps { btn: { id: string; longPressId?: string }; label?: string; fallbackLabel?: string; children?: ReactNode }
 export type MfdAction = ComponentType<MfdActionProps>;
 export interface ObservedShip { vehicle: Vehicle | null; freshness: 'missing' | 'stale' | 'live' }
 const ShipContext = createContext<ObservedShip>({ vehicle: null, freshness: 'missing' });

@@ -37,7 +37,7 @@ for (const [kind, duration] of [['confirmation', 4000], ['warning', 8000], ['con
 
 test('pointer and keyboard pauses are combined and resume remaining time, never a fresh window', async ({ page }) => {
   await setup(page);
-  await emit(page, 'alerts', [alert('paused')]);
+  await emit(page, 'alerts', [alert('paused', 'danger')]);
   const notice = page.getByRole('alert', { name: 'Notice' });
   await expect(notice).toBeVisible();
   await page.clock.runFor(3000);
@@ -92,10 +92,8 @@ test('all three sources stack LIFO without dropping entries or moving controls',
   await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('Report latest');
   await expect(page.getByRole('button', { name: 'Dismiss alert' })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'View briefing' })).toHaveCount(0);
-  await page.clock.runFor(60000);
+  await page.clock.runFor(8100);
   expect(await geometry()).toEqual(baseline);
-  await page.getByRole('button', { name: 'Dismiss alert' }).focus();
-  await page.keyboard.press('Enter');
   await expect(status).toContainText('Contract two');
   await status.getByRole('button', { name: 'Dismiss alert' }).focus();
   await page.keyboard.press('Enter');

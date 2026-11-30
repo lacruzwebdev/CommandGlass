@@ -267,6 +267,10 @@ function buildCatalog(
       const raw = o ? o.keyboard : a.keyboard;
       const mode = o?.mode ?? a.mode;
       const combo = parseCombo(raw);
+      // These six Hold bindings share keys with the short allocation taps, but
+      // the stock catalogue leaves their activation mode empty.
+      const planMode = !mode && /^spaceship_power\.v_engineering_assignment_(weapons|engine|shields)_(max|min)$/.test(id)
+        ? 'delayed_hold' : mode;
       return {
         id,
         map: m.name,
@@ -277,7 +281,7 @@ function buildCatalog(
         keyLabels: combo?.keys.map((k) => keyLabel(k, lang)) ?? [],
         sendable: Boolean(combo?.sendable),
         mode,
-        plan: planFor(mode, c.modes[mode], o?.multiTap),
+        plan: planFor(planMode, c.modes[planMode], o?.multiTap),
         custom: Boolean(o),
       };
     }),

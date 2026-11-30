@@ -7,12 +7,13 @@
   clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
   font-size: 18px; letter-spacing: .09em; text-transform: uppercase;
 }
-.block-header::after {
+.mx .block-header::after {
   content: ''; flex: 1 1 0; min-width: 12px; height: 8px;
   background: repeating-linear-gradient(130deg, transparent 0 6px, var(--accent) 6px 8px);
   opacity: .45; mask-image: linear-gradient(to right, #000 65%, transparent);
 }
-.block-header > svg { flex: none; }
+.block-header > svg { flex: none; width: 22px; height: 22px; }
+button.block-header { corner-shape: bevel; border-radius: 8px 0; clip-path: none; }
 .block-header-plain::after { content: none; background: none; }
 :root .panel.headed-panel {
   padding: 0;

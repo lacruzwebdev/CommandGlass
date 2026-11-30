@@ -33,8 +33,8 @@ export function ShipPower({ action: Action }: { action: MfdAction }) {
           unknown: t('Sin datos', 'No data'),
         }[state] + (stale ? ' · ' + t('Lectura desactualizada', 'Stale reading') : '');
         return <div className="ship-power-track" key={plus}>
-        <div className="ship-power-step"><Action btn={{ id: plus }} label={t(`Aumentar ${label}`, `Increase ${label}`)} /><PowerChevron /></div>
-        <div className="ship-power-step"><Action btn={{ id: minus }} label={t(`Disminuir ${label}`, `Decrease ${label}`)} /><PowerChevron down /></div>
+        <div className="ship-power-step"><Action btn={{ id: plus, longPressId: plus.replace(/_increase$/, '_max') }} label={t(`Aumentar ${label}`, `Increase ${label}`)} /><PowerChevron /></div>
+        <div className="ship-power-step"><Action btn={{ id: minus, longPressId: minus.replace(/_decrease$/, '_min') }} label={t(`Disminuir ${label}`, `Decrease ${label}`)} /><PowerChevron down /></div>
         <Action btn={{ id: toggle }} label={t(`Alternar alimentación: ${label}`, `Toggle power: ${label}`) + " · " + description}><span className="channel-toggle-face" data-state={state} data-stale={stale || undefined}><span className="power-channel-glyph" role="img" aria-label={label} style={{ maskImage: `url(/icons/power/${icon}.png)` }} />{stale && <small className="observation-stale">{t('Desactualizado', 'Stale')}</small>}</span></Action>
       </div>; })}
     </div>

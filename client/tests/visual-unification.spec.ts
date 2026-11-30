@@ -32,7 +32,7 @@ test('Balance uses the POWER header finish and retains its balance reading', asy
   const title = panel.getByRole('heading', { name: 'Balance', exact: true });
   await expect(title).toBeVisible();
   expect(await title.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
-  expect(await title.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toContain('repeating-linear-gradient');
+  expect(await title.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toBe('none');
   await expect(panel.getByText('Not available', { exact: true }).first()).toBeVisible();
 });
 
@@ -66,11 +66,10 @@ test('mixed notices are LIFO, retain remaining time and survive navigation', asy
   await page.clock.runFor(5000);
   await emit('alerts', [{ id: 'C', kind: 'crime', level: 'danger', title: 'Error C', ts: new Date().toISOString() }]);
   await expect(page.getByText('Error C', { exact: true })).toBeVisible();
-  await page.clock.runFor(60000);
+  await page.clock.runFor(7900);
   await expect(page.getByText('Error C', { exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Trade', exact: true }).click();
-  await page.getByRole('button', { name: 'Dismiss alert', exact: true }).focus();
-  await page.keyboard.press('Enter');
+  await page.clock.runFor(100);
   await expect(page.getByText('Contract B', { exact: true })).toBeVisible();
   await page.clock.runFor(8900);
   await expect(page.getByText('Contract B', { exact: true })).toBeVisible();

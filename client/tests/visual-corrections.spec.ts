@@ -131,12 +131,12 @@ test('contract records omit stripes but retain expansion and decorated summaries
   const record = page.getByRole('region', { name: 'Contract records' }).getByRole('button').first();
   await expect(record).toBeVisible();
   expect(await record.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toBe('none');
-  expect(await record.evaluate(el => getComputedStyle(el).clipPath)).not.toBe('none');
+  expect(await record.evaluate(el => getComputedStyle(el).getPropertyValue('corner-shape'))).toContain('bevel');
   await record.click();
   await expect(record).toHaveAttribute('aria-expanded', 'true');
   await record.click();
   await expect(record).toHaveAttribute('aria-expanded', 'false');
-  expect(await page.getByRole('heading', { name: 'Your history' }).evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toContain('repeating-linear-gradient');
+  expect(await page.getByRole('heading', { name: 'Your history' }).evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toBe('none');
 });
 
 test('open emergency covers stay above notices and accept touch and keyboard', async ({ page }) => {

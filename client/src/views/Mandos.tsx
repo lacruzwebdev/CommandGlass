@@ -12,6 +12,7 @@ import { ControlsCancellation, useControlsCancellation } from '../controls/cance
 
 interface Btn {
   id: string;
+  longPressId?: string;
   tone?: 'accent' | 'green' | 'red' | 'amber' | 'violet';
   big?: boolean;
   danger?: boolean;
@@ -103,11 +104,12 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   const timer = useRef<number | undefined>(undefined);
   const held = useRef(false);
   const arming = useRef(false);
+  const skipClick = useRef(false);
   const generation = useRef(0);
   const queued = useRef<AbortController | null>(null);
-  const press = (phase: 'down' | 'tap', confirm = false) => {
+  const press = (phase: 'down' | 'tap', confirm = false, id = btn.id) => {
     queued.current ??= new AbortController();
-    return send(btn.id, phase, confirm, queued.current.signal);
+    return send(id, phase, confirm, queued.current.signal);
   };
   useControlsCancellation(() => {
     generation.current++;
@@ -115,6 +117,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
     queued.current = null;
     setPhase('idle');
     window.clearTimeout(timer.current);
+    if (arming.current && btn.longPressId) skipClick.current = true;
     arming.current = false;
     if (held.current) {
       held.current = false;
@@ -125,7 +128,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   if (!btn.id) return <span className="mx-gap" aria-hidden />;
   const action = byId.get(btn.id);
   const avail = availability(action);
-  const continuous = avail === 'ok' && !btn.danger && action?.mode === 'hold';
+  const continuous = avail === 'ok' && !btn.danger && !btn.longPressId && action?.mode === 'hold';
   const label = labelOverride ?? (action ? cleanLabel(action.label) : fallbackLabel ?? btn.id.split('.').pop() ?? btn.id);
   const settle = (r: SendResult, started: number) => {
     if (started !== generation.current) return;
@@ -145,6 +148,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
     else notify('warn', t('Esta acción no existe en esta versión del juego.', "This action doesn't exist in this version of the game."));
   };
   const onClick = async () => {
+    if (skipClick.current) { skipClick.current = false; return; }
     if (avail !== 'ok') return explain();
     if (continuous || btn.danger || phase === 'busy') return;
     window.clearTimeout(timer.current);
@@ -153,10 +157,21 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
     settle(await press('tap'), started);
   };
   const onDown = () => {
-    if (avail !== 'ok' || (!btn.danger && !continuous) || held.current || arming.current) return;
+    if (held.current || arming.current) return;
+    skipClick.current = false;
+    if (avail !== 'ok' || (!btn.danger && !continuous && !btn.longPressId)) return;
     window.clearTimeout(timer.current);
     const started = ++generation.current;
-    if (btn.danger) {
+    if (btn.longPressId) {
+      const id = btn.longPressId;
+      arming.current = true;
+      timer.current = window.setTimeout(async () => {
+        arming.current = false;
+        skipClick.current = true;
+        setPhase('busy');
+        settle(await press('tap', false, id), started);
+      }, 500);
+    } else if (btn.danger) {
       arming.current = true;
       setPhase('arming');
       timer.current = window.setTimeout(async () => {
@@ -176,13 +191,17 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
       arming.current = false;
       window.clearTimeout(timer.current);
       setPhase('idle');
-      notify('warn', t('Has soltado antes de tiempo: no se ha enviado nada.', 'Released too early: nothing was sent.'));
+      if (btn.danger) notify('warn', t('Has soltado antes de tiempo: no se ha enviado nada.', 'Released too early: nothing was sent.'));
     } else if (held.current) {
       generation.current++;
       held.current = false;
       setPhase('idle');
       void send(btn.id, 'up');
     }
+  };
+  const cancelGesture = () => {
+    if (btn.longPressId && arming.current) skipClick.current = true;
+    onUp();
   };
   let badge: string | null = null;
   if (avail === 'none') badge = t('Sin tecla', 'Unbound');
@@ -197,17 +216,18 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
       aria-disabled={((labelOverride || fallbackLabel) && avail !== 'ok') || undefined}
       className={classes}
       style={{ ...style, ...(action ? { ['--hold' as string]: `${Math.max(action.plan.holdMs, 300)}ms` } : {}) }}
-      onClick={onClick} onPointerDown={onDown} onPointerUp={onUp} onPointerLeave={onUp} onPointerCancel={onUp} onBlur={onUp}
+      onClick={onClick} onPointerDown={e => { if (e.button === 0) onDown(); }} onPointerUp={onUp} onPointerLeave={cancelGesture} onPointerCancel={cancelGesture} onBlur={cancelGesture}
       onKeyDown={e => {
-        if ((e.key === ' ' || e.key === 'Enter') && (continuous || btn.danger)) {
+        if ((e.key === ' ' || e.key === 'Enter') && (continuous || btn.danger || btn.longPressId)) {
           e.preventDefault();
           if (!e.repeat) onDown();
-        } else if (e.key === 'Escape') onUp();
+        } else if (e.key === 'Escape') cancelGesture();
       }}
       onKeyUp={e => {
-        if ((e.key === ' ' || e.key === 'Enter') && (continuous || btn.danger)) {
+        if ((e.key === ' ' || e.key === 'Enter') && (continuous || btn.danger || btn.longPressId)) {
           e.preventDefault();
           onUp();
+          if (btn.longPressId) void onClick();
         }
       }}
       onContextMenu={(e) => e.preventDefault()} title={action?.description ?? undefined}

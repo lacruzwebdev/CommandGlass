@@ -103,7 +103,7 @@ export function AlertCenter() {
     fresh.forEach((a) => seen.current.add(a.id));
     for (const a of [...fresh].reverse()) {
       const Icon = ICON[a.kind] ?? (a.kind.startsWith('hostile') ? ShieldAlert : Bell);
-      push({ id: `alert-${a.id}`, level: a.level, content: dismiss => <>
+      push({ id: `alert-${a.id}`, level: a.level, duration: a.level === 'danger' ? 8000 : undefined, content: dismiss => <>
         <div className="toast-head"><Icon size={20} aria-hidden />{t('Avisos', 'Alerts')}</div>
         <a className="alert-text" href={a.href ?? undefined} onClick={dismiss}>
           <strong>{a.title}</strong>{a.body && <span>{a.body}</span>}
