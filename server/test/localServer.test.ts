@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { startServer } from '../src/api/server.ts';
 import { BindingsService } from '../src/game/bindings.ts';
+import { Controls } from '../../modules/controls/index.ts';
+import { getLang } from '../src/i18n.ts';
 import { WikiCatalog } from '../src/game/catalog.ts';
 import { KeySender } from '../src/game/keysender.ts';
 import { GameStarmap } from '../src/game/starmap.ts';
@@ -40,8 +42,7 @@ test('servidor local: paneles sin emparejar, solo loopback y protección de Host
       market: uex, balance, acquireBalance: () => telemetry.touch(),
       context: () => tradeContext(tailer, store), channel: dir.split(/[\\/]/).pop()!.toUpperCase(),
     }),
-    bindings: new BindingsService(dir, dir),
-    keys: new KeySender(dir),
+    controls: new Controls(new BindingsService(dir, dir), new KeySender(dir), getLang),
     wiki: new WikiMissions(dir),
     catalog: new WikiCatalog(dir),
     community: new CommunityContracts(dir, dir),

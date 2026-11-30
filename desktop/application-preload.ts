@@ -4,6 +4,9 @@ import type { LiveMessage } from '../modules/live/index.ts';
 
 let sequence = 0;
 const application: ApplicationBridge = {
+  controlCatalog: () => ipcRenderer.invoke('cg:controlCatalog'),
+  controlFocus: () => ipcRenderer.invoke('cg:controlFocus'),
+  controlSend: request => ipcRenderer.invoke('cg:controlSend', request),
   preferences: () => ipcRenderer.invoke('cg:preferences'),
   updatePreferences: change => ipcRenderer.invoke('cg:updatePreferences', change),
   historySessions: limit => ipcRenderer.invoke('cg:historySessions', limit),

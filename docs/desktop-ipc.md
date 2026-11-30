@@ -83,6 +83,22 @@ exercises both preloads, HTTP equivalence, the active Archive consumer,
 independent gRPC telemetry/Auto, rejected identifiers/origins, source failures
 and worker loss. Desktop output and ports remain isolated by the existing harness.
 
+### Controls
+
+`controlCatalog()`, `controlFocus()` and `controlSend({ id, phase, confirm })`
+are the only Controls preload operations. The worker resolves the user's
+binding, sendability, press plan and confirmation through `modules/controls`;
+HTTP delegates to the same instance. Release uses the original hold even
+after catalogue or focus loss. Delivery does not update telemetry.
+
+Electron owns the keyboard helper for each worker generation. Worker exit or
+replacement closes the helper's stdin; the helper releases its outstanding
+scan codes before exiting. The supervisor rejects input while a previous
+helper drains. Lost acknowledgements are indeterminate and never replayed.
+`client/desktop-tests/controls.spec.ts` exercises real Electron and the
+PowerShell protocol with simulated Win32 input and gRPC game observations.
+Physical keyboard delivery inside Star Citizen is a separate validation.
+
 ## Combat (#60)
 
 `modules/combat` owns historical aggregation, ranking, corpse-burst deduplication

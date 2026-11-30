@@ -1,8 +1,9 @@
 import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Combat } from '../../../modules/combat/index.ts';
 import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
-import { validTradeRequest, validCommodityId, validMarketToken, type ApplicationResult } from '../../../shared/application-ipc.ts';
+import { validControlRequest, validTradeRequest, validCommodityId, validMarketToken, type ApplicationResult } from '../../../shared/application-ipc.ts';
 import { economyOperations, type EconomyCapabilities } from './economy.ts';
+import { sendControl } from './controls.ts';
 import { tx } from '../i18n.ts';
 import type { Ships } from '../../../modules/ships/index.ts';
 import { shipOperation } from './ships-ipc.ts';
@@ -14,6 +15,7 @@ import type { Contacts } from '../../../modules/contacts/index.ts';
 import { contactOperation } from './contacts/application.ts';
 import type { GameTelemetry } from '../game/telemetry.ts';
 import { telemetryRead } from './telemetry.ts';
+import type { Controls } from '../../../modules/controls/index.ts';
 import { validPreferenceChange, type Preferences } from '../../../modules/preferences/index.ts';
 import type { History } from '../../../modules/history/index.ts';
 import { historyOperation } from './history-application.ts';
@@ -29,6 +31,7 @@ export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   archive?: Archive;
   desktop?: DesktopOperations;
   contacts?: Contacts;
+  controls?: Controls;
   history?: History;
   contracts?: ContractsApplication;
   map?: MapApplication;
@@ -81,6 +84,9 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
     let result: ApplicationResult;
     try {
       if (m.operation === 'balance') result = operations.balance();
+      else if (deps.controls && m.operation === 'controlSend' && validControlRequest(m.request)) result = await sendControl(deps.controls, m.request);
+      else if (deps.controls && m.request === undefined && m.operation === 'controlCatalog') result = { status: 200, body: deps.controls.catalog() };
+      else if (deps.controls && m.request === undefined && m.operation === 'controlFocus') result = { status: 200, body: await deps.controls.focus() };
       else if (m.operation === 'preferences' && deps.preferences && m.request === undefined)
         result = { status: 200, body: deps.preferences.read() };
       else if (m.operation === 'updatePreferences' && deps.preferences && validPreferenceChange(m.request))

@@ -6,6 +6,8 @@ import { isGameRunning, launchWithTelemetry } from './launcher.ts';
 import { startUpdater, updateState } from './updater.ts';
 import { createScreens, MAX_SCREENS } from './screens.ts';
 import { WorkerRequests } from './worker-requests.ts';
+import { KeySender } from '../server/src/game/keysender.ts';
+import { WorkerKeyboard } from './worker-keyboard.ts';
 import { registerApplicationIpc } from './application-ipc.ts';
 import { WorkerLive } from './worker-live.ts';
 import { registerLiveIpc } from './live-ipc.ts';
@@ -46,6 +48,7 @@ let tray: Tray | null = null;
 let server: UtilityProcess | null = null;
 const applicationRequests = new WorkerRequests();
 const applicationLive = new WorkerLive();
+const keyboard = new WorkerKeyboard();
 let serverReady = false;
 let quitting = false;
 let restarts = 0;
@@ -184,6 +187,7 @@ function startServer() {
   const child = utilityProcess.fork(paths.server, [], { env, stdio: 'pipe', serviceName: 'CommandGlass · servidor' });
   server = child;
   applicationRequests.attach(child);
+  keyboard.attach(child, new KeySender(dataDir));
   applicationLive.attach(child);
   const log = (chunk: Buffer) => {
     try {
@@ -260,6 +264,7 @@ function logsDir(): string {
 }
 
 function restartServer() {
+  keyboard.stop();
   applicationRequests.detach();
   applicationLive.detach();
   const old = server;
@@ -443,10 +448,15 @@ function quit() {
   app.quit();
 }
 
-app.on('before-quit', () => {
+app.on('before-quit', event => {
   quitting = true;
   screens?.closeAllForQuit();
   server?.kill();
+  const released = keyboard.stop();
+  if (released) {
+    event.preventDefault();
+    void released.then(() => app.quit());
+  }
 });
 app.on('window-all-closed', () => {
   /* sigue en la bandeja */

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ManufacturerTheme } from '../theme.ts';
 import { tr, useLang } from '../lang.tsx';
-import { getJson, useLive } from '../live.tsx';
+import { useLive } from '../live.tsx';
+import { readControls, send } from '../controls/transport.ts';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import './mandos-edge.css';
 import { ShipControls } from '../components/ShipControls.tsx';
@@ -41,41 +42,10 @@ function availability(a: BoundAction | undefined): Avail {
   return 'ok';
 }
 
-// Keep ordering across unmount/remount and duplicate controls for the same action.
-const sends = new Map<string, Promise<SendResult>>();
-const SEND_TIMEOUT_MS = 8_000;
-function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): Promise<SendResult> {
-  const previous = sends.get(id);
-  const next = previous ? previous.then(() => deliver(id, phase, confirm)) : deliver(id, phase, confirm);
-  sends.set(id, next);
-  void next.then(() => { if (sends.get(id) === next) sends.delete(id); });
-  return next;
-}
-
-async function deliver(id: string, phase: 'tap' | 'down' | 'up', confirm: boolean): Promise<SendResult> {
-  const controller = new AbortController();
-  // Covers headers AND body. An ambiguous down must still let the queued up
-  // reach the server, whose hold registry serializes release after execution.
-  const timer = window.setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
-  try {
-    const res = await fetch('/api/controls/send', {
-      signal: controller.signal,
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, phase, confirm }),
-    });
-    return (await res.json()) as SendResult;
-  } catch {
-    return { ok: false, reason: 'error', message: tr('Sin conexión con el PC. Comprueba que CommandGlass sigue abierto.', 'No connection to the PC. Make sure CommandGlass is still running.') };
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
 /** Controls always opens Ship; normalize and persist all retired mode preferences. */
 export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: ReactNode }) {
-  const { snapshot } = useLive();
+  const { snapshot, connected } = useLive();
+  const workerAvailable = !window.commandglassApplication || connected;
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
   const pushNotice = useNotices();
@@ -85,10 +55,15 @@ export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: 
     try { localStorage.setItem('cg-mandos', JSON.stringify({ mode: 'nave' })); } catch { /* storage unavailable */ }
   }, []);
   useEffect(() => {
-    getJson<ControlsResponse>('/api/controls').then(setData).catch(() =>
-      setData({ available: false, error: tr('No se ha podido cargar la lista de controles.', "Couldn't load the list of controls."), catalog: null }),
-    );
-  }, [lang]);
+    let current = true;
+    if (!workerAvailable) { setData(null); return; }
+    readControls('controlCatalog').then(catalog => {
+      if (current) setData(catalog);
+    }).catch(() => {
+      if (current) setData({ available: false, error: tr('No se ha podido cargar la lista de controles.', "Couldn't load the list of controls."), catalog: null });
+    });
+    return () => { current = false; };
+  }, [lang, workerAvailable]);
 
   const byId = useMemo(() => {
     const m = new Map<string, BoundAction>();
@@ -96,7 +71,7 @@ export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: 
     return m;
   }, [data]);
   // Deliberately the log ship, NOT the active telemetry vehicle.
-  const releaseContext = JSON.stringify([snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused, focus.available]);
+  const releaseContext = JSON.stringify([snapshot?.state?.sessionKey, snapshot?.state?.ship?.name, focus.focused, focus.available, workerAvailable]);
   const ctx: Ctx = useMemo(() => ({
     byId,
     notify: (kind, text) => {
@@ -129,8 +104,15 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   const held = useRef(false);
   const arming = useRef(false);
   const generation = useRef(0);
+  const queued = useRef<AbortController | null>(null);
+  const press = (phase: 'down' | 'tap', confirm = false) => {
+    queued.current ??= new AbortController();
+    return send(btn.id, phase, confirm, queued.current.signal);
+  };
   useControlsCancellation(() => {
     generation.current++;
+    queued.current?.abort();
+    queued.current = null;
     setPhase('idle');
     window.clearTimeout(timer.current);
     arming.current = false;
@@ -168,7 +150,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
     window.clearTimeout(timer.current);
     setPhase('busy');
     const started = generation.current;
-    settle(await send(btn.id, 'tap'), started);
+    settle(await press('tap'), started);
   };
   const onDown = () => {
     if (avail !== 'ok' || held.current || arming.current) return;
@@ -180,12 +162,12 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
       timer.current = window.setTimeout(async () => {
         arming.current = false;
         setPhase('busy');
-        settle(await send(btn.id, 'tap', true), started);
+        settle(await press('tap', true), started);
       }, ARM_MS);
     } else if (continuous) {
       held.current = true;
       setPhase('holding');
-      void send(btn.id, 'down').then((r) => !r.ok && settle(r, started));
+      void press('down').then((r) => !r.ok && settle(r, started));
     }
   };
   const onUp = () => {

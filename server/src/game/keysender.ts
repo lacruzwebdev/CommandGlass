@@ -18,8 +18,7 @@ import type { SendPlan } from './bindings.ts';
 const GAME_PROCESS = 'StarCitizen';
 const MAX_HOLD_MS = 10_000;
 
-const HELPER = String.raw`
-$ErrorActionPreference = 'Stop'
+const WINDOWS_INPUT = String.raw`
 Add-Type -TypeDefinition @"
 using System;
 using System.Diagnostics;
@@ -43,6 +42,11 @@ public static class ScmKeys {
   }
 }
 "@
+`;
+
+const HELPER_LOOP = String.raw`
+$held = New-Object 'System.Collections.Generic.List[string]'
+try {
 [Console]::Out.WriteLine('ready')
 [Console]::Out.Flush()
 while ($true) {
@@ -57,16 +61,34 @@ while ($true) {
   for ($i = 3; $i -lt $parts.Length; $i++) {
     $t = $parts[$i].Split(':')
     if ($t[0] -eq 'w') { Start-Sleep -Milliseconds ([int]$t[1]); continue }
-    $sent += [ScmKeys]::Key([Convert]::ToUInt16($t[1], 16), $t[2] -eq '1', $t[0] -eq 'u')
+    $up = $t[0] -eq 'u'
+    $count = [ScmKeys]::Key([Convert]::ToUInt16($t[1], 16), $t[2] -eq '1', $up)
+    $sent += $count
+    if ($count -gt 0) {
+      $key = "$($t[1]):$($t[2])"
+      if ($up) { [void]$held.Remove($key) }
+      elseif (-not $held.Contains($key)) { $held.Add($key) }
+    }
   }
   [Console]::Out.WriteLine("$id ok $fg $sent")
   [Console]::Out.Flush()
+}
+} finally {
+  # stdin EOF also runs this after abrupt worker death, without needing its hold registry.
+  for ($i = $held.Count - 1; $i -ge 0; $i--) {
+    $key = $held[$i].Split(':')
+    [void][ScmKeys]::Key([Convert]::ToUInt16($key[0], 16), $key[1] -eq '1', $true)
+  }
 }
 `;
 
 export type SendResult =
   | { ok: true }
-  | { ok: false; reason: 'unavailable' | 'not-focused' | 'unbound' | 'error'; message: string; foreground?: string };
+  | { ok: false; reason: 'unavailable' | 'not-focused' | 'unbound' | 'error' | 'indeterminate'; message: string; foreground?: string };
+
+function unconfirmed(): SendResult {
+  return { ok: false, reason: 'indeterminate', message: tx('Entrega no confirmada.', 'Input delivery was not confirmed.') };
+}
 
 type Pending = (line: string) => void;
 type Executor = (tokens: string[], requireFocus: boolean) => Promise<SendResult>;
@@ -85,10 +107,13 @@ export class KeySender {
   private pending = new Map<string, Pending>();
   private holds = new Map<string, Hold>();
   private execute?: Executor;
+  private nativeInput: string;
+  private stopped = false;
 
-  constructor(dataDir: string, execute?: Executor) {
+  constructor(dataDir: string, execute?: Executor, nativeInput = WINDOWS_INPUT) {
     this.dir = join(dataDir, 'game');
     this.execute = execute;
+    this.nativeInput = nativeInput;
   }
 
   get available(): boolean {
@@ -143,7 +168,7 @@ export class KeySender {
     // Soltar no exige que el juego siga delante: nunca hay que dejar una tecla atascada.
     h.release = h.down.then(() => this.run(upTokens(h.keys), false)).then((result) => {
       if (result.ok) this.holds.delete(holdId);
-      else {
+      else if (!this.stopped) {
         h.release = undefined;
         h.timer = setTimeout(() => void this.up(holdId), MAX_HOLD_MS);
       }
@@ -152,11 +177,15 @@ export class KeySender {
     return h.release;
   }
 
-  stop(): void {
-    for (const id of [...this.holds.keys()]) void this.up(id);
-    this.proc?.kill();
-    this.proc = null;
-    this.ready = null;
+  stop(): Promise<void> {
+    this.stopped = true;
+    for (const hold of this.holds.values()) clearTimeout(hold.timer);
+    this.holds.clear();
+    const proc = this.proc;
+    if (!proc) return Promise.resolve();
+    const closed = new Promise<void>(resolve => proc.once('close', () => resolve()));
+    proc.stdin.end();
+    return closed;
   }
 
   // ------------------------------------------------------------ internos
@@ -179,19 +208,22 @@ export class KeySender {
         };
       }
       // Si el ayudante se cae a media petición contesta «error»: antes se daba la tecla por enviada.
-      if (status !== 'ok') return { ok: false, reason: 'error', message: tx(`No se ha podido enviar la tecla (${line}).`, `Could not send the key (${line}).`) };
+      if (status !== 'ok') return unconfirmed();
       // SendInput cuenta las pulsaciones que ha metido: 0 es que Windows las ha rechazado todas.
       if (sent === '0' && tokens.some((t) => !t.startsWith('w:'))) {
         return { ok: false, reason: 'error', message: tx('Windows no ha aceptado la pulsación (SendInput).', 'Windows did not accept the key press (SendInput).'), foreground: fg };
       }
+      if (Number(sent) !== tokens.filter(t => !t.startsWith('w:')).length) return unconfirmed();
       return { ok: true };
-    } catch (err) {
-      return { ok: false, reason: 'error', message: tx(`No se ha podido enviar la tecla (${(err as Error).message}).`, `Could not send the key (${(err as Error).message}).`) };
+    } catch {
+      return unconfirmed();
     }
   }
 
   private async request(body: string): Promise<string> {
     await this.start();
+    if (this.stopped || !this.proc) throw new Error('Keyboard helper stopped');
+    const proc = this.proc;
     const id = String(++this.seq);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -202,29 +234,40 @@ export class KeySender {
         clearTimeout(timer);
         resolve(line);
       });
-      this.proc!.stdin.write(`${id} ${body}\n`);
+      proc.stdin.write(`${id} ${body}\n`, error => {
+        if (error) this.pending.get(id)?.('0 error');
+        if (error) this.pending.delete(id);
+      });
     });
   }
 
   private start(): Promise<void> {
+    if (this.stopped) return Promise.reject(new Error('Keyboard helper stopped'));
     if (this.ready) return this.ready;
     mkdirSync(this.dir, { recursive: true });
     const script = join(this.dir, 'keysender.ps1');
-    writeFileSync(script, HELPER.trimStart(), 'utf8');
+    writeFileSync(script, "$ErrorActionPreference = 'Stop'\n" + this.nativeInput + HELPER_LOOP, 'utf8');
     const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], {
       windowsHide: true,
     });
     this.proc = proc;
     this.ready = new Promise((resolve, reject) => {
+      const startup = setTimeout(() => {
+        proc.kill(); // No input has been written before ready.
+        reject(new Error('Keyboard helper startup timed out'));
+      }, 5_000);
       const rl = createInterface({ input: proc.stdout });
       rl.on('line', (line) => {
-        if (line === 'ready') return resolve();
+        if (line === 'ready') { clearTimeout(startup); return resolve(); }
         const id = line.split(' ')[0]!;
         this.pending.get(id)?.(line);
         this.pending.delete(id);
       });
       proc.stderr.on('data', (d: Buffer) => console.error('[teclado]', d.toString().trim()));
-      proc.on('exit', (code) => {
+      proc.on('error', reject);
+      proc.stdin.on('error', () => { /* Individual write callbacks settle the affected requests. */ });
+      proc.on('close', (code) => {
+        clearTimeout(startup);
         if (this.proc === proc) {
           this.proc = null;
           this.ready = null;

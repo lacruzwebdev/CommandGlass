@@ -1,8 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { getJson } from '../live.tsx';
+import { readControls, type Focus } from '../controls/transport.ts';
 import { useLang } from '../lang.tsx';
 
-interface Focus { focused: boolean | null; foreground: string | null; available?: boolean }
 const unknown: Focus = { focused: null, foreground: null };
 const FocusContext = createContext<Focus>(unknown);
 export const useGameFocus = () => useContext(FocusContext);
@@ -16,7 +15,7 @@ export function GameFocusProvider({ children }: { children: ReactNode }) {
       if (pending) return;
       pending = true;
       try {
-        const next = await getJson<Focus>('/api/controls/focus');
+        const next = await readControls('controlFocus');
         if (alive) setFocus(next);
       } catch {
         if (alive) setFocus(unknown);

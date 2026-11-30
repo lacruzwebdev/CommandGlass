@@ -7,8 +7,10 @@ import { Store } from '../../server/src/store/db.ts';
 import { getSetting, setSetting } from '../../server/src/store/economy.ts';
 import { LiveTailer } from '../../server/src/ingest/tailer.ts';
 import { GameTelemetry } from '../../server/src/game/telemetry.ts';
-import { BindingsService } from '../../server/src/game/bindings.ts';
-import { KeySender } from '../../server/src/game/keysender.ts';
+import { simulatedBindings } from './controls.ts';
+import { workerKeyboard } from '../../server/src/adapters/keyboard.ts';
+import { Controls } from '../../modules/controls/index.ts';
+import { getLang } from '../../server/src/i18n.ts';
 import { WikiMissions, slimMission } from '../../server/src/game/wiki.ts';
 import { WikiCatalog } from '../../server/src/game/catalog.ts';
 import { CommunityContracts } from '../../server/src/game/starstrings.ts';
@@ -100,6 +102,8 @@ capabilities.marketDetails = new MarketDetails({
   save: token => saveUexToken(store, dir, token), forget: () => market.forget(),
 });
 const contacts = new Contacts(sqliteContacts(store), () => null);
+const bindings = simulatedBindings();
+const controls = new Controls(bindings, workerKeyboard(parent), getLang);
 const mapSource: MapSource = {
   get info() { return { source: 'simulated', build: existsSync(join(dir, 'map-ready')) ? 'test' : null, fetchedAt: null, error: null }; },
   get: () => existsSync(join(dir, 'map-ready')) ? {
@@ -122,7 +126,7 @@ const archive = sqliteArchive(store, community, () => ships.resolver());
 const { server, desktop, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
   telemetry, balance, trade, combat, ships, archive, contracts, contacts, map, uex: market,
-  bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
+  controls,
   wiki, catalog, ...capabilities,
   community, starmap: new GameStarmap(dir),
 });
@@ -143,7 +147,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, combat, ships, archive, contracts, contacts, desktop, preferences, history, map, ...capabilities });
+}, { telemetry, balance, trade, combat, ships, archive, contracts, contacts, desktop, preferences, history, controls, map, ...capabilities });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -152,6 +156,7 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'remove-hold-binding') bindings.get('en').maps[0]!.actions.splice(1, 1);
   if (command === 'map-seed') {
     writeFileSync(join(dir, 'map-ready'), '');
     const session = store.openSession('map', null, 1);

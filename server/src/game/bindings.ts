@@ -1,3 +1,5 @@
+import type { BindingMap, BoundAction, Catalog, SendPlan } from '../../../modules/controls/index.ts';
+export type { BindingMap, BoundAction, Catalog, SendPlan } from '../../../modules/controls/index.ts';
 import { tx } from '../i18n.ts';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,45 +19,6 @@ const CACHE_VERSION = 3;
 const PROFILE = 'Data/Libs/Config/defaultProfile.xml';
 const LANG_ES = 'Data/Localization/spanish_(spain)/global.ini';
 const LANG_EN = 'Data/Localization/english/global.ini';
-
-export interface SendPlan {
-  /** Cuánto mantener pulsada la tecla en un toque (ms). */
-  holdMs: number;
-  /** Pulsaciones seguidas (2 = doble toque). */
-  taps: number;
-  /** La acción responde a mantener pulsado: el botón puede funcionar como "mientras lo tocas". */
-  momentary: boolean;
-}
-
-export interface BoundAction {
-  id: string;
-  map: string;
-  name: string;
-  label: string;
-  description: string | null;
-  keys: string[] | null;
-  keyLabels: string[];
-  /** Se puede enviar desde la botonera (solo teclado; ratón y ejes no). */
-  sendable: boolean;
-  mode: string;
-  plan: SendPlan;
-  /** La has cambiado tú en el juego. */
-  custom: boolean;
-}
-
-export interface BindingMap {
-  name: string;
-  label: string;
-  category: string;
-  actions: BoundAction[];
-}
-
-export interface Catalog {
-  maps: BindingMap[];
-  extractedAt: string;
-  userProfile: string | null;
-  userProfileChangedAt: string | null;
-}
 
 interface DefaultAction {
   name: string;

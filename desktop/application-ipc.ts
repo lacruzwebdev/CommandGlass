@@ -1,6 +1,6 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { WorkerRequests } from './worker-requests.ts';
-import { validTradeRequest, validCommodityId, validMarketToken } from '../shared/application-ipc.ts';
+import { validControlRequest, validTradeRequest, validCommodityId, validMarketToken } from '../shared/application-ipc.ts';
 import { registerShipsIpc } from './ships-ipc.ts';
 import { validArchiveSession, validArchiveYear } from '../shared/archive-ipc.ts';
 import { registerDiagnosticsIpc } from './diagnostics-ipc.ts';
@@ -12,6 +12,20 @@ import { validPreferenceChange } from '../modules/preferences/index.ts';
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
 export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean, diagnosticsTitle?: () => string) {
   registerDiagnosticsIpc(requests, allowed, diagnosticsTitle);
+  ipcMain.handle('cg:controlSend', async (e, request: unknown) => {
+    if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+    if (!validControlRequest(request)) return { status: 400, body: { error: 'Invalid control request' } };
+    const result = await requests.request('controlSend', request);
+    if (result.status >= 500) return { status: result.status, body: { ok: false, reason: 'indeterminate', message: 'Input delivery was not confirmed.' } };
+    return result;
+  });
+  for (const operation of ['controlCatalog', 'controlFocus'] as const) {
+    ipcMain.handle(`cg:${operation}`, (e, ...args) => {
+      if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+      if (args.length) return { status: 400, body: { error: 'Unexpected arguments' } };
+      return requests.request(operation);
+    });
+  }
   for (const operation of ['preferences', 'updatePreferences'] as const) {
     ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
       if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
