@@ -65,7 +65,7 @@ test('only a unique EVO L SEM receives initial FLAPS off', () => {
 
 test('FLAPS follows the shared game stream beyond reader idle time without an MFD', { timeout: 5000 }, async t => {
   let now = 1000;
-  t.mock.timers.enable({ apis: ['setInterval'] });
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
   const game = createServer();
   const streams: ServerHttp2Stream[] = [];
   game.on('stream', stream => { streams.push(stream); stream.respond({ ':status': 200 }); });
@@ -83,17 +83,43 @@ test('FLAPS follows the shared game stream beyond reader idle time without an MF
     // Even when the reader performs its next idle check, this stream remains in use.
     now += 60_000;
     t.mock.timers.tick(60_000);
-    async function sendGear(gear?: number) {
-      const bytes = gear === undefined ? [26, 2, 18, 0] : [26, 8, 18, 6, 66, 4, 10, 2, 16, gear];
+    async function send(bytes: number[]) {
       const received = once(source, 'frame', { signal: t.signal });
-      streams[0]!.write(Buffer.from([0, 0, 0, 0, bytes.length, ...bytes]));
+      streams.at(-1)!.write(Buffer.from([0, 0, 0, 0, bytes.length, ...bytes]));
       await received;
+    }
+    function sendGear(gear?: number) {
+      return send(gear === undefined ? [26, 2, 18, 0] : [26, 8, 18, 6, 66, 4, 10, 2, 16, gear]);
     }
     for (const gear of [1, 2, 4, 3, 3, 9, 4, 1, 3, undefined]) await sendGear(gear);
     assert.equal(streams.length, 1);
     const expected = [[0, 4], [56, 12], [56, 4], [0, 4], [56, 12], [0, 4], [56, 4], [0, 4]] as const;
     assert.equal(writes.length, expected.length);
     for (const [i, [green, mode]] of expected.entries()) checkFlaps(writes[i]!.report, green, mode);
+    for (const actorFrame of [true, false]) {
+      await sendGear(3);
+      t.mock.timers.tick(1200);
+      await sendGear(3); // An unchanged observation starts a fresh validity period.
+      const lit = writes.length;
+      t.mock.timers.tick(1999);
+      if (actorFrame) await send([50, 0]);
+      assert.equal(writes.length, lit);
+      checkFlaps(writes.at(-1)!.report, 56, 4);
+      t.mock.timers.tick(1);
+      assert.equal(writes.length, lit + 1);
+      checkFlaps(writes.at(-1)!.report, 0, 4);
+    }
+    await sendGear(3);
+    t.mock.timers.tick(100);
+    const disconnected = once(source, 'disconnected', { signal: t.signal });
+    streams.at(-1)!.end();
+    await disconnected;
+    checkFlaps(writes.at(-1)!.report, 0, 4);
+    const reconnected = once(game, 'stream', { signal: t.signal });
+    t.mock.timers.tick(4000);
+    await reconnected;
+    await sendGear(2);
+    checkFlaps(writes.at(-1)!.report, 56, 12);
   } finally {
     stop();
     source.stop();

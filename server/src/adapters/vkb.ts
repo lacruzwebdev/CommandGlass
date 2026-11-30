@@ -36,7 +36,9 @@ export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
   let device: HidDevice | undefined;
   let release: (() => void) | undefined;
   let previous: number | undefined;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
   const stop = () => {
+    clearTimeout(expiry);
     source.off('frame', frame);
     source.off('disconnected', disconnected);
     release?.();
@@ -55,9 +57,16 @@ export function startVkb(source: GameTelemetry, hid: HidTransport): () => void {
     } catch { stop(); }
   }
   function frame({ vehicle }: TelemetryFrame) {
-    if (vehicle) update(vehicle.gear);
+    if (!vehicle) return;
+    clearTimeout(expiry);
+    expiry = setTimeout(disconnected, 2000);
+    expiry.unref();
+    update(vehicle.gear);
   }
-  function disconnected() { update(0); }
+  function disconnected() {
+    clearTimeout(expiry);
+    update(0);
+  }
   try {
     const matches = hid.devices().filter(d =>
       d.vendorId === 0x231d && d.productId === 0x0205 && d.product?.includes('EVO L SEM'));
