@@ -29,7 +29,7 @@ import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade } from '../../../modules/trade/index.ts';
 import { saveUexToken } from '../store/uexToken.ts';
 import { buildWrapped } from '../store/wrapped.ts';
-import { loadCombat } from '../store/combat.ts';
+import type { Combat } from '../../../modules/combat/index.ts';
 import { buildSessionSummary, summaryText } from '../store/sessionSummary.ts';
 import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import type { LiveState } from '../state/reducer.ts';
@@ -65,12 +65,13 @@ export interface ServerDeps {
   balance: GameBalance;
   trade: Trade;
   ships?: Ships;
+  combat: Combat;
   contacts?: Contacts;
   contracts?: ContractsApplication;
 }
 
-export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships = createShips(store, tailer, catalog), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), contracts = createContracts(store, wiki, community) }: ServerDeps) {
-  const application = applicationOperations({ balance, trade, telemetry, ships, contacts });
+export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, combat, ships = createShips(store, tailer, catalog), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), contracts = createContracts(store, wiki, community) }: ServerDeps) {
+  const application = applicationOperations({ balance, trade, telemetry, combat, ships, contacts });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
   const preferences = createPreferences(store, () => live.refresh());
   const history = createHistory(store, () => tailer.status().sessionId);
@@ -212,7 +213,10 @@ export function startServer({ config, store, tailer, controls, wiki, catalog, co
         return json(res, result.status, result.body);
       }
 
-      if (path === '/api/combat') return json(res, 200, loadCombat(store));
+      if (path === '/api/combat') {
+        const result = application.combat();
+        return json(res, result.status, result.body);
+      }
 
       const summaryRoute = /^\/api\/sessions\/(\d+|last)\/summary$/.exec(path);
       if (summaryRoute) {

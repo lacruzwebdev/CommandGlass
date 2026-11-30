@@ -16,6 +16,7 @@ const application: ApplicationBridge = {
   contract: id => ipcRenderer.invoke('cg:contract', id),
   blueprints: () => ipcRenderer.invoke('cg:blueprints'),
   balance: () => ipcRenderer.invoke('cg:balance'),
+  combat: () => ipcRenderer.invoke('cg:combat'),
   trade: request => ipcRenderer.invoke('cg:trade', request),
   subscribeLive(listener) {
     const token = ++sequence;

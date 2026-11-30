@@ -1,4 +1,5 @@
 import type { GameBalance } from '../../../modules/balance/index.ts';
+import type { Combat } from '../../../modules/combat/index.ts';
 import type { Trade, TradeRequest } from '../../../modules/trade/index.ts';
 import { validControlRequest, validTradeRequest, type ApplicationResult } from '../../../shared/application-ipc.ts';
 import { sendControl } from './controls.ts';
@@ -17,6 +18,7 @@ import { contractsOperation, type ContractsApplication } from './contracts.ts';
 
 export interface ApplicationDependencies {
   preferences?: Preferences;
+  combat: Combat;
   balance: GameBalance;
   trade: Trade;
   ships: Ships;
@@ -27,10 +29,13 @@ export interface ApplicationDependencies {
   telemetry: Pick<GameTelemetry, 'touch' | 'snapshot' | 'debug'>;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
-export function applicationOperations({ balance, trade, telemetry }: ApplicationDependencies) {
+export function applicationOperations({ balance, trade, telemetry, combat }: ApplicationDependencies) {
   return {
     telemetry(debug = false): ApplicationResult {
       return { status: 200, body: { ...telemetryRead(telemetry, debug), balance: balance.snapshot() } };
+    },
+    combat(): ApplicationResult {
+      return { status: 200, body: combat.read() };
     },
     balance(): ApplicationResult {
       telemetry.touch();
@@ -68,6 +73,7 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
         result = { status: 200, body: deps.preferences.update(m.request) };
       else if (deps.history && (m.operation === 'historySessions' || m.operation === 'historyOverview' || m.operation === 'historyEvents')) result = historyOperation(deps.history, m.operation, m.request);
       else if (m.operation === 'telemetry' || m.operation === 'telemetryDebug') result = operations.telemetry(m.operation === 'telemetryDebug');
+      else if (m.operation === 'combat' && m.request === undefined) result = operations.combat();
       else if (m.operation === 'trade' && validTradeRequest(m.request)) result = await operations.trade(m.request ?? {});
       else if (['ships', 'shipDetail', 'shipNames', 'catalogItemName'].includes(m.operation ?? '')) result = await shipOperation(m.operation!, m.request, deps.ships);
       else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);

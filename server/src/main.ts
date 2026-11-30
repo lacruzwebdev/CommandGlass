@@ -28,6 +28,9 @@ import { tradeContext } from './adapters/trade/context.ts';
 import { serveApplication, type ApplicationPort } from './adapters/application.ts';
 import { serveLive } from './adapters/live-ipc.ts';
 import { createShips } from './adapters/ships.ts';
+import { Combat } from '../../modules/combat/index.ts';
+import { sqliteCombat } from './adapters/combat/sqlite.ts';
+import { combatPresentation } from './adapters/combat/presentation.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from './adapters/contacts/sqlite.ts';
 import { createContracts } from './adapters/contracts.ts';
@@ -117,11 +120,12 @@ const trade = new Trade({
   context: () => tradeContext(tailer, store),
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
+const combat = new Combat(sqliteCombat(store), combatPresentation);
 const ships = createShips(store, tailer, catalog);
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
 const contracts = createContracts(store, wiki, community);
-const { server, live, history, preferences } = startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ships, contracts, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, ships, contracts, contacts, history, preferences, controls });
+const { server, live, history, preferences } = startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, combat, ships, contracts, contacts });
+if (parent) serveApplication(parent, { balance, trade, telemetry, combat, ships, contracts, contacts, history, preferences, controls });
 if (parent) serveLive(parent, live);
 
 server.on('listening', () => {
