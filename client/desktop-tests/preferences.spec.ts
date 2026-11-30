@@ -21,6 +21,11 @@ test('two windows share persisted preferences and recover without losing present
     expect((await write({ lang: 'es', theme: 'Anvil' })).status).toBe(200);
     for (const page of pages) await expect.poll(() => page.evaluate(() => (window as any).preferences.at(-1)))
       .toEqual({ lang: 'es', theme: 'Anvil' });
+    for (const invalid of [{ lang: 'en', theme: 'unknown' }, { theme: ['RSI'] }, { lang: 'fr' }, {}]) {
+      expect((await write(invalid)).status).toBe(400);
+    }
+    expect((await pages[1]!.evaluate(() => window.commandglassApplication.preferences())).body)
+      .toEqual({ lang: 'es', theme: 'Anvil' });
     await write({ theme: 'Auto' });
     await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
     for (const page of pages) {

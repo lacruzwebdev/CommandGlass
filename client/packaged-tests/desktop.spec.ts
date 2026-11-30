@@ -30,7 +30,7 @@ test('installed layout opens both sandboxed pages and shares preferences without
     await expect(settings).toHaveURL('commandglass://app/desktop.html');
     await expect(settings.locator('#root')).not.toBeEmpty();
     expect(await settings.evaluate(() => localStorage.getItem('cg-alert-sound'))).toBe('1');
-    await settings.getByLabel(/UEX token|Token de UEX/i).fill('bad');
+    await settings.getByLabel(/^(UEX token|Token de UEX)$/i).fill('bad');
     await settings.getByRole('button', { name: /Check and save|Comprobar y guardar/ }).click();
     await expect(settings.getByRole('alert')).toContainText(/letters and numbers|letras y números/);
     const opened = await settings.evaluate(async () => {
