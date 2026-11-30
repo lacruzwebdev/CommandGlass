@@ -121,3 +121,29 @@ test('an unacknowledged down times out; its ordered release still reaches the he
     expect(readFileSync(join(directory, 'key-events'), 'utf8').trim().split(/\r?\n/)).toEqual(['down 49', 'up 49']);
   } finally { await desktop.close(); }
 });
+
+test('navigation discards an unsent hold queued behind a previous gesture', async () => {
+  const desktop = await startDesktop();
+  try {
+    await expect.poll(() => desktop.app.windows().length).toBe(2);
+    const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
+    const gate = join(directory, 'delay-key-ack');
+    const journal = join(directory, 'key-events');
+    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    await page.evaluate(() => { location.hash = 'mandos'; });
+    const hold = page.getByRole('button', { name: 'Increase Engines, While held', exact: true });
+    await expect(page.getByRole('img', { name: 'Game ready' })).toBeVisible();
+    writeFileSync(gate, '');
+    await hold.dispatchEvent('pointerdown');
+    await expect.poll(() => existsSync(journal)).toBe(true);
+    await hold.dispatchEvent('pointerup');
+    await hold.dispatchEvent('pointerdown');
+    await page.getByRole('tab', { name: 'Assists', exact: true }).click();
+    unlinkSync(gate);
+    // A new gesture on this action goes through the same per-action queue;
+    // its completion proves all earlier work has drained.
+    await hold.dispatchEvent('pointerdown');
+    await hold.dispatchEvent('pointerup');
+    await expect.poll(() => readFileSync(journal, 'utf8').trim().split(/\r?\n/)).toEqual(['down 49', 'up 49', 'down 49', 'up 49']);
+  } finally { await desktop.close(); }
+});

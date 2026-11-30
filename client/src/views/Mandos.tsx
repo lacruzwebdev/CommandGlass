@@ -104,8 +104,15 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   const held = useRef(false);
   const arming = useRef(false);
   const generation = useRef(0);
+  const queued = useRef<AbortController | null>(null);
+  const press = (phase: 'down' | 'tap', confirm = false) => {
+    queued.current ??= new AbortController();
+    return send(btn.id, phase, confirm, queued.current.signal);
+  };
   useControlsCancellation(() => {
     generation.current++;
+    queued.current?.abort();
+    queued.current = null;
     setPhase('idle');
     window.clearTimeout(timer.current);
     arming.current = false;
@@ -143,7 +150,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
     window.clearTimeout(timer.current);
     setPhase('busy');
     const started = generation.current;
-    settle(await send(btn.id, 'tap'), started);
+    settle(await press('tap'), started);
   };
   const onDown = () => {
     if (avail !== 'ok' || held.current || arming.current) return;
@@ -155,12 +162,12 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
       timer.current = window.setTimeout(async () => {
         arming.current = false;
         setPhase('busy');
-        settle(await send(btn.id, 'tap', true), started);
+        settle(await press('tap', true), started);
       }, ARM_MS);
     } else if (continuous) {
       held.current = true;
       setPhase('holding');
-      void send(btn.id, 'down').then((r) => !r.ok && settle(r, started));
+      void press('down').then((r) => !r.ok && settle(r, started));
     }
   };
   const onUp = () => {

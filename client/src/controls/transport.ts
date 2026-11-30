@@ -43,9 +43,11 @@ async function deliver(request: ControlRequest): Promise<SendResult> {
 
 // Keep ordering across remounts and duplicate controls for the same action.
 const sends = new Map<string, Promise<SendResult>>();
-export function send(id: string, phase: ControlRequest['phase'], confirm = false): Promise<SendResult> {
+export function send(id: string, phase: ControlRequest['phase'], confirm = false, untilCancelled?: AbortSignal): Promise<SendResult> {
   const previous = sends.get(id);
-  const run = () => deliver({ id, phase, confirm });
+  const run = (): Promise<SendResult> => untilCancelled?.aborted
+    ? Promise.resolve({ ok: false, reason: 'cancelled', message: tr('Entrada cancelada.', 'Input cancelled.') })
+    : deliver({ id, phase, confirm });
   const next = previous ? previous.then(run) : run();
   sends.set(id, next);
   void next.then(() => { if (sends.get(id) === next) sends.delete(id); });
