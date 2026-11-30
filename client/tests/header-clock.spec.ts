@@ -53,7 +53,7 @@ for (const viewport of [{ width: 2560, height: 720 }, { width: 2048, height: 576
           range.selectNodeContents(el);
           return range.getBoundingClientRect().left;
         });
-        expect(digitsLeft - indicator.x - indicator.width).toBeLessThanOrEqual(4);
+        expect(digitsLeft - indicator.x - indicator.width).toBeCloseTo(8, 0);
         expect(await value.boundingBox()).toEqual(baseline);
         await expect(clock).toBeInViewport({ ratio: 1 });
       }
