@@ -360,7 +360,7 @@ test.beforeEach(async ({ context }) => {
 
 test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', async ({ page, desktop }) => {
   await page.goto('/');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(4, 7, 11)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(8, 41, 68)');
   await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('Anvil');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(3, 17, 15)');
   const frame = await page.locator('.app').evaluate((element) => {
@@ -369,7 +369,7 @@ test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', asyn
   });
   expect(frame.color).toBe('rgb(6, 26, 23)');
   expect(frame.image).toContain('42, 191, 147');
-  expect(frame.image).not.toContain('40, 110, 190');
+  expect(frame.image).not.toContain('38, 162, 234');
   await page.getByRole('navigation').getByRole('button', { name: 'Telemetry', exact: true }).click();
   const hud = await page.locator('.statusbar').evaluate((element) => getComputedStyle(element, '::after').backgroundImage);
   expect(hud).toContain('rgb(11, 37, 33)');
@@ -381,8 +381,8 @@ test('Anvil recolors the rendered page, frame, HUD and immersive surfaces', asyn
   await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Now', exact: true }).click();
   await desktop.getByRole('combobox', { name: 'Manufacturer theme' }).selectOption('RSI');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(4, 7, 11)');
-  expect(await page.locator('.app').evaluate((element) => getComputedStyle(element, '::after').backgroundColor)).toBe('rgb(6, 10, 16)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(8, 41, 68)');
+  expect(await page.locator('.app').evaluate((element) => getComputedStyle(element, '::after').backgroundColor)).toBe('rgb(9, 53, 82)');
 });
 
 test('selects a manufacturer theme accessibly and restores it after reload', async ({ page, desktop }) => {

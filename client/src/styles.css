@@ -84,6 +84,43 @@
   color-scheme: dark;
 }
 
+/* RSI: illuminated blue display surfaces inside a navy frame. */
+:root:has(.app[data-theme="RSI"], .desk[data-theme="RSI"]) {
+  --void: #082944;
+  --hull: #0b517e;
+  --hull-2: #106696;
+  --hull-solid: var(--hull);
+  --seam: #277eaa;
+  --seam-hi: #52b8e3;
+  --line: rgba(151, 223, 255, 0.2);
+  --cell: rgba(134, 218, 255, 0.07);
+  --cell-hi: rgba(134, 218, 255, 0.14);
+  --frame: #093552;
+  --well: #093e63;
+  --key-bg: #0a476f;
+  --pad-well: var(--well);
+  --pad-top: #1078ad;
+  --pad-bottom: #095282;
+  --pad-text: #f4fcff;
+  --pad-border: #409dcd;
+  --input-rgb: 7, 47, 76;
+  --void-rgb: 8, 41, 68;
+  --hull-rgb: 11, 81, 126;
+  --hull-2-rgb: 16, 102, 150;
+  --pad-rgb: 16, 120, 173;
+  --ambient-rgb: 38, 162, 234;
+  --grid-rgb: 151, 223, 255;
+  --cell-rgb: 134, 218, 255;
+  --map-disc: #116594;
+  --instrument-muted: #addcf3;
+  --frost: #f5fcff;
+  --text: #e5f6ff;
+  --muted: #c2e5f6;
+  --faint: #9acbe3;
+  --accent: #80edff;
+  --accent-rgb: 128, 237, 255;
+}
+
 /* HUD references: Greycat lime phosphor and Drake amber on dark industrial surfaces. */
 :root:has(.app[data-theme="Grey"], .desk[data-theme="Grey"]) {
   --void: #080c04;
