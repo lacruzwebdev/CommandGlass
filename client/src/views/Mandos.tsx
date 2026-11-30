@@ -131,7 +131,8 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
   const longAction = btn.longPressId ? byId.get(btn.longPressId) : undefined;
   const longAvail = availability(longAction);
   const unavailable = avail !== 'ok' && longAvail !== 'ok';
-  const continuous = avail === 'ok' && !btn.danger && !btn.longPressId && action?.mode === 'hold';
+  // Older catalogues can expose only a continuous step, without a limit action.
+  const continuous = avail === 'ok' && !btn.danger && !longAction && action?.mode === 'hold';
   const label = labelOverride ?? (action ? cleanLabel(action.label) : fallbackLabel ?? btn.id.split('.').pop() ?? btn.id);
   const settle = (r: SendResult, started: number, actionLabel = label) => {
     if (started !== generation.current) return;
@@ -165,7 +166,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
     if (unavailable || (!btn.danger && !continuous && !btn.longPressId)) return;
     window.clearTimeout(timer.current);
     const started = ++generation.current;
-    if (btn.longPressId) {
+    if (btn.longPressId && !continuous) {
       const id = btn.longPressId;
       arming.current = true;
       timer.current = window.setTimeout(async () => {
@@ -236,7 +237,7 @@ export function Pad({ btn, className = '', children, style, label: labelOverride
         if (handlesPressKey(e.key)) {
           e.preventDefault();
           onUp();
-          if (btn.longPressId) void onClick();
+          if (btn.longPressId && !continuous) void onClick();
         }
       }}
       onContextMenu={(e) => e.preventDefault()} title={action?.description ?? undefined}

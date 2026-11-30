@@ -124,14 +124,14 @@ test('rich and long notices fit the useful area and keep their actions reachable
   await expect(long).toContainText('Brief warning');
 });
 
-test('contract records omit stripes but retain expansion and decorated summaries', async ({ page }) => {
+test('contract records retain bevelled corners and expansion without header stripes', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 720 });
   await contractsFixture(page, true);
   await page.goto('/#contratos');
   const record = page.getByRole('region', { name: 'Contract records' }).getByRole('button').first();
   await expect(record).toBeVisible();
   expect(await record.evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toBe('none');
-  expect(await record.evaluate(el => getComputedStyle(el).getPropertyValue('corner-shape'))).toContain('bevel');
+  expect(await record.evaluate(el => getComputedStyle(el).getPropertyValue('corner-shape'))).toMatch(/bevel|superellipse\(0\)/);
   await record.click();
   await expect(record).toHaveAttribute('aria-expanded', 'true');
   await record.click();
