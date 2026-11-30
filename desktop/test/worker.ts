@@ -104,11 +104,12 @@ parent.on('message', async ({ data }) => {
   if (command === 'map-seed') {
     writeFileSync(join(dir, 'map-ready'), '');
     const session = store.openSession('map', null, 1);
+    const ts = `2026-11-28T12:0${value ?? 1}:00Z`;
     store.insertEvents(session.id, [{
-      ts: '2026-11-28T12:01:00Z', type: 'travel.location', category: 'travel',
+      ts, type: 'travel.location', category: 'travel',
       importance: 1, summary: 'Lorville', data: { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston' },
     }]);
-    if (tailer.state) tailer.state.location = { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston', since: '2026-11-28T12:01:00Z' };
+    if (tailer.state) tailer.state.location = { code: 'Stanton1_Lorville', name: 'Lorville', system: 'Stanton', body: 'Hurston', since: ts };
     live.refresh();
   } else if (command === 'log') {
     const ts = new Date(Date.now() - value).toISOString();

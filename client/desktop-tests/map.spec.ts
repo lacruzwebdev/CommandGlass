@@ -29,6 +29,8 @@ test('Map reads through restricted IPC, updates live and preserves navigation an
     await page.getByRole('button', { name: 'Route', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Route', exact: true })).toContainText('Lorville');
     expect(await map.boundingBox()).toEqual(bounds);
+    await desktop.control('map-seed', 2);
+    await expect(map.getByRole('button', { name: 'Hurston · 2 visits', exact: true })).toBeVisible();
     await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
     await expect(map).toBeVisible();
     await expect(page.getByRole('button', { name: 'Route', exact: true })).toHaveAttribute('aria-pressed', 'true');
