@@ -5,7 +5,7 @@ test('Archive selects historical periods and copies session text with all Archiv
   const desktop = await startDesktop({ archive: true });
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await page.waitForFunction(() => Boolean(window.commandglassApplication));
     expect(await page.evaluate(() => window.commandglassApplication!.archiveSummary(1)))
       .toMatchObject({ status: 200, body: { summary: { id: 1, rewards: 4500 } } });
@@ -15,12 +15,6 @@ test('Archive selects historical periods and copies session text with all Archiv
       .toMatchObject({ status: 400 });
     expect(await page.evaluate(() => window.commandglassApplication!.archiveSummary(999)))
       .toMatchObject({ status: 404 });
-    const ipc = await page.evaluate(() => window.commandglassApplication!.archiveYear(2025));
-    const http = await page.evaluate(async () => {
-      const r = await fetch('/api/wrapped?year=2025');
-      return { status: r.status, body: await r.json() };
-    });
-    expect(ipc).toEqual(http);
     let reads = 0;
     await page.route(/\/api\/(?:archive|overview|sessions|wrapped)(?:\/|\?|$)/, route => { reads++; return route.abort(); });
     await page.evaluate(() => { location.hash = 'archivo'; });

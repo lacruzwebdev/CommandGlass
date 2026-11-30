@@ -6,12 +6,12 @@ test('ship IPC shares historical catalog enrichment with Archive and leaves tele
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
     const pages = desktop.app.windows();
-    const page = pages.find(p => !p.url().includes('escritorio'))!;
-    const settings = pages.find(p => p.url().includes('escritorio'))!;
+    const page = pages.find(p => !p.url().includes('desktop.html'))!;
+    const settings = pages.find(p => p.url().includes('desktop.html'))!;
     await page.waitForFunction(() => Boolean(window.commandglassApplication));
     await desktop.control('ships-fixture');
     await page.evaluate(async () => {
-      await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: 'Auto', lang: 'en' }) });
+      await window.commandglassApplication!.updatePreferences({ theme: 'Auto', lang: 'en' });
       location.hash = 'archivo';
     });
     await expect(page.locator('.app')).toHaveAttribute('data-theme', 'Drake');
@@ -19,10 +19,6 @@ test('ship IPC shares historical catalog enrichment with Archive and leaves tele
     const list = await page.evaluate(() => window.commandglassApplication!.ships());
     expect(list).toMatchObject({ status: 200, body: { ships: [{ className: 'ANVL_Arrow', name: 'Anvil Arrow', own: true }] } });
     expect(list).toEqual(await settings.evaluate(() => window.commandglassApplication!.ships()));
-    expect(list).toEqual(await page.evaluate(async () => {
-      const res = await fetch('/api/hangar');
-      return { status: res.status, body: await res.json() };
-    }));
     await page.route(/\/api\/hangar/, route => route.abort());
     expect(await page.evaluate(() => window.commandglassApplication!.shipNames()))
       .toMatchObject({ status: 200, body: [{ className: 'ANVL_Arrow' }] });

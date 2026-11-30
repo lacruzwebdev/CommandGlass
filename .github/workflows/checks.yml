@@ -50,6 +50,8 @@ jobs:
           CG_UI_PORT: '4187'
       - name: Electron IPC
         run: npm run test:desktop
+      - name: Aplicación empaquetada
+        run: npm run test:packaged
       - name: Capturas del MFD integrado
         run: npm --prefix client run evidence:mfd
         env:

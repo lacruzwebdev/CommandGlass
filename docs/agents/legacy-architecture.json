@@ -1,6 +1,5 @@
 {
   "server/src": ["alerts.ts", "config.ts", "diagnostics.ts", "i18n.ts", "log.ts", "zip.ts"],
-  "server/src/api": ["server.ts"],
   "server/src/cli": ["import.ts", "stats.ts"],
   "server/src/game": ["bindings.ts", "cryxml.ts", "gamelang.ts", "gamenames.ts", "keys.ts", "keysender.ts", "locate.ts", "p4k.ts", "starmap.ts", "starstrings.ts", "telemetry.ts", "uex.ts", "wiki.ts"],
   "server/src/ingest": ["importer.ts", "session.ts", "tailer.ts"],

@@ -23,7 +23,7 @@ test('settings reads installation information through restricted IPC', async () 
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const settings = desktop.app.windows().find(p => p.url().includes('escritorio'))!;
+    const settings = desktop.app.windows().find(p => p.url().includes('desktop.html'))!;
     const httpRequests: string[] = [];
     settings.on('request', request => {
       if (/\/api\/(desktop|client-log|diagnostics)(?:\?|$)/.test(request.url())) httpRequests.push(request.url());
@@ -43,7 +43,7 @@ test('native diagnostics saves bounded reports and optional game log, handles ca
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const settings = desktop.app.windows().find(p => p.url().includes('escritorio'))!;
+    const settings = desktop.app.windows().find(p => p.url().includes('desktop.html'))!;
     await settings.waitForFunction(() => Boolean(window.commandglassApplication));
     const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
     const output = join(directory, 'report.zip');

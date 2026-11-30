@@ -39,47 +39,26 @@ for (const outcome of ['success', 'failure', 'disconnect']) {
   });
 }
 
-for (const stall of ['response', 'body'] as const) {
-  test(`an accepted down with stalled ${stall} times out, releases and permits another hold`, async ({ page }) => {
-    let aborted = false;
-    await page.exposeFunction('recordSendAbort', () => { aborted = true; });
-    await page.addInitScript(({ stall }) => {
-      const original = window.fetch;
-      let first = true;
-      window.fetch = async (input, init) => {
-        if (input !== '/api/controls/send' || !first) return original(input, init);
-        first = false;
-        init?.signal?.addEventListener('abort', () => {
-          void (window as unknown as { recordSendAbort: () => Promise<void> }).recordSendAbort();
-        }, { once: true });
-        const response = await original(input, init);
-        if (stall !== 'body') return response;
-        return new Response(new ReadableStream({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode('{"ok":'));
-            init?.signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')), { once: true });
-          },
-        }), { headers: response.headers });
-      };
-    }, { stall });
-    const hold = await setup(page);
-    await page.clock.install();
-    const phases: string[] = [];
-    await page.route('**/api/controls/send', async route => {
-      phases.push(route.request().postDataJSON().phase);
-      if (phases.length === 1 && stall === 'response') return;
-      await route.fulfill({ json: { ok: true } });
-    });
-    await hold.dispatchEvent('pointerdown');
-    await expect.poll(() => phases).toEqual(['down']);
-    await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining', exact: true }).click();
-    expect(phases).toEqual(['down']);
-    await page.clock.fastForward(8001);
-    await expect.poll(() => phases).toEqual(['down', 'up']);
-    await expect.poll(() => aborted).toBe(true);
-    await hold.dispatchEvent('pointerdown');
-    await expect.poll(() => phases).toEqual(['down', 'up', 'down']);
-    await hold.dispatchEvent('pointerup');
-    await expect.poll(() => phases).toEqual(['down', 'up', 'down', 'up']);
+test('an unacknowledged down times out, releases and ignores a late acknowledgement', async ({ page }) => {
+  const hold = await setup(page);
+  await page.clock.install();
+  const phases: string[] = [];
+  let acknowledge!: () => void;
+  const pending = new Promise<void>(resolve => { acknowledge = resolve; });
+  await page.route('**/api/controls/send', async route => {
+    phases.push(route.request().postDataJSON().phase);
+    if (phases.length === 1) await pending;
+    await route.fulfill({ json: { ok: true } });
   });
-}
+  await hold.dispatchEvent('pointerdown');
+  await expect.poll(() => phases).toEqual(['down']);
+  await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining', exact: true }).click();
+  expect(phases).toEqual(['down']);
+  await page.clock.fastForward(8001);
+  await expect.poll(() => phases).toEqual(['down', 'up']);
+  acknowledge();
+  await hold.dispatchEvent('pointerdown');
+  await expect.poll(() => phases).toEqual(['down', 'up', 'down']);
+  await hold.dispatchEvent('pointerup');
+  await expect.poll(() => phases).toEqual(['down', 'up', 'down', 'up']);
+});

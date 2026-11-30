@@ -1,8 +1,9 @@
+import { applicationBody } from '../application.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY, EventRow } from '../components/EventRow.tsx';
 import { day, duration, sameDay } from '../format.ts';
 import { useLang } from '../lang.tsx';
-import { getJson, mergeEvents, useLive } from '../live.tsx';
+import { mergeEvents, useLive } from '../live.tsx';
 import type { Category, GameEvent, SessionSummary } from '../types.ts';
 import './bitacora-edge.css';
 
@@ -29,7 +30,7 @@ export function Bitacora() {
 
   useEffect(() => {
     let cancelled = false;
-    getJson<SessionSummary[]>('/api/sessions?limit=200').then(value => {
+    applicationBody<SessionSummary[]>(window.commandglassApplication.historySessions(200)).then(value => {
       if (!cancelled) setSessions(value);
     }).catch(() => { /* The event query exposes the retry state. Reconnect also retries sessions. */ });
     return () => { cancelled = true; };
@@ -40,22 +41,18 @@ export function Bitacora() {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const params = useMemo(() => {
-    const p = new URLSearchParams();
-    if (session !== 'all') p.set('session', session);
-    if (!details) p.set('min', '1');
-    if (cats.length) p.set('cat', cats.join(','));
-    if (debounced) p.set('q', debounced);
-    p.set('limit', String(PAGE));
-    return p;
-  }, [session, details, cats, debounced]);
+  const params = useMemo(() => ({
+    session: session === 'all' ? undefined : session === 'current' ? 'current' as const : Number(session),
+    minImportance: details ? undefined : 1, categories: cats.length ? cats : undefined,
+    search: debounced || undefined, limit: PAGE,
+  }), [session, details, cats, debounced]);
 
   useEffect(() => {
     let cancelled = false;
     ++generation.current;
     setLoading(true);
     setError(null);
-    getJson<GameEvent[]>(`/api/events?${params}`).then((evs) => {
+    applicationBody<GameEvent[]>(window.commandglassApplication.historyEvents(params)).then((evs) => {
       if (cancelled) return;
       setEvents(evs);
       listRef.current?.scrollTo({ top: 0 });
@@ -77,11 +74,9 @@ export function Bitacora() {
     const requestGeneration = generation.current;
     const last = events[events.length - 1];
     if (!last) return;
-    const p = new URLSearchParams(params);
-    p.set('before', String(last.id));
     setLoading(true);
     setError(null);
-    getJson<GameEvent[]>(`/api/events?${p}`).then((evs) => {
+    applicationBody<GameEvent[]>(window.commandglassApplication.historyEvents({...params, beforeId: last.id})).then((evs) => {
       if (requestGeneration !== generation.current) return;
       setEvents((prev) => mergeEvents(prev, evs));
       setDone(evs.length < PAGE);

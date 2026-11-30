@@ -17,10 +17,6 @@ test('telemetry is shared through restricted IPC with debug, expiry and worker l
     for (const page of pages) expect((await read(page)).body).toMatchObject({
       vehicle: { speed: 0, power: Array(9).fill(false) },
     });
-    expect(await read()).toEqual(await pages[0]!.evaluate(async () => {
-      const response = await fetch('/api/telemetry');
-      return { status: response.status, body: await response.json() };
-    }));
     expect((await pages[0]!.evaluate(() => window.commandglassApplication!.telemetryDebug())).body)
       .toMatchObject({ debug: { rawBytes: 13 } });
     await desktop.control('stale');
@@ -38,7 +34,7 @@ test('Ship retains interrupted observations and recovers through IPC without tel
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     let httpReads = 0;
     await page.route(/\/api\/telemetry(?:\?|$)/, route => { httpReads++; return route.abort(); });
     await page.evaluate(() => { location.hash = 'mandos'; });

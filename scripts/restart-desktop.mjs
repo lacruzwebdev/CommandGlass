@@ -102,15 +102,6 @@ if (!existsSync(electron)) {
 if (!existsSync(electron)) throw new Error('Electron no está disponible. La instancia anterior sigue abierta.');
 
 for (const target of targets) run('taskkill.exe', ['/PID', String(target.ProcessId), '/T', '/F']);
-const port = Number(env.PORT ?? 8777);
-const url = `http://127.0.0.1:${port}/`;
-// An unrelated listener must not be mistaken for the newly launched worktree.
-try {
-  await fetch(url, { signal: AbortSignal.timeout(1500) });
-  throw new Error(`El puerto ${port} sigue ocupado. No se arrancó otra instancia.`);
-} catch (error) {
-  if (error.message.includes('sigue ocupado')) throw error;
-}
 const stdout = openSync(join(logDir, 'restart.stdout.log'), 'a');
 const stderr = openSync(join(logDir, 'restart.stderr.log'), 'a');
 const app = spawn(electron, [root], { cwd: root, env, detached: true, stdio: ['ignore', stdout, stderr] });
@@ -119,19 +110,14 @@ closeSync(stderr);
 let launchError;
 app.on('error', (error) => { launchError = error; });
 app.unref();
-const expected = readFileSync(join(root, 'client', 'dist', 'index.html'), 'utf8');
 for (let attempt = 0; attempt < 60; attempt++) {
   await delay(1000);
   if (launchError) throw launchError;
-  if (app.exitCode !== null) throw new Error(`Electron terminó (${app.exitCode}). Logs: ${logDir}`);
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(1000) });
-    if (response.ok && (await response.text()).trim() === expected.trim()) {
-      console.log(`CommandGlass reiniciado: PID ${app.pid}, ${url}\nBuild servido verificado contra ${root}\nLogs de arranque: ${logDir}`);
-      process.exit(0);
-    }
-  } catch {
-    // The server is still starting; bounded readiness check.
+  if (app.exitCode !== null) throw new Error(`Electron stopped (${app.exitCode}). Logs: ${logDir}`);
+  const log = join(env.APPDATA, 'CommandGlass', 'logs', 'servidor.log');
+  if (existsSync(log) && readFileSync(log, 'utf8').includes(`[desktop] ready pid=${app.pid} `)) {
+    console.log(`CommandGlass ready: PID ${app.pid}, ${root}. Logs: ${logDir}`);
+    break;
   }
+  if (attempt === 59) throw new Error(`Desktop readiness timed out. Logs: ${logDir}`);
 }
-throw new Error(`No se pudo verificar el build servido en ${url}. Logs: ${logDir}`);

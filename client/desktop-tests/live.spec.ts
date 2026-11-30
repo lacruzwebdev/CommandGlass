@@ -21,16 +21,9 @@ test('two windows recover live subscriptions without reload, duplicates or retir
       await expect.poll(() => page.evaluate(() => (window as any).liveMessages))
         .toEqual(expect.arrayContaining([expect.objectContaining({ event: 'state' }), { event: 'connection', data: true }]));
     }
-    const consolePage = pages.find(p => !p.url().includes('escritorio'))!;
+    const consolePage = pages.find(p => !p.url().includes('desktop.html'))!;
     const settings = pages.find(p => p !== consolePage)!;
-    const sseState = await consolePage.evaluate(() => new Promise(resolve => {
-      const stream = new EventSource('/api/stream');
-      stream.addEventListener('state', event => {
-        resolve(JSON.parse((event as MessageEvent).data));
-        stream.close();
-      }, { once: true });
-    }));
-    expect(sseState).toEqual((await messages(consolePage, 'state'))[0]);
+    expect(await messages(consolePage, 'state')).toEqual(await messages(settings, 'state'));
     await desktop.control('log', 180_000);
     for (const page of pages) {
       await expect.poll(async () => (await messages(page, 'events')).flat().length).toBe(1);
@@ -80,7 +73,7 @@ test('React renders live notices over IPC with HTTP live transports blocked', as
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     let httpLive = 0;
     await page.route(/\/api\/(?:stream|state)(?:\?|$)/, route => { httpLive++; return route.abort(); });
     await page.reload();

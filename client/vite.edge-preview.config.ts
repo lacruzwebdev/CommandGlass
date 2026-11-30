@@ -13,7 +13,7 @@ export default defineConfig({
   plugins: [react(), {
     name: 'isolated-edge-sample',
     transformIndexHtml(html) {
-      return html.replace('<title>', '<title>[FIXTURE #10] ');
+      return html.replace('<head>', '<head><script type="module" src="/tests/application-fixture.ts"></script>').replace('<title>', '<title>[FIXTURE #10] ');
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {

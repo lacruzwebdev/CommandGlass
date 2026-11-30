@@ -1,7 +1,8 @@
+import { applicationBody } from '../application.ts';
 import { ArrowLeft, Backpack, Cpu, ExternalLink, Rocket, Shield, Sparkles, Swords, Wrench } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ago, n } from '../format.ts';
-import { getJson, useLive } from '../live.tsx';
+import { useLive } from '../live.tsx';
 import { receivedBlueprints } from '../contracts.ts';
 import { useLang, type Translate } from '../lang.tsx';
 import { COMPONENT, GEAR_GROUP, GEAR_PORT, type Term } from '../terms.ts';
@@ -50,7 +51,7 @@ export function Hangar() {
   const [selected, select] = useSelectedShip();
 
   useEffect(() => {
-    getJson<HangarResponse>('/api/hangar').then(setData).catch(() => setError(true));
+    applicationBody<HangarResponse>(window.commandglassApplication.ships()).then(setData).catch(() => setError(true));
   }, []);
   const [blueprints, setBlueprints] = useState<{ name: string; ts: string }[]>([]);
   const lastBlueprint = liveEvents.find(e => e.type === 'blueprint.received')?.id ?? 0;
@@ -163,7 +164,7 @@ function ShipDetail({ cls, use, onBack }: { cls: string; use: ShipUse | null; on
   const { t } = useLang();
   const [d, setD] = useState<{ spec: ShipSpec; upgrades: UpgradeSlot[] } | null | 'missing'>(null);
   useEffect(() => {
-    getJson<{ spec: ShipSpec; upgrades: UpgradeSlot[] }>(`/api/hangar/ship/${encodeURIComponent(cls)}`).then(setD).catch(() => setD('missing'));
+    applicationBody<{ spec: ShipSpec; upgrades: UpgradeSlot[] }>(window.commandglassApplication.shipDetail(cls)).then(setD).catch(() => setD('missing'));
   }, [cls]);
 
   const back = (

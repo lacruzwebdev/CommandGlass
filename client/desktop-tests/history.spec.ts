@@ -5,21 +5,16 @@ test('History reads cross the restricted desktop bridge and Bitácora merges liv
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await page.waitForFunction(() => Boolean(window.commandglassApplication));
     await desktop.control('log', 180_000);
     const result = await page.evaluate(() => window.commandglassApplication!.historyEvents({ session: 'current' }));
     expect(result.status).toBe(200);
     expect(result.body).toHaveLength(1);
-    expect(await page.evaluate(async () => {
-      const ipc = await window.commandglassApplication!.historyEvents({});
-      const http = await fetch('/api/events').then(r => r.json());
-      return JSON.stringify(ipc.body) === JSON.stringify(http);
-    })).toBe(true);
     expect((await page.evaluate(() => window.commandglassApplication!.historyEvents({ limit: -1 }))).status).toBe(400);
     let httpHistory = 0;
     await page.route(/\/api\/(?:events|sessions|overview)(?:\?|$)/, route => { httpHistory++; return route.abort(); });
-    await page.goto(new URL('/#bitacora', page.url()).href);
+    await page.goto(new URL('#bitacora', page.url()).href);
     await expect(page.getByLabel(/Session|Sesión/, { exact: true })).toBeVisible();
     const rows = page.locator('.bitacora .ev').filter({ hasText: 'Live IPC' });
     await expect(rows).toHaveCount(1);
@@ -40,13 +35,13 @@ test('Bitácora paginates imported history and preserves filters across worker r
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await desktop.control('history-seed');
     await page.waitForFunction(() => Boolean(window.commandglassApplication));
     expect((await page.evaluate(() => window.commandglassApplication!.historySessions())).body).toHaveLength(1);
     expect((await page.evaluate(() => window.commandglassApplication!.historyOverview())).body).toMatchObject({ events: 125 });
     await page.route(/\/api\/(?:events|sessions|overview)(?:\?|$)/, route => route.abort());
-    await page.goto(new URL('/#bitacora', page.url()).href);
+    await page.goto(new URL('#bitacora', page.url()).href);
     await page.getByLabel(/Session|Sesión/, { exact: true }).selectOption('all');
     const rows = page.locator('.bitacora .ev');
     await expect(rows).toHaveCount(120);

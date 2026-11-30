@@ -5,7 +5,6 @@ import { day, n } from '../format.ts';
 import { useLang } from '../lang.tsx';
 import { useReplacementJson } from '../useReplacementJson.ts';
 import { BlockHeader } from './BlockHeader.tsx';
-import { archiveJson } from '../archive.ts';
 
 /** Resumen de una sesión (la última si no se indica), con texto listo para copiar. */
 
@@ -61,7 +60,7 @@ async function copyText(text: string): Promise<boolean> {
 
 export function SessionSummaryCard({ id = 'last' }: { id?: number | 'last' }) {
   const { t } = useLang();
-  const { data: d, failed, retry } = useReplacementJson<{ summary: Summary; text: string }>(`/api/sessions/${id}/summary`, archiveJson);
+  const { data: d, failed, retry } = useReplacementJson<{ summary: Summary; text: string }, number | 'last'>(id, window.commandglassApplication.archiveSummary);
   const [copied, setCopied] = useState<'idle' | 'ok' | 'error'>('idle');
   useEffect(() => {
     setCopied('idle');

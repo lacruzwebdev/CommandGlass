@@ -7,8 +7,8 @@ import { tr, useLang } from '../lang.tsx';
 import { useLive } from '../live.tsx';
 import { commodityDetail, saveMarketToken } from '../economy.ts';
 import { useBalance } from '../balance.tsx';
-import { applicationRead } from '../application.ts';
-import type { Balance, BalanceUnavailable } from '../../../shared/balance.ts';
+import { untilAborted } from '../application.ts';
+import type { Balance, BalanceUnavailable } from '../../../modules/balance/index.ts';
 
 /**
  * Mercado: precios de mercancías de UEX (uexcorp.space), que reportan los propios jugadores.
@@ -182,17 +182,17 @@ export function Mercado() {
     let timer: ReturnType<typeof setTimeout>;
     const request = async () => {
       try {
-        const res = await applicationRead('trade', {
+        const res = await untilAborted(window.commandglassApplication.trade({
           scu: Number(scu) > 0 ? Number(scu) : undefined,
           budget: useWallet ? 'wallet' : undefined, illegal,
-        }, controller.signal);
-        const result: TradeResponse | BalanceUnavailable = await res.json();
+        }), controller.signal);
+        const result = res.body as TradeResponse | BalanceUnavailable;
         if (!alive) return;
         if (res.status === 409 && 'code' in result && result.code === 'balance_unavailable') {
           setUnavailableAt(balance.receivedAt);
           return;
         }
-        if (!res.ok || 'code' in result) throw new Error(result.error ?? String(res.status));
+        if (res.status >= 400 || 'code' in result) throw new Error(result.error ?? String(res.status));
         // The server may read another budget while awaiting market data, even if
         // the client amount never changed. Timestamp-only polls must not restart retries.
         if (useWallet && (result.balance.status !== 'fresh' || result.balance.amount !== balance.amount)) {

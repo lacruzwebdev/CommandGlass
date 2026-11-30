@@ -1,9 +1,10 @@
+import { applicationBody } from '../application.ts';
 import { ArrowLeft, Rocket, ShieldAlert, ShieldCheck, Shield, Swords, Users } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EventRow } from '../components/EventRow.tsx';
 import { ago, day, duration, n, sameDay, shortDay } from '../format.ts';
 import { useLang, type Translate } from '../lang.tsx';
-import { getJson, mergeEvents, useLive } from '../live.tsx';
+import { mergeEvents, useLive } from '../live.tsx';
 import { listContacts, contactDetail, saveContactNote } from '../contacts.ts';
 import type { Contact, ContactDetail, GameEvent, Mark } from '../types.ts';
 import './contactos.css';
@@ -277,7 +278,7 @@ function ContactCard({
     setDetail(null);
     contactDetail(name)
       .then(setDetail)
-      .catch((error: unknown) => setDetail(error instanceof Error && error.message.startsWith('404 ') ? 'missing' : 'error'));
+      .catch(() => setDetail('error'));
   };
   useEffect(() => {
     loadDetail();
@@ -285,12 +286,10 @@ function ContactCard({
   }, [name]);
 
   const loadEvents = (before?: number) => {
-    const p = new URLSearchParams({ mention: name, limit: String(EVENTS_PAGE) });
-    if (before) p.set('before', String(before));
     setLoading(true);
     setEventsError(false);
     eventCursor.current = before;
-    getJson<GameEvent[]>(`/api/events?${p}`).then((evs) => {
+    applicationBody<GameEvent[]>(window.commandglassApplication.historyEvents({mention: name, limit: EVENTS_PAGE, beforeId: before})).then((evs) => {
       setEvents((prev) => (before ? mergeEvents(prev, evs) : evs));
       setDone(evs.length < EVENTS_PAGE);
     }).catch(() => setEventsError(true)).finally(() => setLoading(false));

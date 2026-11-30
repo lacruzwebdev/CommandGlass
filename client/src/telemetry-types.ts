@@ -1,4 +1,4 @@
-/** Client mirror of the existing /api/telemetry contract (server/src/game/telemetry.ts). */
+/** Client mirror of the worker telemetry reading (server/src/game/telemetry.ts). */
 export interface Vital {
   current: number;
   max: number;
@@ -54,7 +54,7 @@ export interface Weapons {
 export type Link = 'off' | 'waiting' | 'live' | 'stale';
 
 export interface TelemetrySnapshot {
-  balance: import('../../shared/balance.ts').Balance;
+  balance: import('../../modules/balance/index.ts').Balance;
   link: Link;
   port: number | null;
   hz: number;

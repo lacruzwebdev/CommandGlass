@@ -2,7 +2,7 @@ import { APP_VERSION, DATA_DIR } from '../config.ts';
 import { addClientReport, buildDiagnostics, type DiagnosticsDeps } from '../diagnostics.ts';
 import { validClientReport } from '../../../shared/diagnostics-ipc.ts';
 
-/** Shared application operations for the transitional HTTP and desktop adapters. */
+/** Installation status, renderer reports and native diagnostic export. */
 export function desktopOperations(deps: () => DiagnosticsDeps, configured: () => boolean) {
   let hits: number[] = [];
   return {

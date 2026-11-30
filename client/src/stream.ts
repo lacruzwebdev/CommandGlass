@@ -14,14 +14,14 @@ class DesktopStream extends EventTarget {
   }
   close() { this.readyState = 2; this.release(); }
 }
-let source: EventSource | DesktopStream | null = null;
+let source: DesktopStream | null = null;
 let users = 0;
 const latest = new Map<string, Event>();
 
 export function acquireStream() {
   if (!source) {
     latest.clear();
-    source = window.commandglassApplication ? new DesktopStream() : new EventSource('/api/stream');
+    source = new DesktopStream();
     for (const event of ['state', 'status', 'settings']) source.addEventListener(event, (value) => {
       if (event === 'state') latest.delete('status');
       latest.set(event, value);

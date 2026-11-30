@@ -38,7 +38,7 @@ test('React keeps successive pending choices through late IPC replies and worker
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const consolePage = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const consolePage = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     const settings = desktop.app.windows().find(p => p !== consolePage)!;
     let httpSettings = 0;
     for (const page of [consolePage, settings]) {
@@ -74,7 +74,7 @@ test('Auto follows telemetry while manual theme and MFD navigation remain indepe
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const consolePage = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const consolePage = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     const settings = desktop.app.windows().find(p => p !== consolePage)!;
     const selector = settings.getByRole('combobox', { name: 'Manufacturer theme' });
     await selector.selectOption('Auto');

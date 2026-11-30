@@ -5,7 +5,7 @@ if not exist "client\dist\index.html" (
   echo Primera vez: instalando y compilando la interfaz...
   call npm run setup || goto :error
 )
-node server/src/main.ts
+call npm run desktop || goto :error
 goto :eof
 
 :error

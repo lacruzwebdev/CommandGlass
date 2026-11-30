@@ -19,12 +19,3 @@ export function validHistoryRequest(operation: HistoryOperation, value: unknown)
 function integer(value: unknown, min: number, max = Number.MAX_SAFE_INTEGER) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
 }
-export function historyQuery(params: URLSearchParams): HistoryQuery {
-  const number = (key: string) => params.get(key) ? Number(params.get(key)) : undefined;
-  return {
-    session: params.get('session') === 'current' ? 'current' : number('session'),
-    beforeId: number('before'), limit: number('limit'), minImportance: number('min'),
-    categories: params.get('cat')?.split(',').filter(Boolean),
-    search: params.get('q') ?? undefined, mention: params.get('mention') ?? undefined,
-  };
-}

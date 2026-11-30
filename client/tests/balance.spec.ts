@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { Balance } from '../../shared/balance.ts';
+import type { Balance } from '../../modules/balance/index.ts';
 
 async function setup(page: Page) {
   let balance: Balance = { amount: null, receivedAt: null, status: 'unavailable' };

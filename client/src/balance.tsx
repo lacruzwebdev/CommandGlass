@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { balanceFreshnessRemaining, type Balance } from '../../modules/balance/index.ts';
-import { applicationRead } from './application.ts';
+import { applicationBody, untilAborted } from './application.ts';
 
 const unavailable: Balance = { amount: null, receivedAt: null, status: 'unavailable' };
 const BalanceContext = createContext<Balance>(unavailable);
@@ -19,9 +19,7 @@ export function BalanceProvider({ children }: { children: ReactNode }) {
         request = new AbortController();
         const timeout = setTimeout(() => request.abort(), 3000);
         try {
-          const res = await applicationRead('balance', {}, request.signal);
-          if (!res.ok) throw new Error(String(res.status));
-          const next: Balance = await res.json();
+          const next = await untilAborted(applicationBody<Balance>(window.commandglassApplication.balance()), request.signal);
           if (alive) {
             clearTimeout(expiry);
             const remaining = next.receivedAt ? balanceFreshnessRemaining(next.receivedAt, Date.now()) : 0;

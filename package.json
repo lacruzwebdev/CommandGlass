@@ -11,7 +11,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node server/src/main.ts",
+    "start": "npm run desktop",
     "import": "node server/src/cli/import.ts",
     "stats": "node server/src/cli/stats.ts",
     "test": "node --test \"server/test/**/*.test.ts\"",
@@ -25,6 +25,7 @@
     "setup": "npm install && npm --prefix client install && npm run build",
     "desktop:build": "npm run build && node scripts/build-desktop.mjs",
     "test:desktop": "node scripts/build-desktop-tests.mjs && npm --prefix client run test:desktop",
+    "test:packaged": "electron-builder --win --dir --publish never --config electron-builder.config.cjs --config.win.signAndEditExecutable=false && npm --prefix client run test:packaged",
     "desktop": "npm run desktop:build && install-electron && electron .",
     "desktop:restart": "node scripts/restart-desktop.mjs",
     "dist:win": "npm run desktop:build && electron-builder --win --publish never --config electron-builder.config.cjs",

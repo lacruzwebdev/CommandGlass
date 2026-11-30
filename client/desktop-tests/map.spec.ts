@@ -5,17 +5,12 @@ test('Map reads through restricted IPC, updates live and preserves navigation an
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await page.setViewportSize({ width: 2560, height: 720 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForFunction(() => Boolean(window.commandglassApplication));
-    const initial = await page.evaluate(async () => {
-      const ipc = await window.commandglassApplication!.map();
-      const http = await (await fetch('/api/map')).json();
-      return { ipc, http };
-    });
-    expect(initial.ipc).toEqual({ status: 200, body: initial.http });
-    expect(initial.http).toMatchObject({ places: [], current: null, systems: [] });
+    const initial = await page.evaluate(() => window.commandglassApplication!.map());
+    expect(initial.body).toMatchObject({ places: [], current: null, systems: [] });
     let requests = 0;
     await page.route('**/api/map', route => { requests++; return route.abort(); });
     await page.evaluate(() => { location.hash = 'mapa'; });

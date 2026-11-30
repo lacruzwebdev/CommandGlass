@@ -1,7 +1,10 @@
-import { startServer } from './api/server.ts';
+import { createLiveData } from './adapters/live.ts';
+import { observeBalance } from './adapters/balance/observe.ts';
+import { createPreferences } from './adapters/preferences.ts';
+import { createHistory } from './adapters/history.ts';
+import { desktopOperations } from './adapters/desktop-operations.ts';
 import { APP_VERSION, backupsDir, DATA_DIR, dbPath, gameLogPath, loadConfig, SHARED_DIR } from './config.ts';
 import { BindingsService } from './game/bindings.ts';
-import { KeySender } from './game/keysender.ts';
 import { workerKeyboard } from './adapters/keyboard.ts';
 import { Controls } from '../../modules/controls/index.ts';
 import { getLang } from './i18n.ts';
@@ -18,7 +21,6 @@ import { HudTranslator, setHudTranslator } from './parser/hudlang.ts';
 import { importBackups } from './ingest/importer.ts';
 import { LiveTailer } from './ingest/tailer.ts';
 import { Store } from './store/db.ts';
-import { getSetting } from './store/economy.ts';
 import { readUexToken } from './store/uexToken.ts';
 import { UexMarket } from './game/uex.ts';
 import { GameTelemetry } from './game/telemetry.ts';
@@ -42,6 +44,7 @@ import { createContracts } from './adapters/contracts.ts';
 setupLog(DATA_DIR);
 // Dentro de la app de escritorio el servidor corre como proceso hijo de Electron: se le avisa al arrancar o al fallar.
 const parent = (process as unknown as { parentPort?: ApplicationPort }).parentPort;
+if (!parent) throw new Error('Desktop worker requires IPC');
 // Un fallo antes de estar listo no se puede arreglar desde dentro: se avisa del motivo y se sale (ya está en el registro).
 let started = false;
 process.on('uncaughtException', (err) => {
@@ -93,7 +96,7 @@ tailer.on('session', () => {
 tailer.start();
 
 const bindings = new BindingsService(config.gameDir, DATA_DIR);
-const keys = parent ? workerKeyboard(parent) : new KeySender(DATA_DIR);
+const keys = workerKeyboard(parent);
 const controls = new Controls(bindings, keys, getLang);
 try {
   const c = bindings.get();
@@ -130,31 +133,24 @@ const archive = sqliteArchive(store, community, () => ships.resolver());
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
 const map = createMap(store, tailer, starmap);
 const contracts = createContracts(store, wiki, community);
-const { server, desktop, live, history, preferences } = startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, ...economyCapabilities, combat, ships, archive, map, contracts, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, ...economyCapabilities, combat, ships, archive, map, contracts, contacts, desktop, history, preferences, controls });
-if (parent) serveLive(parent, live);
+const live = createLiveData({ store, tailer, wiki, community, gameDir: config.gameDir });
+const preferences = createPreferences(store, () => live.refresh());
+const history = createHistory(store, () => tailer.status().sessionId);
+const stopObserving = observeBalance(balance, telemetry, tailer);
+const subscriptions = serveLive(parent, live);
+const desktop = desktopOperations(() => ({ config, store, tailer, devices: subscriptions.devices(),
+  sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: uex.configured } },
+}), () => uex.configured);
+serveApplication(parent, { balance, trade, telemetry, ...economyCapabilities, combat, ships, archive, map, contracts, contacts, desktop, history, preferences, controls });
 
-server.on('listening', () => {
-  started = true;
-  parent?.postMessage({ type: 'ready', port: config.port });
-});
-server.on('error', (err: NodeJS.ErrnoException) => {
-  // El texto para el usuario lo pone la ventana, en su idioma; aquí va el motivo exacto.
-  console.error(
-    err.code === 'EADDRINUSE'
-      ? `El puerto ${config.port} ya está en uso: puede que CommandGlass ya esté abierto en otra ventana.`
-      : `No se ha podido arrancar el servidor (${err.message}).`,
-  );
-  parent?.postMessage({ type: 'error', code: err.code ?? 'LISTEN', detail: err.message, port: config.port });
-  process.exit(1);
-});
-
-console.log(`\nEn este PC:   http://localhost:${config.port}`);
+started = true;
+parent.postMessage({ type: 'ready' });
 
 const shutdown = () => {
+  stopObserving();
+  subscriptions.dispose();
   live.dispose();
   tailer.stop();
-  if (keys instanceof KeySender) keys.stop();
   telemetry.stop();
   store.close();
   process.exit(0);

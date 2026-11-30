@@ -40,13 +40,20 @@ test('hung telemetry ages, retries, recovers and aborts on navigation', async ({
   } }));
   await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
   await expect(engines).not.toHaveAccessibleName(/Stale/);
-  let started = false;
-  let aborted = false;
-  page.on('requestfailed', request => { if (request.url().endsWith('/api/telemetry')) aborted = true; });
-  await page.route('**/api/telemetry', () => { started = true; });
-  await expect.poll(() => started).toBe(true);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  let started = 0;
+  await page.route('**/api/telemetry', async route => {
+    started++;
+    await pending;
+    await route.fulfill({ json: { link: 'live', blocks: { vehicle: 0 }, vehicle: { ...vehicle, speed: 999 } } });
+  });
+  await expect.poll(() => started).toBe(1);
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Archive', exact: true }).click();
-  await expect.poll(() => aborted, { timeout: 1000 }).toBe(true);
+  release();
+  await expect(page.getByRole('region', { name: 'Recent sessions' })).toBeVisible();
+  await expect(page.getByText('999 m/s')).toHaveCount(0);
+  expect(started).toBe(1);
 });
 
 test('telemetry polling pauses when hidden and stops outside Controls', async ({ page }) => {

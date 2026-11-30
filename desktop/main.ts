@@ -1,3 +1,6 @@
+import { consoleUrl, settingsUrl, isApplicationPage } from './app-origin.ts';
+import { servePackagedAssets } from './app-protocol.ts';
+import { migrateStorage } from './migrate-storage.ts';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, screen, shell, Tray, utilityProcess, type UtilityProcess } from 'electron';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,14 +17,13 @@ import { registerLiveIpc } from './live-ipc.ts';
 
 /**
  * App de escritorio de CommandGlass.
- * - Arranca el servidor local (server.mjs) como proceso hijo y abre los ajustes (/escritorio).
+ * - Arranca el worker aislado y abre los ajustes empaquetados.
  * - Cerrar la ventana la oculta: la app sigue en la bandeja del sistema mientras juegas.
  * - Una sola instancia: abrirla otra vez trae la ventana al frente.
  */
 
-const PORT = Number(process.env.PORT ?? 8777);
 const APP_NAME = 'CommandGlass';
-/** Tamaño de la ventana del PC: la interfaz (/escritorio) está pensada para verse entera, sin scroll, a este tamaño. */
+/** Tamaño de la ventana del PC: la interfaz de ajustes está pensada para verse entera, sin scroll, a este tamaño. */
 const WIN_W = 1920;
 const WIN_H = 1080;
 app.setName(APP_NAME);
@@ -53,7 +55,7 @@ let serverReady = false;
 let quitting = false;
 let restarts = 0;
 let restartTimer: ReturnType<typeof setTimeout> | undefined;
-// Motivo del último fallo al arrancar, tal como lo cuenta el servidor (puerto ocupado, error al leer el historial…).
+// Motivo del último fallo al arrancar, tal como lo cuenta el servidor (error al leer el historial…).
 let serverError: string | null = null;
 let trayHintShown = false;
 const startHidden = process.argv.includes('--hidden');
@@ -70,8 +72,8 @@ let screensRestored = false;
 async function syncLang() {
   if (!serverReady) return;
   try {
-    const r = await fetch(`http://localhost:${PORT}/api/settings`);
-    const l = ((await r.json()) as { lang?: string }).lang;
+    const r = await applicationRequests.request('preferences');
+    const l = (r.body as { lang?: string })?.lang;
     if ((l === 'en' || l === 'es') && l !== uiLang) {
       uiLang = l;
       refreshTray();
@@ -88,7 +90,9 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(boot);
 }
 
-function boot() {
+async function boot() {
+  servePackagedAssets(paths.client);
+  await migrateStorage(app.getPath('userData'), dataDirFor(readChannel())).catch(error => appendLog(`Storage migration: ${error.message}`));
   uiLang = app.getLocale().toLowerCase().startsWith('es') ? 'es' : 'en';
   Menu.setApplicationMenu(null);
   mkdirSync(paths.data, { recursive: true });
@@ -101,7 +105,7 @@ function boot() {
   }
   screens = createScreens({
     file: join(app.getPath('userData'), 'screens.json'),
-    url: () => `http://localhost:${PORT}/`,
+    url: () => consoleUrl,
     preload: join(here, 'screen-preload.cjs'),
     icon: paths.icon,
     log: appendLog,
@@ -175,9 +179,7 @@ function startServer() {
     CG_SHARED_DIR: isDev ? paths.data : app.getPath('userData'),
     // Registro de la app de escritorio: el informe de diagnóstico saca de aquí lo de telemetría, pantallas y actualizaciones.
     CG_DESKTOP_LOG: logFile,
-    CG_CLIENT_DIST: paths.client,
     CG_VERSION: versionLabel(),
-    PORT: String(PORT),
     CG_LOCALE: app.getLocale(),
   };
   const installDir = readInstallGameDir();
@@ -203,6 +205,7 @@ function startServer() {
     if (server !== child) return;
     if (m?.type === 'ready') {
       serverReady = true;
+      appendLog(`[desktop] ready pid=${process.pid} ${paths.client}`);
       restarts = 0;
       loadUi();
       void syncLang();
@@ -237,24 +240,10 @@ interface ServerError {
   type: 'error';
   code?: string;
   detail?: string;
-  port?: number;
 }
 
 /** El motivo del fallo, en el idioma de la ventana. */
 function errorText(m: ServerError): string {
-  const port = m.port ?? PORT;
-  if (m.code === 'EADDRINUSE') {
-    return T(
-      `El puerto ${port} ya lo está usando otro programa, o CommandGlass ya está abierto (por ejemplo, la versión de la Store y la del instalador a la vez). Ciérralo y pulsa Reintentar.`,
-      `Port ${port} is already in use by another program, or CommandGlass is already open (for example, the Store version and the installer version at the same time). Close it and press Retry.`,
-    );
-  }
-  if (m.code === 'EACCES') {
-    return T(
-      `Windows no deja usar el puerto ${port} porque lo tiene reservado (pasa a veces con Hyper-V, WSL o Docker). Reinicia el PC y pulsa Reintentar.`,
-      `Windows won't let CommandGlass use port ${port} because it is reserved (this sometimes happens with Hyper-V, WSL or Docker). Restart the PC and press Retry.`,
-    );
-  }
   const detail = m.detail ? ` (${m.detail})` : '';
   return T(`CommandGlass ha fallado al arrancar${detail}.`, `CommandGlass failed to start${detail}.`);
 }
@@ -307,10 +296,6 @@ function saveGameDir(dir: string) {
 
 // ---------------------------------------------------------------- ventana
 
-function uiUrl() {
-  return `http://localhost:${PORT}/escritorio`;
-}
-
 function showWindow() {
   if (!app.isReady()) return;
   if (!win) {
@@ -358,8 +343,9 @@ function showWindow() {
       // Botones de la pantalla de error.
       if (url.startsWith('cg://')) {
         e.preventDefault();
-        if (url.startsWith('cg://logs')) void shell.openPath(logsDir());
-        else if (url.startsWith('cg://retry')) {
+        if (!win?.webContents.getURL().startsWith('data:')) return;
+        if (url === 'cg://logs' || url === 'cg://logs/') void shell.openPath(logsDir());
+        else if (url === 'cg://retry' || url === 'cg://retry/') {
           restarts = 0;
           restartServer();
         }
@@ -371,9 +357,9 @@ function showWindow() {
         void shell.openExternal(url);
         return;
       }
-      if (!url.startsWith(`http://localhost:${PORT}/`) && !url.startsWith('data:')) e.preventDefault();
+      if (url.split('#')[0] !== settingsUrl) e.preventDefault();
     });
-    win.loadURL(serverReady ? uiUrl() : loadingPage(T('Arrancando CommandGlass…', 'Starting CommandGlass…')));
+    win.loadURL(serverReady ? settingsUrl : loadingPage(T('Arrancando CommandGlass…', 'Starting CommandGlass…')));
   } else {
     if (win.isMinimized()) win.restore();
     win.show();
@@ -382,7 +368,7 @@ function showWindow() {
 }
 
 function loadUi() {
-  if (win && !win.webContents.getURL().startsWith(`http://localhost:${PORT}/`)) win.loadURL(uiUrl());
+  if (win && !isApplicationPage(win.webContents.getURL())) win.loadURL(settingsUrl);
 }
 
 function showError(message: string) {
@@ -420,7 +406,6 @@ function createTray() {
     tray?.setContextMenu(
       Menu.buildFromTemplate([
         { label: T('Abrir CommandGlass', 'Open CommandGlass'), click: () => showWindow() },
-        { label: T('Abrir en el navegador', 'Open in browser'), click: () => void shell.openExternal(`http://localhost:${PORT}/`) },
         {
           label: T('Pantallas táctiles de este PC (experimental)', 'Touchscreens on this PC (experimental)'),
           submenu: (screens?.list() ?? []).map((s) => ({
@@ -504,19 +489,19 @@ function setOpenAtLogin(on: boolean): boolean {
 // ---------------------------------------------------------------- puente con la ventana
 
 function fromOurPage(e: Electron.IpcMainInvokeEvent): boolean {
-  return (e.senderFrame?.url ?? '').startsWith(`http://localhost:${PORT}/`);
+  if (e.senderFrame !== e.sender.mainFrame) return false;
+  const page = e.senderFrame.url.split('#')[0];
+  return page === settingsUrl ? e.sender === win?.webContents : page === consoleUrl && !!screens?.owns(e.sender);
 }
 
 function registerIpc() {
-  registerLiveIpc(applicationLive, e =>
-    fromOurPage(e) && e.senderFrame === e.sender.mainFrame
-    && BrowserWindow.fromWebContents(e.sender) !== null);
-  registerApplicationIpc(applicationRequests, e =>
-    fromOurPage(e) && e.senderFrame === e.sender.mainFrame
-    && BrowserWindow.fromWebContents(e.sender) !== null, keyboard,
+  registerLiveIpc(applicationLive, fromOurPage);
+  registerApplicationIpc(applicationRequests, fromOurPage, keyboard,
     () => T('Guardar informe de diagnóstico', 'Save diagnostic report'));
+  const fromSettings = (e: Electron.IpcMainInvokeEvent) => fromOurPage(e) && e.sender === win?.webContents
+    && e.senderFrame!.url.split('#')[0] === settingsUrl;
   ipcMain.handle('cg:choose-game-dir', async (e) => {
-    if (!fromOurPage(e) || !win) return { ok: false, message: T('No permitido.', 'Not allowed.') };
+    if (!fromSettings(e) || !win) return { ok: false, message: T('No permitido.', 'Not allowed.') };
     const r = await dialog.showOpenDialog(win, {
       title: T('Elige la carpeta de Star Citizen', 'Choose the Star Citizen folder'),
       buttonLabel: T('Usar esta carpeta', 'Use this folder'),
@@ -538,45 +523,44 @@ function registerIpc() {
     restartServer();
     return { ok: true, gameDir: dir };
   });
-  ipcMain.handle('cg:get-channels', (e) => (fromOurPage(e) ? { current: readChannel(), available: availableChannels() } : null));
+  ipcMain.handle('cg:get-channels', (e) => (fromSettings(e) ? { current: readChannel(), available: availableChannels() } : null));
   ipcMain.handle('cg:set-channel', (e, ch: unknown) => {
-    if (!fromOurPage(e) || !availableChannels().includes(ch as Channel)) return false;
+    if (!fromSettings(e) || !availableChannels().includes(ch as Channel)) return false;
     writeFileSync(channelFile, JSON.stringify({ channel: ch }));
     restartServer();
     return true;
   });
   // En la versión de la Store devuelve null: la ventana ofrece abrir la configuración de Windows en su lugar.
-  ipcMain.handle('cg:get-open-at-login', (e) => (!fromOurPage(e) ? false : isStore ? null : getOpenAtLogin()));
+  ipcMain.handle('cg:get-open-at-login', (e) => (!fromSettings(e) ? false : isStore ? null : getOpenAtLogin()));
   ipcMain.handle('cg:set-open-at-login', (e, on: unknown) => {
-    if (!fromOurPage(e)) return false;
+    if (!fromSettings(e)) return false;
     if (isStore) return (openStartupSettings(), null);
     return setOpenAtLogin(on === true);
   });
   ipcMain.handle('cg:open-data-dir', async (e) => {
-    if (fromOurPage(e)) await shell.openPath(visibleDataDir(dataDirFor(readChannel())));
+    if (fromSettings(e)) await shell.openPath(visibleDataDir(dataDirFor(readChannel())));
   });
   // En la Store no: lo que abre el paquete corre dentro de su contenedor, y el launcher guardaría su sesión en el
   // AppData virtual de CommandGlass. Allí la pestaña Telemetría explica cómo abrirlo a mano.
-  ipcMain.handle('cg:can-launch-telemetry', (e) => fromOurPage(e) && !isStore);
+  ipcMain.handle('cg:can-launch-telemetry', (e) => fromSettings(e) && !isStore);
   ipcMain.handle('cg:launch-telemetry', async (e, closeFirst: unknown) => {
-    if (!fromOurPage(e) || isStore) return { ok: false, reason: 'failed', detail: 'not allowed' };
+    if (!fromSettings(e) || isStore) return { ok: false, reason: 'failed', detail: 'not allowed' };
     const r = await launchWithTelemetry(starCitizenRoot(), closeFirst === true);
     appendLog(`[telemetría] abrir el RSI Launcher${closeFirst === true ? ' (cerrándolo antes)' : ''}: ${r.ok ? (r.closed ? 'cerrado y abierto' : 'abierto') : r.reason}${!r.ok && r.detail ? ` (${r.detail})` : ''}`);
     return r;
   });
   // Actualizaciones (solo la versión de GitHub instalada; null = aquí no aplica: Store o desarrollo).
-  ipcMain.handle('cg:get-update', (e) => (fromOurPage(e) && updater ? updateState() : null));
+  ipcMain.handle('cg:get-update', (e) => (fromSettings(e) && updater ? updateState() : null));
   ipcMain.handle('cg:install-update', (e) => {
-    if (fromOurPage(e)) updater?.install();
+    if (fromSettings(e)) updater?.install();
   });
   ipcMain.handle('cg:check-update', (e) => {
-    if (fromOurPage(e)) updater?.check();
+    if (fromSettings(e)) updater?.check();
   });
   // Pantallas de este PC: solo desde la ventana del PC (las pantallas también cargan páginas de localhost).
-  const fromPcWindow = (e: Electron.IpcMainInvokeEvent) => fromOurPage(e) && e.sender === win?.webContents;
-  ipcMain.handle('cg:get-screens', (e) => (fromPcWindow(e) ? { screens: screens?.list() ?? [], max: MAX_SCREENS } : null));
+  ipcMain.handle('cg:get-screens', (e) => (fromSettings(e) ? { screens: screens?.list() ?? [], max: MAX_SCREENS } : null));
   ipcMain.handle('cg:toggle-screen', (e, id: unknown) => {
-    if (!fromPcWindow(e) || typeof id !== 'number') return { ok: false };
+    if (!fromSettings(e) || typeof id !== 'number') return { ok: false };
     return screens?.toggle(id) ?? { ok: false };
   });
 }

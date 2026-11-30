@@ -5,7 +5,7 @@ test('Contracts uses restricted IPC for list, selection, detail and blueprint re
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await page.waitForFunction(() => Boolean(window.commandglassApplication));
     expect(await page.evaluate(() => window.commandglassApplication!.contracts()))
       .toMatchObject({ status: 200, body: { missions: [], totals: { total: 0 } } });
@@ -15,11 +15,6 @@ test('Contracts uses restricted IPC for list, selection, detail and blueprint re
       expect(await window.evaluate(id => window.commandglassApplication!.contract(id), id))
         .toMatchObject({ status: 200, body: { mission: { title: 'IPC Bounty', outcome: 'open' }, intel: null, wiki: { error: 'Simulated offline source' } } });
     }
-    const equivalent = await page.evaluate(async () => ({
-      ipc: (await window.commandglassApplication!.contracts()).body,
-      http: await (await fetch('/api/missions')).json(),
-    }));
-    expect(equivalent.ipc).toEqual(equivalent.http);
     let http = 0;
     await page.route(/\/api\/(?:missions|blueprints)(?:\/|\?|$)/, route => { http++; return route.abort(); });
     await page.evaluate(() => { location.hash = 'contratos'; });
@@ -54,7 +49,7 @@ test('cached contract rewards and community reputation reach live notices and de
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
-    const page = desktop.app.windows().find(p => !p.url().includes('escritorio'))!;
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
     await expect(page.getByText('Live', { exact: true })).toBeVisible();
     let http = 0;
     await page.route(/\/api\/(?:missions|blueprints|stream|state)(?:\/|\?|$)/, route => { http++; return route.abort(); });

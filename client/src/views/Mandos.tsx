@@ -45,7 +45,7 @@ function availability(a: BoundAction | undefined): Avail {
 /** Controls always opens Ship; normalize and persist all retired mode preferences. */
 export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: ReactNode }) {
   const { snapshot, connected } = useLive();
-  const workerAvailable = !window.commandglassApplication || connected;
+  const workerAvailable = connected;
   const { lang, t } = useLang();
   const [data, setData] = useState<ControlsResponse | null>(null);
   const pushNotice = useNotices();

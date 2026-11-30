@@ -2,7 +2,11 @@ import { once } from 'node:events';
 import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { createServer, type ServerHttp2Stream } from 'node:http2';
 import { join } from 'node:path';
-import { startServer } from '../../server/src/api/server.ts';
+import { createLiveData } from '../../server/src/adapters/live.ts';
+import { observeBalance } from '../../server/src/adapters/balance/observe.ts';
+import { createPreferences } from '../../server/src/adapters/preferences.ts';
+import { createHistory } from '../../server/src/adapters/history.ts';
+import { desktopOperations } from '../../server/src/adapters/desktop-operations.ts';
 import { Store } from '../../server/src/store/db.ts';
 import { getSetting, setSetting } from '../../server/src/store/economy.ts';
 import { LiveTailer } from '../../server/src/ingest/tailer.ts';
@@ -123,14 +127,16 @@ community.lookup = () => null;
 community.lastError = 'Simulated offline source';
 const contracts = createContracts(store, wiki, community);
 const archive = sqliteArchive(store, community, () => ships.resolver());
-const { server, desktop, live, preferences, history } = startServer({
-  config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, combat, ships, archive, contracts, contacts, map, uex: market,
-  controls,
-  wiki, catalog, ...capabilities,
-  community, starmap: new GameStarmap(dir),
-});
-serveLive(parent, live);
+const config = { gameDir: dir, gameDirFound: false };
+const starmap = new GameStarmap(dir);
+const live = createLiveData({ store, tailer, wiki, community, gameDir: config.gameDir });
+const preferences = createPreferences(store, () => live.refresh());
+const history = createHistory(store, () => tailer.status().sessionId);
+observeBalance(balance, telemetry, tailer);
+const subscriptions = serveLive(parent, live);
+const desktop = desktopOperations(() => ({ config, store, tailer, devices: subscriptions.devices(),
+  sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: market.configured } },
+}), () => market.configured);
 let delayPreferenceReply = false;
 let preferenceReply: unknown;
 const preferenceRequests = new Set<number>();
@@ -148,10 +154,7 @@ serveApplication({
     else parent.postMessage(message);
   },
 }, { telemetry, balance, trade, combat, ships, archive, contracts, contacts, desktop, preferences, history, controls, map, ...capabilities });
-await once(server, 'listening');
-const httpAddress = server.address();
-if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
-parent.postMessage({ type: 'ready', port: httpAddress.port });
+parent.postMessage({ type: 'ready' });
 parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
