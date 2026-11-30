@@ -3,8 +3,9 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, join, normalize } from 'node:path';
 import { APP_VERSION, CLIENT_DIST, DATA_DIR, SHARED_DIR, type AppConfig } from '../config.ts';
 import type { LiveTailer } from '../ingest/tailer.ts';
-import type { BindingsService, GameLang } from '../game/bindings.ts';
-import { runAsAdminMarked, type KeySender, type SendResult } from '../game/keysender.ts';
+import type { GameLang } from '../game/bindings.ts';
+import type { Controls } from '../../../modules/controls/index.ts';
+import { sendControl } from '../adapters/controls.ts';
 import { Contacts } from '../../../modules/contacts/index.ts';
 import { sqliteContacts } from '../adapters/contacts/sqlite.ts';
 import { contactOperation } from '../adapters/contacts/application.ts';
@@ -48,8 +49,7 @@ export interface ServerDeps {
   config: AppConfig;
   store: Store;
   tailer: LiveTailer;
-  bindings: BindingsService;
-  keys: KeySender;
+  controls: Controls;
   wiki: WikiMissions;
   catalog: WikiCatalog;
   community: CommunityContracts;
@@ -61,30 +61,7 @@ export interface ServerDeps {
   contacts?: Contacts;
 }
 
-/** Acciones que no se envían sin una confirmación explícita desde la interfaz. */
-const DANGEROUS = new Set(['v_self_destruct', 'v_eject', 'force_respawn', 'v_emergency_exit']);
-
-/**
- * Rastro de Mandos en commandglass.log (va en el informe de diagnóstico): la primera tecla que llega al juego
- * y cada fallo con su motivo y el programa que estaba delante. Un mismo fallo repetido solo se apunta cada 30 s.
- */
-const keyLog = { okLogged: false, last: '', at: 0 };
-function logKeyResult(action: string, r: SendResult): void {
-  if (r.ok) {
-    if (!keyLog.okLogged) console.log(`[mandos] primera tecla enviada al juego (${action})${adminNote()}`);
-    keyLog.okLogged = true;
-    return;
-  }
-  const why = `${r.reason}${r.foreground !== undefined ? ` · delante: ${r.foreground || '(nada)'}` : ''}`;
-  const now = Date.now();
-  if (why === keyLog.last && now - keyLog.at < 30_000) return;
-  keyLog.last = why;
-  keyLog.at = now;
-  console.warn(`[mandos] no se ha enviado ${action}: ${why}${adminNote()}`);
-}
-const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
-
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
+export function startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId) }: ServerDeps) {
   const application = applicationOperations({ balance, trade, telemetry });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
   balance.session(tailer.status().sessionId, tailer.state?.build ?? null);
@@ -476,16 +453,11 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
       }
 
       if (path === '/api/controls') {
-        try {
-          return json(res, 200, { available: keys.available, lang: gameLang(), catalog: bindings.get(gameLang()) });
-        } catch (err) {
-          return json(res, 200, { available: false, error: (err as Error).message, catalog: null });
-        }
+        return json(res, 200, controls.catalog());
       }
 
       if (path === '/api/controls/focus') {
-        const fg = await keys.foreground();
-        return json(res, 200, { foreground: fg, focused: fg === null ? null : fg === 'StarCitizen', available: keys.available });
+        return json(res, 200, await controls.focus());
       }
 
       if (path === '/api/controls/send') {
@@ -494,25 +466,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
         const body = (await readJson(req)) as { id?: unknown; phase?: unknown; confirm?: unknown } | null;
         const id = typeof body?.id === 'string' ? body.id : '';
         const phase = body?.phase === 'down' || body?.phase === 'up' ? body.phase : 'tap';
-        // Soltar siempre se permite, aunque la acción haya desaparecido del catálogo.
-        if (phase === 'up') return json(res, 200, await keys.up(id));
-        const action = bindings.find(id);
-        if (!action) return json(res, 404, { ok: false, reason: 'unbound', message: tx('Esa acción no existe en tus controles.', 'That action does not exist in your controls.') });
-        if (!action.keys || !action.sendable) {
-          return json(res, 200, {
-            ok: false,
-            reason: 'unbound',
-            message: action.keys
-              ? tx('Esta acción usa el ratón o un eje: la botonera solo puede enviar teclado.', 'This action uses the mouse or an axis: the button pad can only send keyboard input.')
-              : tx('Esta acción no tiene tecla asignada. Asígnale una en Opciones → Controles del juego.', 'This action has no key bound. Bind one in the game under Options → Keybindings.'),
-          });
-        }
-        if (DANGEROUS.has(action.name) && body?.confirm !== true) {
-          return json(res, 409, { ok: false, reason: 'confirm', message: tx('Confirma la acción antes de enviarla.', 'Confirm the action before sending it.') });
-        }
-        const result = phase === 'down' ? await keys.down(id, action.keys) : await keys.tap(action.keys, action.plan);
-        logKeyResult(action.name, result);
-        return json(res, 200, result);
+        const result = await sendControl(controls, { id, phase, confirm: body?.confirm === true });
+        return json(res, result.status, result.body);
       }
 
       const contactRoute = /^\/api\/contacts\/([^/]+)(\/note)?$/.exec(path);

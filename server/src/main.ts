@@ -2,6 +2,9 @@ import { startServer } from './api/server.ts';
 import { APP_VERSION, backupsDir, DATA_DIR, dbPath, gameLogPath, loadConfig, SHARED_DIR } from './config.ts';
 import { BindingsService } from './game/bindings.ts';
 import { KeySender } from './game/keysender.ts';
+import { workerKeyboard } from './adapters/keyboard.ts';
+import { Controls } from '../../modules/controls/index.ts';
+import { getLang } from './i18n.ts';
 import { WikiMissions } from './game/wiki.ts';
 import { WikiCatalog } from './game/catalog.ts';
 import { CommunityContracts } from './game/starstrings.ts';
@@ -82,7 +85,8 @@ tailer.on('session', () => {
 tailer.start();
 
 const bindings = new BindingsService(config.gameDir, DATA_DIR);
-const keys = new KeySender(DATA_DIR);
+const keys = parent ? workerKeyboard(parent) : new KeySender(DATA_DIR);
+const controls = new Controls(bindings, keys, getLang);
 try {
   const c = bindings.get();
   console.log(`Controles: ${c.maps.reduce((n, m) => n + m.actions.filter((a) => a.keys).length, 0)} acciones con tecla${c.userProfile ? ' (con tus cambios)' : ''}`);
@@ -112,8 +116,8 @@ const trade = new Trade({
   channel: (config.gameDir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? 'LIVE').toUpperCase(),
 });
 const contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId);
-const { server, live } = startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts });
-if (parent) serveApplication(parent, { balance, trade, telemetry, contacts });
+const { server, live } = startServer({ config, store, tailer, controls, wiki, catalog, community, uex, starmap, telemetry, balance, trade, contacts });
+if (parent) serveApplication(parent, { balance, trade, telemetry, contacts, controls });
 if (parent) serveLive(parent, live);
 
 server.on('listening', () => {
@@ -136,7 +140,7 @@ console.log(`\nEn este PC:   http://localhost:${config.port}`);
 const shutdown = () => {
   live.dispose();
   tailer.stop();
-  keys.stop();
+  if (keys instanceof KeySender) keys.stop();
   telemetry.stop();
   store.close();
   process.exit(0);

@@ -1,11 +1,15 @@
 import type { TradeRequest } from '../modules/trade/index.ts';
 import type { LiveMessage } from '../modules/live/index.ts';
 import type { ContactNoteRequest } from './contacts-ipc.ts';
+import type { ControlRequest } from '../modules/controls/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
-export type ApplicationOperation = 'balance' | 'trade' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug';
+export type ApplicationOperation = 'balance' | 'trade' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'controlCatalog' | 'controlFocus' | 'controlSend';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
+  controlCatalog(): Promise<ApplicationResult>;
+  controlFocus(): Promise<ApplicationResult>;
+  controlSend(request: ControlRequest): Promise<ApplicationResult>;
   balance(): Promise<ApplicationResult>;
   trade(request: TradeRequest): Promise<ApplicationResult>;
   subscribeLive(listener: (message: LiveMessage) => void): () => void;
@@ -18,6 +22,15 @@ export interface ApplicationBridge {
 export const unavailable = (): ApplicationResult => ({
   status: 503, body: { code: 'worker_unavailable', error: 'Application worker unavailable. Retry the request.' },
 });
+
+export function validControlRequest(value: unknown): value is ControlRequest {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const r = value as Record<string, unknown>;
+  return Object.keys(r).every(k => ['id', 'phase', 'confirm'].includes(k))
+    && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 512
+    && (r.phase === 'tap' || r.phase === 'down' || r.phase === 'up')
+    && (r.confirm === undefined || typeof r.confirm === 'boolean');
+}
 
 export function validTradeRequest(value: unknown): value is TradeRequest | undefined {
   if (value === undefined) return true;

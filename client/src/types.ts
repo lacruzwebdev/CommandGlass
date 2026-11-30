@@ -1,3 +1,6 @@
+import type { Catalog } from '../../modules/controls/index.ts';
+export type { BindingMap, BoundAction, Delivery as SendResult } from '../../modules/controls/index.ts';
+
 // Tipos compartidos con el servidor (copia ligera de server/src).
 
 export type Category = 'combat' | 'travel' | 'mission' | 'social' | 'economy' | 'health' | 'system';
@@ -15,34 +18,11 @@ export interface GameEvent {
   mentions?: { name: string; geid?: string; role: string }[];
 }
 
-export interface BoundAction {
-  id: string;
-  map: string;
-  name: string;
-  label: string;
-  description: string | null;
-  keys: string[] | null;
-  keyLabels: string[];
-  sendable: boolean;
-  mode: string;
-  plan: { holdMs: number; taps: number; momentary: boolean };
-  custom: boolean;
-}
-
-export interface BindingMap {
-  name: string;
-  label: string;
-  category: string;
-  actions: BoundAction[];
-}
-
 export interface ControlsResponse {
   available: boolean;
   error?: string;
-  catalog: { maps: BindingMap[]; extractedAt: string; userProfile: string | null; userProfileChangedAt: string | null } | null;
+  catalog: Catalog | null;
 }
-
-export type SendResult = { ok: true } | { ok: false; reason: string; message: string; foreground?: string };
 
 export type MissionKind = 'caza' | 'mercenario' | 'fps' | 'transporte' | 'recuperacion' | 'recoleccion' | 'infiltracion' | 'evento' | 'otros';
 export type Outcome = 'completed' | 'failed' | 'abandoned' | 'open';

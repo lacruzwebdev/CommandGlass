@@ -30,6 +30,7 @@ const migrated = new Set([
   'client/src/live.tsx', 'client/src/stream.ts',
   'desktop/worker-live.ts', 'desktop/live-ipc.ts',
   'client/src/controls/cancellation.tsx', 'client/src/views/Mandos.tsx',
+  'client/src/controls/transport.ts', 'client/src/components/GameFocus.tsx', 'desktop/worker-keyboard.ts',
   'client/src/components/ShipControls.tsx', 'client/src/components/ShipFlight.tsx',
   'client/src/components/ShipPages.tsx', 'client/src/components/MfdLeft.tsx',
   'client/src/contacts.ts', 'client/src/views/Contactos.tsx', 'shared/contacts-ipc.ts',

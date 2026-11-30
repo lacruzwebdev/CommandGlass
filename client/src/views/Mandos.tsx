@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ManufacturerTheme } from '../theme.ts';
 import { tr, useLang } from '../lang.tsx';
-import { getJson, useLive } from '../live.tsx';
+import { useLive } from '../live.tsx';
+import { readControls, send } from '../controls/transport.ts';
 import type { BoundAction, ControlsResponse, SendResult } from '../types.ts';
 import './mandos-edge.css';
 import { ShipControls } from '../components/ShipControls.tsx';
@@ -41,38 +42,6 @@ function availability(a: BoundAction | undefined): Avail {
   return 'ok';
 }
 
-// Keep ordering across unmount/remount and duplicate controls for the same action.
-const sends = new Map<string, Promise<SendResult>>();
-const SEND_TIMEOUT_MS = 8_000;
-function send(id: string, phase: 'tap' | 'down' | 'up', confirm = false): Promise<SendResult> {
-  const previous = sends.get(id);
-  const next = previous ? previous.then(() => deliver(id, phase, confirm)) : deliver(id, phase, confirm);
-  sends.set(id, next);
-  void next.then(() => { if (sends.get(id) === next) sends.delete(id); });
-  return next;
-}
-
-async function deliver(id: string, phase: 'tap' | 'down' | 'up', confirm: boolean): Promise<SendResult> {
-  const controller = new AbortController();
-  // Covers headers AND body. An ambiguous down must still let the queued up
-  // reach the server, whose hold registry serializes release after execution.
-  const timer = window.setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
-  try {
-    const res = await fetch('/api/controls/send', {
-      signal: controller.signal,
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, phase, confirm }),
-    });
-    return (await res.json()) as SendResult;
-  } catch {
-    return { ok: false, reason: 'error', message: tr('Sin conexión con el PC. Comprueba que CommandGlass sigue abierto.', 'No connection to the PC. Make sure CommandGlass is still running.') };
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
 /** Controls always opens Ship; normalize and persist all retired mode preferences. */
 export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: ReactNode }) {
   const { snapshot } = useLive();
@@ -85,7 +54,7 @@ export function Mandos({ navigation }: { theme: ManufacturerTheme; navigation?: 
     try { localStorage.setItem('cg-mandos', JSON.stringify({ mode: 'nave' })); } catch { /* storage unavailable */ }
   }, []);
   useEffect(() => {
-    getJson<ControlsResponse>('/api/controls').then(setData).catch(() =>
+    readControls('controlCatalog').then(setData).catch(() =>
       setData({ available: false, error: tr('No se ha podido cargar la lista de controles.', "Couldn't load the list of controls."), catalog: null }),
     );
   }, [lang]);

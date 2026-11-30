@@ -5,6 +5,8 @@ import { WorkerRequests } from '../worker-requests.ts';
 import { registerApplicationIpc } from '../application-ipc.ts';
 import { WorkerLive } from '../worker-live.ts';
 import { registerLiveIpc } from '../live-ipc.ts';
+import { WorkerKeyboard } from '../worker-keyboard.ts';
+import { simulatedKeyboard } from './controls.ts';
 
 // Test-only composition: real Electron windows, preloads and isolated worker.
 // Simulation controls exist only in this entry point, never in the renderer bridge.
@@ -24,6 +26,7 @@ function boot() {
     'cg:can-launch-telemetry': false,
   })) ipcMain.handle(channel, () => value);
   const requests = new WorkerRequests();
+  const keyboard = new WorkerKeyboard();
   const live = new WorkerLive();
   let origin = '';
   let port = 0;
@@ -75,6 +78,7 @@ function boot() {
     child.stdout?.on('data', data => process.stdout.write(data));
     child.stderr?.on('data', data => process.stderr.write(data));
     requests.attach(child);
+    keyboard.attach(child, simulatedKeyboard(directory!));
     live.attach(child);
     child.on('message', async message => {
       if (message.type === 'live:message') lastLiveMessage = message;
@@ -100,5 +104,11 @@ function boot() {
     });
     return child;
   }
-  app.on('before-quit', () => { requests.detach(); live.detach(); worker.kill(); });
+  app.on('before-quit', event => {
+    requests.detach();
+    live.detach();
+    worker.kill();
+    const released = keyboard.stop();
+    if (released) { event.preventDefault(); void released.then(() => app.quit()); }
+  });
 }

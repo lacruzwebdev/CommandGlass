@@ -7,8 +7,10 @@ import { Store } from '../../server/src/store/db.ts';
 import { setSetting } from '../../server/src/store/economy.ts';
 import { LiveTailer } from '../../server/src/ingest/tailer.ts';
 import { GameTelemetry } from '../../server/src/game/telemetry.ts';
-import { BindingsService } from '../../server/src/game/bindings.ts';
-import { KeySender } from '../../server/src/game/keysender.ts';
+import { simulatedBindings } from './controls.ts';
+import { workerKeyboard } from '../../server/src/adapters/keyboard.ts';
+import { Controls } from '../../modules/controls/index.ts';
+import { getLang } from '../../server/src/i18n.ts';
 import { WikiMissions } from '../../server/src/game/wiki.ts';
 import { WikiCatalog } from '../../server/src/game/catalog.ts';
 import { CommunityContracts } from '../../server/src/game/starstrings.ts';
@@ -71,15 +73,17 @@ const trade = new Trade({
   context: () => ({ current: { ship: null, location: { name: 'Baijini Point', system: 'Stanton', since: '2026-11-28T12:00:00Z' } }, recent: [] }),
 });
 const contacts = new Contacts(sqliteContacts(store), () => null);
+const bindings = simulatedBindings();
+const controls = new Controls(bindings, workerKeyboard(parent), getLang);
 const { server, live } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
   telemetry, balance, trade, contacts, uex: market,
-  bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
+  controls,
   wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
   community: new CommunityContracts(dir, dir), starmap: new GameStarmap(dir),
 });
 serveLive(parent, live);
-serveApplication(parent, { telemetry, balance, trade, contacts });
+serveApplication(parent, { telemetry, balance, trade, contacts, controls });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');
@@ -88,6 +92,7 @@ parent.on('message', async ({ data }) => {
   const message = data as { type: string; id: number; args: { command: string; value: number } };
   if (message.type !== 'fixture') return;
   const { command, value } = message.args;
+  if (command === 'remove-hold-binding') bindings.get('en').maps[0]!.actions.splice(1, 1);
   if (command === 'log') {
     const ts = new Date(Date.now() - value).toISOString();
     const received = once(tailer, 'events');

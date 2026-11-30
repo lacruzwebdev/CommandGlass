@@ -1,10 +1,24 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { WorkerRequests } from './worker-requests.ts';
-import { validTradeRequest } from '../shared/application-ipc.ts';
+import { validControlRequest, validTradeRequest } from '../shared/application-ipc.ts';
 import { validContactName, validContactNote } from '../shared/contacts-ipc.ts';
 
 /** Both console and settings use the same broker; only registered top-level windows may call it. */
 export function registerApplicationIpc(requests: WorkerRequests, allowed: (event: IpcMainInvokeEvent) => boolean) {
+  ipcMain.handle('cg:controlSend', async (e, request: unknown) => {
+    if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+    if (!validControlRequest(request)) return { status: 400, body: { error: 'Invalid control request' } };
+    const result = await requests.request('controlSend', request);
+    if (result.status >= 500) return { status: result.status, body: { ok: false, reason: 'indeterminate', message: 'Input delivery was not confirmed.' } };
+    return result;
+  });
+  for (const operation of ['controlCatalog', 'controlFocus'] as const) {
+    ipcMain.handle(`cg:${operation}`, (e, ...args) => {
+      if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };
+      if (args.length) return { status: 400, body: { error: 'Unexpected arguments' } };
+      return requests.request(operation);
+    });
+  }
   for (const operation of ['contacts', 'contact', 'contactNote'] as const) {
     ipcMain.handle(`cg:${operation}`, (e, request: unknown) => {
       if (!allowed(e)) return { status: 403, body: { error: 'Not allowed' } };

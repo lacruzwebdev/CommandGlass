@@ -8,6 +8,8 @@ import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { startServer } from '../src/api/server.ts';
 import { BindingsService } from '../src/game/bindings.ts';
+import { Controls } from '../../modules/controls/index.ts';
+import { getLang } from '../src/i18n.ts';
 import { WikiCatalog } from '../src/game/catalog.ts';
 import { KeySender } from '../src/game/keysender.ts';
 import { GameStarmap } from '../src/game/starmap.ts';
@@ -67,7 +69,7 @@ async function fixture(t: TestContext, directory?: string, options: { market?: b
   const { server } = startServer({
     config: { gameDir: options.gameDir ?? dir, gameDirFound: false, port: 0 }, store,
     tailer,
-    bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
+    controls: new Controls(new BindingsService(dir, dir), new KeySender(dir), getLang),
     wiki: new WikiMissions(dir), catalog: new WikiCatalog(dir),
     community: new CommunityContracts(dir, dir), uex,
     starmap: new GameStarmap(dir), telemetry,
