@@ -6,6 +6,8 @@ import { economyOperations, type EconomyCapabilities } from './economy.ts';
 import { tx } from '../i18n.ts';
 import type { Ships } from '../../../modules/ships/index.ts';
 import { shipOperation } from './ships-ipc.ts';
+import type { Archive } from '../../../modules/archive/index.ts';
+import { validArchiveSession, validArchiveYear } from '../../../shared/archive-ipc.ts';
 import type { Contacts } from '../../../modules/contacts/index.ts';
 import { contactOperation } from './contacts/application.ts';
 import type { GameTelemetry } from '../game/telemetry.ts';
@@ -22,6 +24,7 @@ export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   balance: GameBalance;
   trade: Trade;
   ships: Ships;
+  archive?: Archive;
   contacts?: Contacts;
   history?: History;
   contracts?: ContractsApplication;
@@ -29,13 +32,23 @@ export interface ApplicationDependencies extends Partial<EconomyCapabilities> {
   telemetry: Pick<GameTelemetry, 'touch' | 'snapshot' | 'debug'>;
 }
 /** Transport envelope only. All application rules and state belong to the supplied modules. */
-export function applicationOperations({ balance, trade, telemetry, combat }: ApplicationDependencies) {
+export function applicationOperations({ balance, trade, telemetry, combat, archive }: ApplicationDependencies) {
   return {
     telemetry(debug = false): ApplicationResult {
       return { status: 200, body: { ...telemetryRead(telemetry, debug), balance: balance.snapshot() } };
     },
     combat(): ApplicationResult {
       return { status: 200, body: combat.read() };
+    },
+    archiveHistory(): ApplicationResult {
+      return { status: 200, body: archive!.history() };
+    },
+    archiveSummary(id: number | 'last'): ApplicationResult {
+      const body = archive!.summary(id);
+      return body ? { status: 200, body } : { status: 404, body: { error: tx('No encuentro esa sesión', 'Session not found') } };
+    },
+    async archiveYear(year: number): Promise<ApplicationResult> {
+      return { status: 200, body: await archive!.year(year) };
     },
     balance(): ApplicationResult {
       telemetry.touch();
@@ -78,6 +91,9 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
       else if (m.operation === 'economy' && economy) result = await economy.economy();
       else if (m.operation === 'commodity' && economy && validCommodityId(m.request)) result = await economy.commodity(m.request);
       else if (m.operation === 'marketToken' && economy && validMarketToken(m.request)) result = await economy.marketToken(m.request);
+      else if (m.operation === 'archiveHistory' && m.request === undefined) result = operations.archiveHistory();
+      else if (m.operation === 'archiveSummary' && validArchiveSession(m.request)) result = operations.archiveSummary(m.request);
+      else if (m.operation === 'archiveYear' && validArchiveYear(m.request)) result = await operations.archiveYear(m.request);
       else if (deps.contacts && ['contacts', 'contact', 'contactNote'].includes(m.operation ?? '')) result = contactOperation(deps.contacts, m.operation!, m.request);
       else if (deps.contracts && ['contracts', 'contract', 'blueprints'].includes(m.operation ?? '')) result = contractsOperation(deps.contracts, m.operation!, m.request);
       else result = { status: 400, body: { error: 'Invalid application request' } };

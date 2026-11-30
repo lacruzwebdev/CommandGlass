@@ -28,9 +28,9 @@ import { getSetting, setSetting } from '../store/economy.ts';
 import type { GameBalance } from '../../../modules/balance/index.ts';
 import type { Trade } from '../../../modules/trade/index.ts';
 import { createEconomyCapabilities, economyOperations, type EconomyCapabilities } from '../adapters/economy.ts';
-import { buildWrapped } from '../store/wrapped.ts';
 import type { Combat } from '../../../modules/combat/index.ts';
-import { buildSessionSummary, summaryText } from '../store/sessionSummary.ts';
+import { sqliteArchive } from '../adapters/archive.ts';
+import type { Archive } from '../../../modules/archive/index.ts';
 import { localizeEvent, type Store, type StoredEvent } from '../store/db.ts';
 import type { LiveState } from '../state/reducer.ts';
 import { applicationOperations } from '../adapters/application.ts';
@@ -52,6 +52,7 @@ const MIME: Record<string, string> = {
 
 
 export interface ServerDeps extends Partial<EconomyCapabilities> {
+  archive?: Archive;
   config: AppConfig;
   store: Store;
   tailer: LiveTailer;
@@ -95,8 +96,8 @@ function logKeyResult(action: string, r: SendResult): void {
 }
 const adminNote = () => (runAsAdminMarked() ? ' · el RSI Launcher o el juego están marcados «Ejecutar como administrador»' : '');
 
-export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, economy, marketDetails, combat, ships = createShips(store, tailer, catalog), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), map = createMap(store, tailer, starmap), contracts = createContracts(store, wiki, community) }: ServerDeps) {
-  const application = applicationOperations({ balance, trade, telemetry, combat, ships, contacts });
+export function startServer({ config, store, tailer, bindings, keys, wiki, catalog, community, uex, starmap, telemetry, balance, trade, economy, marketDetails, combat, ships = createShips(store, tailer, catalog), archive = sqliteArchive(store, community, () => ships.resolver()), contacts = new Contacts(sqliteContacts(store), () => tailer.status().sessionId), map = createMap(store, tailer, starmap), contracts = createContracts(store, wiki, community) }: ServerDeps) {
+  const application = applicationOperations({ balance, trade, telemetry, combat, ships, archive, contacts });
   const live = createLiveData({ tailer, wiki, community, store, gameDir: config.gameDir });
   const preferences = createPreferences(store, () => live.refresh());
   const history = createHistory(store, () => tailer.status().sessionId);
@@ -222,6 +223,10 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       if (path === '/api/state') return json(res, 200, live.snapshot());
 
+      if (path === '/api/archive') {
+        const result = application.archiveHistory();
+        return json(res, result.status, result.body);
+      }
       if (path === '/api/overview' || path === '/api/sessions' || path === '/api/events') {
         const operation = path === '/api/overview' ? 'historyOverview' : path === '/api/sessions' ? 'historySessions' : 'historyEvents';
         const request = operation === 'historyEvents' ? historyQuery(url.searchParams)
@@ -248,11 +253,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       const summaryRoute = /^\/api\/sessions\/(\d+|last)\/summary$/.exec(path);
       if (summaryRoute) {
-        // "last": la última sesión con actividad (la que está en curso, si estás jugando).
-        const id = summaryRoute[1] === 'last' ? (store.listSessions(1)[0]?.id ?? null) : Number(summaryRoute[1]);
-        const summary = id !== null ? buildSessionSummary(store, id, community) : null;
-        if (!summary) return json(res, 404, { error: tx('No encuentro esa sesión', 'Session not found') });
-        return json(res, 200, { summary, text: summaryText(summary) });
+        const result = application.archiveSummary(summaryRoute[1] === 'last' ? 'last' : Number(summaryRoute[1]));
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/blueprints') {
@@ -262,7 +264,8 @@ export function startServer({ config, store, tailer, bindings, keys, wiki, catal
 
       if (path === '/api/wrapped') {
         const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
-        return json(res, 200, buildWrapped(store, year, await ships.resolver()));
+        const result = await application.archiveYear(year);
+        return json(res, result.status, result.body);
       }
 
       if (path === '/api/balance') {

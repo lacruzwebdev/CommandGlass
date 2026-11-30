@@ -26,6 +26,8 @@ import { emptyState } from '../../server/src/state/reducer.ts';
 import { Combat } from '../../modules/combat/index.ts';
 import { sqliteCombat } from '../../server/src/adapters/combat/sqlite.ts';
 import { combatPresentation } from '../../server/src/adapters/combat/presentation.ts';
+import { seedArchive } from './archive.ts';
+import { sqliteArchive } from '../../server/src/adapters/archive.ts';
 import { Contacts } from '../../modules/contacts/index.ts';
 import { sqliteContacts } from '../../server/src/adapters/contacts/sqlite.ts';
 import { importBackups } from '../../server/src/ingest/importer.ts';
@@ -83,7 +85,7 @@ const trade = new Trade({
 });
 const combat = new Combat(sqliteCombat(store), combatPresentation);
 const catalog = new WikiCatalog(dir);
-catalog.vehicleNames = async () => [{ className: 'ANVL_Arrow', name: 'Arrow', gameName: 'Anvil Arrow' }];
+catalog.vehicleNames = async () => [ ...(process.env.CG_ARCHIVE_FIXTURE ? [{ className: 'ANVL_Carrack', name: 'Carrack', gameName: 'Anvil Carrack' }] : []), { className: 'ANVL_Arrow', name: 'Arrow', gameName: 'Anvil Arrow' }];
 catalog.ship = async () => null;
 catalog.itemName = async () => null;
 const ships = createShips(store, tailer, catalog);
@@ -96,6 +98,7 @@ capabilities.marketDetails = new MarketDetails({
   }),
   save: token => saveUexToken(store, dir, token), forget: () => market.forget(),
 });
+if (process.env.CG_ARCHIVE_FIXTURE) seedArchive(store);
 const contacts = new Contacts(sqliteContacts(store), () => null);
 const mapSource: MapSource = {
   get info() { return { source: 'simulated', build: existsSync(join(dir, 'map-ready')) ? 'test' : null, fetchedAt: null, error: null }; },
@@ -115,9 +118,10 @@ const community = new CommunityContracts(dir, dir);
 community.lookup = () => null;
 community.lastError = 'Simulated offline source';
 const contracts = createContracts(store, wiki, community);
+const archive = sqliteArchive(store, community, () => ships.resolver());
 const { server, live, preferences, history } = startServer({
   config: { gameDir: dir, gameDirFound: false, port: Number(process.env.CG_FIXTURE_PORT ?? 0) }, store, tailer,
-  telemetry, balance, trade, combat, ships, contracts, contacts, map, uex: market,
+  telemetry, balance, trade, combat, ships, archive, contracts, contacts, map, uex: market,
   bindings: new BindingsService(dir, dir), keys: new KeySender(dir),
   wiki, catalog, ...capabilities,
   community, starmap: new GameStarmap(dir),
@@ -139,7 +143,7 @@ serveApplication({
     if (preferenceRequests.delete(result.id) && delayPreferenceReply) preferenceReply = message;
     else parent.postMessage(message);
   },
-}, { telemetry, balance, trade, combat, ships, contracts, contacts, preferences, history, map, ...capabilities });
+}, { telemetry, balance, trade, combat, ships, archive, contracts, contacts, preferences, history, map, ...capabilities });
 await once(server, 'listening');
 const httpAddress = server.address();
 if (!httpAddress || typeof httpAddress === 'string') throw new Error('No HTTP port');

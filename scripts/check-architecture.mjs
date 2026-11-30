@@ -39,6 +39,8 @@ const migrated = new Set([
   'client/src/views/Bitacora.tsx',
   'client/src/combat.ts', 'client/src/views/Combate.tsx', 'client/src/views/Comercio.tsx',
   'client/src/economy.ts',
+  'shared/archive-ipc.ts', 'client/src/archive.ts', 'client/src/views/Archivo.tsx',
+  'client/src/components/SessionSummary.tsx',
   'client/src/contacts.ts', 'client/src/views/Contactos.tsx', 'shared/contacts-ipc.ts',
   'client/src/contracts.ts', 'client/src/views/Contratos.tsx', 'shared/contracts-ipc.ts',
   'client/src/components/ContractGains.tsx',
