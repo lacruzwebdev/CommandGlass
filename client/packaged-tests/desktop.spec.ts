@@ -13,6 +13,15 @@ function expectNoListener(pid: number) {
   }
 }
 
+test('installed worker includes a loadable Windows HID backend', () => {
+  const install = resolve('../release/win-unpacked');
+  const backend = join(install, 'resources/server/node_modules/node-hid');
+  const result = execFileSync(join(install, 'CommandGlass.exe'), [
+    '-e', 'console.log(require(process.argv[1]).getHidapiVersion())', backend,
+  ], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' });
+  expect(result.trim()).toMatch(/^\d+\.\d+\.\d+$/);
+});
+
 test('installed layout opens both sandboxed pages and shares preferences without an application listener', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'cg-package-'));
   const game = join(dir, 'LIVE');

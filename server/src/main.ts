@@ -24,6 +24,8 @@ import { Store } from './store/db.ts';
 import { readUexToken } from './store/uexToken.ts';
 import { UexMarket } from './game/uex.ts';
 import { GameTelemetry } from './game/telemetry.ts';
+import { startVkb } from './adapters/vkb.ts';
+import { windowsHid } from './adapters/vkb-hid.ts';
 import { GameBalance } from '../../modules/balance/index.ts';
 import { sqliteBalance } from './adapters/balance/sqlite.ts';
 import { Trade } from '../../modules/trade/index.ts';
@@ -117,8 +119,9 @@ const uex = new UexMarket(DATA_DIR, () => readUexToken(store, SHARED_DIR));
 // Starmap del juego (posiciones reales de cada parche), extraído por la Star Citizen Wiki.
 const starmap = new GameStarmap(DATA_DIR);
 void starmap.refresh();
-// Telemetría del juego (gRPC local, solo lectura): se conecta solo mientras está abierta la pestaña.
+// Un solo lector gRPC sirve a las ventanas y a los indicadores físicos.
 const telemetry = new GameTelemetry();
+const stopVkb = startVkb(telemetry, windowsHid);
 const balance = new GameBalance(sqliteBalance(store), Date.now, config.gameDir);
 const trade = new Trade({
   market: uex, balance, acquireBalance: () => telemetry.touch(),
@@ -146,6 +149,7 @@ started = true;
 parent.postMessage({ type: 'ready' });
 
 const shutdown = () => {
+  stopVkb();
   stopObserving();
   subscriptions.dispose();
   live.dispose();

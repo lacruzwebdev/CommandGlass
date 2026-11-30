@@ -7,7 +7,7 @@ import { EventEmitter } from 'node:events';
  *
  * El juego la sirve en 127.0.0.1:2942 solo si el RSI Launcher se abrió con GRPC_CLIENT_SERVER_ENABLED=true.
  * Solo se llama a `TelemetryStream`; nunca a `TriggerGameAction` ni a nada que actúe en el juego.
- * Solo se conecta mientras Trade o Telemetry piden datos: sin clientes, el juego no genera fotogramas.
+ * Las ventanas y el VKB comparten la demanda y una única conexión.
  *
  * CIG no publica el esquema: los campos se leen por su número, según docs/telemetria-grpc.md
  * (mapa deducido de capturas reales). Los datos llegan de un puerto sin autenticación, así que se tratan como no fiables:
@@ -372,6 +372,7 @@ export class GameTelemetry extends EventEmitter<{ frame: [TelemetryFrame]; disco
   private last: TelemetryFrame | null = null;
   private lastRaw: Buffer | null = null;
   private lastTouch = 0;
+  private consumers = 0;
   private timer: NodeJS.Timeout | null = null;
 
   /** La pestaña pide datos: se conecta (si hace falta) y sigue conectada mientras siga pidiendo. */
@@ -384,6 +385,17 @@ export class GameTelemetry extends EventEmitter<{ frame: [TelemetryFrame]; disco
     if (!this.session && !this.connecting) void this.connect();
   }
 
+  /** Keep the shared stream active for a continuous consumer, independently of window reads. */
+  retain(): () => void {
+    this.consumers++;
+    this.touch();
+    let retained = true;
+    return () => {
+      if (retained) this.consumers--;
+      retained = false;
+    };
+  }
+
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
@@ -391,7 +403,7 @@ export class GameTelemetry extends EventEmitter<{ frame: [TelemetryFrame]; disco
   }
 
   private tick(): void {
-    if (this.now() - this.lastTouch > IDLE_MS) {
+    if (!this.consumers && this.now() - this.lastTouch > IDLE_MS) {
       this.stop();
       return;
     }

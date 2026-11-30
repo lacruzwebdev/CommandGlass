@@ -72,7 +72,8 @@ for (const file of paths) {
         errors.push(`${name(file)}: dependency outside runtime graph ${value}`);
       }
       const publicLayers = /^(shared|modules)\//.test(destination);
-      const workerDependency = target ? destination.startsWith('server/src/') || publicLayers : isBuiltin(value);
+      const workerDependency = target ? destination.startsWith('server/src/') || publicLayers :
+        isBuiltin(value) || (origin === 'server/src/adapters/vkb-hid.ts' && value === 'node-hid');
       if ((worker && !workerDependency) ||
           (capability(file) && !destination.startsWith('modules/')) ||
           (origin.startsWith('shared/') && !publicLayers) ||
