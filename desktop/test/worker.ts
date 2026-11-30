@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { createServer, type ServerHttp2Stream } from 'node:http2';
 import { join } from 'node:path';
 import { createLiveData } from '../../server/src/adapters/live.ts';
-import { observeBalance } from '../../server/src/adapters/balance/observe.ts';
+import { createBalance } from '../../server/src/adapters/balance.ts';
 import { createPreferences } from '../../server/src/adapters/preferences.ts';
 import { createHistory } from '../../server/src/adapters/history.ts';
 import { desktopOperations } from '../../server/src/adapters/desktop-operations.ts';
@@ -20,11 +20,10 @@ import { WikiCatalog } from '../../server/src/game/catalog.ts';
 import { CommunityContracts } from '../../server/src/game/starstrings.ts';
 import { GameStarmap } from '../../server/src/game/starmap.ts';
 import { UexMarket } from '../../server/src/game/uex.ts';
-import { GameBalance, BALANCE_FRESHNESS_MS } from '../../modules/balance/index.ts';
+import { BALANCE_FRESHNESS_MS } from '../../modules/balance/index.ts';
 import { Trade, MarketDetails, type UexTerminal, type UexPrice } from '../../modules/trade/index.ts';
 import { createEconomyCapabilities } from '../../server/src/adapters/economy.ts';
 import { saveUexToken } from '../../server/src/store/uexToken.ts';
-import { sqliteBalance } from '../../server/src/adapters/balance/sqlite.ts';
 import { serveApplication, type ApplicationPort } from '../../server/src/adapters/application.ts';
 import { serveLive } from '../../server/src/adapters/live-ipc.ts';
 import { createShips } from '../../server/src/adapters/ships.ts';
@@ -55,11 +54,12 @@ const address = game.address();
 if (!address || typeof address === 'string') throw new Error('No game port');
 let now = Date.now();
 const telemetry = new GameTelemetry({ ports: [address.port], now: () => now });
-const balance = new GameBalance(sqliteBalance(store), () => now, dir);
 const log = join(dir, 'Game.log');
 if (!existsSync(log)) writeFileSync(log, '<2026-11-28T12:00:00.000Z> BackupNameAttachment=" Build(10000055) 28 Nov 26 (12 00 00)"\n');
 const tailer = new LiveTailer(store, log, 20);
 tailer.start();
+const { balance, dispose: stopObserving } = createBalance({ store, now: () => now, gameDir: dir, telemetry, tailer });
+process.once('exit', stopObserving);
 const market = new UexMarket(dir, () => 'simulated-token');
 const terminal = (id: number, name: string): UexTerminal => ({
   id, name, displayname: name, nickname: name, star_system_name: 'Stanton',
@@ -132,7 +132,6 @@ const starmap = new GameStarmap(dir);
 const live = createLiveData({ store, tailer, wiki, community, gameDir: config.gameDir });
 const preferences = createPreferences(store, () => live.refresh());
 const history = createHistory(store, () => tailer.status().sessionId);
-observeBalance(balance, telemetry, tailer);
 const subscriptions = serveLive(parent, live);
 const desktop = desktopOperations(() => ({ config, store, tailer, devices: subscriptions.devices(),
   sources: { wiki: wiki.info, community: community.info, starmap: starmap.info, uex: { configured: market.configured } },
@@ -231,6 +230,10 @@ parent.on('message', async ({ data }) => {
     const received = once(tailer, 'events');
     appendFileSync(log, `<${ts}> [Notice] <SHUDEvent_OnNotification> Added notification "Received Blueprint: Live IPC ${ts}: " [1] to queue. New queue size: 1, MissionId: [], ObjectiveId: [] [Team_CoreGameplayFeatures][Missions][Comms]\n`);
     await received;
+  } else if (command === 'log-quit') {
+    const received = once(tailer, 'events');
+    appendFileSync(log, `<${new Date(now).toISOString()}> [Notice] <SystemQuit> reason=User requested quit [System]\n`);
+    await received;
   } else if (command === 'history-seed') {
     const archive = join(dir, 'Game Build(10000058) 27 Nov 26 (12 00 00).log');
     writeFileSync(archive, Array.from({ length: value || 125 }, (_, i) =>
@@ -255,7 +258,6 @@ parent.on('message', async ({ data }) => {
     stream!.write(Buffer.concat([header, payload]));
     await received;
   } else if (command === 'balance') {
-    balance.login({ accountId: 'pilot' });
     telemetry.touch();
     if (!stream) await once(game, 'stream');
     const number = Buffer.alloc(9);
