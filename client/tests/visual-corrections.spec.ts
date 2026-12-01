@@ -150,37 +150,3 @@ test('contract records retain bevelled corners and expansion without header stri
   await expect(record).toHaveAttribute('aria-expanded', 'false');
   expect(await page.getByRole('heading', { name: 'Your history' }).evaluate(el => getComputedStyle(el, '::after').backgroundImage)).toBe('none');
 });
-
-test('open emergency covers stay above notices and accept touch and keyboard', async ({ page }) => {
-  await page.setViewportSize({ width: 2560, height: 720 });
-  const sent = await controlsFixture(page);
-  await page.goto('/#mandos');
-  const emergency = page.getByRole('region', { name: 'Emergency', exact: true });
-  const power = page.getByRole('region', { name: 'Power', exact: true });
-  await expect(power).toBeVisible();
-  const original = await power.boundingBox();
-  await emergency.getByRole('button', { name: 'Ejection: lift the cover' }).click();
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: {
-    type: 'alerts', data: [{ id: 'emergency', level: 'danger', kind: 'crime', title: 'Emergency warning',
-      body: 'A long warning must not intercept open emergency controls. '.repeat(20) }],
-  } })));
-  const notice = page.getByRole('alert', { name: 'Notice' });
-  await expect(notice).toBeVisible();
-  const close = emergency.getByRole('button', { name: 'Ejection: close the cover' });
-  expect(await close.evaluate(el => {
-    const box = el.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-  })).toBe(true);
-  await close.tap();
-  await emergency.getByRole('button', { name: 'Ejection: lift the cover' }).focus();
-  await page.keyboard.press('Enter');
-  const action = emergency.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
-  await action.focus();
-  await page.keyboard.down('Space');
-  await expect.poll(() => sent).toEqual([{ id: 'seat_general.v_eject', phase: 'tap', confirm: true }]);
-  await page.keyboard.up('Space');
-  expect(await power.boundingBox()).toEqual(original);
-  await close.tap();
-  await page.getByRole('button', { name: 'Dismiss alert' }).click();
-  expect(await power.boundingBox()).toEqual(original);
-});

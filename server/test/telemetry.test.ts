@@ -36,6 +36,18 @@ function enc(fields: Field[]): Buffer {
 const f = (x: number) => ({ f32: x });
 const MAXF = 3.4028234663852886e38;
 
+test('active vehicle distinguishes absent hull/shields from a depleted reading', () => {
+  const ship = (fields: Field[]) => readFrame(enc([[3, [[2, fields]]]]))!.vehicle!;
+  assert.equal(ship([]).hull, null);
+  assert.equal(ship([]).shields, null);
+  assert.equal(ship([[10, []]]).shields, 0);
+  const present = ship([[3, 'Anvil Aerospace'], [10, [[1, f(.75)]]], [11, f(0)], [12, [[1, 2]]]]);
+  assert.equal(present.manufacturer, 'Anvil Aerospace');
+  assert.equal(present.shields, .75);
+  assert.equal(present.hull, 0);
+  assert.equal(present.masterMode, 2);
+});
+
 test('ship observations distinguish missing blocks from protobuf zero and off defaults', () => {
   const ship = (fields: Field[]) => readFrame(enc([[3, [[2, fields]]]]))!.vehicle!;
   const missing = ship([[1, 'Ship']]);

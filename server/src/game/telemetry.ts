@@ -186,6 +186,12 @@ export interface TelemetryActor {
 export interface TelemetryVehicle {
   name: string;
   className: string;
+  manufacturer?: string;
+  hull?: number | null;
+  shields?: number | null;
+  masterMode?: number;
+  doorLock?: number;
+  quantumState?: number;
   /** 1 nave, 2 tierra, 3 gravlev, 4 barco. */
   type: number;
   /** pwr, wpn, thr, shld, cool, qdrv, radr, prox, hit, misl: 1 NOMINAL … 6 MAJOR_ON. */
@@ -289,6 +295,12 @@ export function readFrame(buf: Buffer): TelemetryFrame | null {
     vehicle = {
       name: vs.str(1),
       className: vs.str(2),
+      manufacturer: vs.str(3),
+      hull: vs.has(11) ? instrument(vs, 11) : null,
+      shields: instrument(vs.msg(10), 1),
+      masterMode: vs.msg(12)?.num(1),
+      doorLock: vs.msg(6)?.num(2),
+      quantumState: vs.msg(13)?.num(1),
       type: vs.num(4),
       annunciators: Array.from({ length: 10 }, (_, i) => ann?.num(i + 1) ?? 0),
       landed: fs?.bool(1) ?? false,

@@ -1,13 +1,12 @@
 import { Heading, FlightReadings, SpeedReading, VerticalReading } from '../views/Telemetria.tsx';
 import { useState, type ReactNode } from 'react';
-import { Zap, Navigation, PanelsTopLeft, Monitor, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Zap, Navigation, PanelsTopLeft, type LucideIcon } from 'lucide-react';
 import { Mfd, useObservedShip, type MfdAction } from './Mfd.tsx';
 import { useLang } from '../lang.tsx';
-import { CoveredAction } from './MfdLeft.tsx';
+import { ActiveVehicle } from './ActiveVehicle.tsx';
 import { ShipPower } from './ShipPower.tsx';
 import { ShipFlight } from './ShipFlight.tsx';
 import { ShipSystems } from './ShipSystems.tsx';
-import { ShipPages } from './ShipPages.tsx';
 import './ship-console.css';
 import { BlockHeader } from './BlockHeader.tsx';
 import { useControlsNavigation } from '../controls/cancellation.tsx';
@@ -24,19 +23,13 @@ export function ShipControls({ action, inert, status }: { action: MfdAction; ine
         <ShipColumn title={t('Energía', 'Power')} icon={Zap}><ShipPower action={action} /></ShipColumn>
         <ShipColumn title={t('Vuelo', 'Flight')} icon={Navigation} headerSlot={<div className="flight-tabs-host" ref={setFlightTabsHost} />}><ShipFlightInstruments /><ShipFlight tabsHost={flightTabsHost} action={action} onContextChange={navigate} /></ShipColumn>
         <ShipColumn title={t('Sistemas de nave', 'Ship Systems')} icon={PanelsTopLeft}><ShipSystems action={action} /></ShipColumn>
-        <ShipColumn title="MFD" icon={Monitor}><ShipPages action={action} onContextChange={navigate} /></ShipColumn>
-        <ShipColumn title={t('Emergencia', 'Emergency')} icon={TriangleAlert} emergency>
-          <div className="ship-emergencies">
-            <CoveredAction action={action} id="seat_general.v_eject" label={t('Eyección', 'Ejection')} />
-            <CoveredAction action={action} id="spaceship_general.v_self_destruct" label={t('Autodestrucción', 'Self-destruct')} />
-          </div>
-        </ShipColumn>
+        <ActiveVehicle />
       </div>} />
   );
 }
 
-function ShipColumn({ title, icon: Icon, children, emergency, headerSlot }: { title: string; icon: LucideIcon; children: ReactNode; emergency?: boolean; headerSlot?: ReactNode }) {
-  return <section className={`ship-column${emergency ? ' ship-emergency' : ''}`} aria-label={title}>
+function ShipColumn({ title, icon: Icon, children, headerSlot }: { title: string; icon: LucideIcon; children: ReactNode; headerSlot?: ReactNode }) {
+  return <section className="ship-column" aria-label={title}>
     {headerSlot ? <header className="ship-flight-header"><BlockHeader icon={Icon}><span>{title}</span></BlockHeader>{headerSlot}</header> : <BlockHeader icon={Icon}><span>{title}</span></BlockHeader>}
     <div className="ship-column-content">{children}</div>
   </section>;

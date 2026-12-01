@@ -13,6 +13,7 @@ export function packagedAsset(url: string): string | null {
     if (parsed.protocol !== 'commandglass:' || parsed.host !== 'app' || parsed.username || parsed.password) return null;
     const path = decodeURIComponent(parsed.pathname.slice(1));
     if (isApplicationPage(url)) return path;
+    if (/^holograms\/[a-z0-9_]+\.glb$/.test(path)) return path;
     if (!/\.(?:css|js|png|svg|ico|woff2?)$/i.test(path)) return null;
     const safe = path.split('/').every(part => /^[\w.-]+$/.test(part) && !part.endsWith('.')
       && !/^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(part));

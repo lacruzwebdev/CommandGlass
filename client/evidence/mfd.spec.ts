@@ -14,8 +14,10 @@ for (const theme of ['Anvil', 'RSI', 'Grey', 'Drake']) test(`integrated MFD evid
   const state = {
     requests: [] as unknown[],
     error: 'Simulated helper delivery error',
-    telemetry: { link: 'live', blocks: { vehicle: 0 }, vehicle: {
-      className: 'ANVL Arrow', speed: 123, hydrogen: .75, gear: 3, vtol: 1,
+    telemetry: { link: 'live', blocks: { vehicle: 0, actor: 0, weapons: 0 },
+      actor: { health: { current: 92, max: 100 }, hunger: { current: 77, max: 100 }, thirst: { current: 63, max: 100 } },
+      weapons: { countermeasures: [{ type: 1, amount: 48 }, { type: 2, amount: 4 }] }, vehicle: {
+      className: 'ANVL_Arrow', name: 'Arrow', speed: 123, hydrogen: .75, gear: 3, vtol: 1, hull: .93, shields: .87, masterMode: 2, doorLock: 2,
       power: [true, false, true, true, true, true, true, true, false],
     } },
   };
@@ -36,45 +38,18 @@ for (const theme of ['Anvil', 'RSI', 'Grey', 'Drake']) test(`integrated MFD evid
     })) }] },
   } }));
   await page.goto('/#mandos');
-  await expect(page.getByRole('heading', { name: 'Configuration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Active vehicle', exact: true })).toBeVisible();
   await expect(page.locator('.app')).toHaveAttribute('data-theme', theme);
   await page.evaluate(() => document.fonts.ready);
   const files: string[] = [];
-  for (const mode of ['Ship']) {
-    const panels = ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency'].map(name => page.getByRole('region', { name, exact: true }));
-    for (const panel of panels) {
-      await expect(panel).toBeVisible();
-      for (const button of await panel.getByRole('button').all()) await expect(button).toBeVisible();
-    }
-    for (const covers of ['closed', 'open']) {
-      if (covers === 'open') {
-        await page.getByRole('button', { name: 'Ejection: lift the cover', exact: true }).click();
-        await page.getByRole('button', { name: 'Self-destruct: lift the cover', exact: true }).click();
-      }
-      const filename = `${theme}-${mode}-${covers}-2560x720.png`;
-      await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
-      files.push(filename);
-    }
-    await page.getByRole('button', { name: 'Ejection: close the cover', exact: true }).click();
-    await page.getByRole('button', { name: 'Self-destruct: close the cover', exact: true }).click();
-    const pages = page.getByRole('navigation', { name: 'Ship MFD pages' });
-    for (const name of ['Configuration', 'Mining', 'Salvage']) {
-      await pages.getByRole('button', { name, exact: true }).click();
-      for (const flight of ['Operations', 'Assists']) {
-        await page.getByRole('tab', { name: flight, exact: true }).click();
-        const filename = `${theme}-Ship-${name}-${flight}-2560x720.png`;
-        await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
-        files.push(filename);
-      }
-      const next = page.getByRole('button', { name: 'Next settings', exact: true });
-      if (await next.count() && await next.isEnabled()) {
-        await next.click();
-        const filename = `${theme}-Ship-${name}-secondary-2560x720.png`;
-        await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
-        files.push(filename);
-      }
-    }
+  await expect(page.getByRole('img', { name: 'Vehicle hologram' })).toHaveAttribute('data-status', 'ready');
+  for (const name of ['Operations', 'Assists']) {
+    await page.getByRole('tab', { name }).click();
+    const filename = `${theme}-Ship-${name}-2560x720.png`;
+    await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
+    files.push(filename);
   }
+  await page.getByRole('tab', { name: 'Operations' }).click();
   expect(state.requests).toEqual([]);
   const geometry = () => page.locator('.ship-column button').evaluateAll(buttons =>
     buttons.map(button => button.getBoundingClientRect().toJSON()));

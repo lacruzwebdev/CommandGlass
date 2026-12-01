@@ -95,7 +95,7 @@ test('Flight preserves unavailable reasons and fits both languages and manufactu
   expect(state.requests).toEqual([]);
 });
 
-test('Flight releases held actions on cancel, blur, local pagination and MFD context change', async ({ page }) => {
+test('Flight releases held actions on cancel, blur and local pagination', async ({ page }) => {
   const id = operations[0][1];
   const powerId = 'spaceship_power.v_power_toggle';
   const state = { requests: [] as unknown[], telemetry: { link: 'live', blocks: { vehicle: 0 }, vehicle: {
@@ -109,20 +109,18 @@ test('Flight releases held actions on cancel, blur, local pagination and MFD con
   const flight = page.getByRole('region', { name: 'Flight', exact: true });
   const action = flight.getByRole('button', { name: 'Landing gear, Retracted, While held', exact: true });
   const released = [{ id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false }];
-  for (const event of ['pointerup', 'pointercancel', 'blur', 'pagination', 'mfd']) {
+  for (const event of ['pointerup', 'pointercancel', 'blur', 'pagination']) {
     await flight.getByRole('tab', { name: 'Operations', exact: true }).click();
     state.requests.length = 0;
     await action.dispatchEvent('pointerdown', { button: 0 });
     await expect.poll(() => state.requests.length).toBe(1);
     if (event === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     else if (event === 'pagination') await flight.getByRole('tab', { name: 'Assists', exact: true }).click();
-    else if (event === 'mfd') {
-      const pages = page.getByRole('navigation', { name: 'Ship MFD pages', exact: true });
-      await pages.getByRole('button', { name: 'Mining', exact: true }).click();
-    } else await action.dispatchEvent(event);
+    else await action.dispatchEvent(event);
     await expect.poll(() => state.requests).toEqual(released);
     await expect(flight).toContainText(/0\s*m\/s/);
   }
+  await flight.getByRole('tab', { name: 'Operations', exact: true }).click();
   state.requests.length = 0;
   await page.getByRole('region', { name: 'Power', exact: true }).getByRole('button', { name: 'Main power, While held', exact: true }).dispatchEvent('pointerdown', { button: 0 });
   await expect.poll(() => state.requests.length).toBe(1);
@@ -131,5 +129,5 @@ test('Flight releases held actions on cancel, blur, local pagination and MFD con
     { id: powerId, phase: 'down', confirm: false }, { id: powerId, phase: 'up', confirm: false },
   ]);
   await expect(flight.getByRole('tab', { name: 'Assists', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('heading', { name: 'Mining', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Active vehicle', exact: true })).toBeVisible();
 });

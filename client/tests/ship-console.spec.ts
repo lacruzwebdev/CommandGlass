@@ -21,7 +21,7 @@ test('Ship presents four permanent columns and native Power controls beside obse
     id, label: labels[index], keys: 'a', sendable: true, mode: 'tap', plan: { holdMs: 50 },
   })) }] } } }));
   await page.goto('/#mandos');
-  const columns = ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency'];
+  const columns = ['Power', 'Flight', 'Ship Systems', 'Active vehicle'];
   let right = 0;
   for (const name of columns) {
     const region = page.getByRole('region', { name, exact: true });
@@ -61,7 +61,7 @@ test('Ship presents four permanent columns and native Power controls beside obse
   await expect(page.getByRole('region', { name: 'Flight instruments' })).toContainText(/42\s*m\/s/);
 });
 
-test('Ship unavailable Power remains legible and emergency covers retain native confirmation', async ({ page }) => {
+test('Ship unavailable Power remains legible', async ({ page }) => {
   const state = { requests: [] as unknown[], telemetry: { link: 'off', blocks: { vehicle: 0 }, vehicle: null } };
   await mockMfd(page, state);
   await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions: [
@@ -82,26 +82,7 @@ test('Ship unavailable Power remains legible and emergency covers retain native 
   await power.getByRole('button', { name: 'Main power, Unbound', exact: true }).dispatchEvent('click');
   await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('no key in your profile');
   expect(state.requests).toEqual([]);
-  const emergency = page.getByRole('region', { name: 'Emergency', exact: true });
-  for (const [label, id] of [['Ejection', 'seat_general.v_eject'], ['Self-destruct', 'spaceship_general.v_self_destruct']]) {
-    await emergency.getByRole('button', { name: `${label}: lift the cover` }).click();
-    const action = emergency.getByRole('button', { name: `${label}, Hold 1.5 s`, exact: true });
-    await action.dispatchEvent('pointerdown');
-    await page.waitForTimeout(200);
-    await action.dispatchEvent('pointerup');
-    await page.waitForTimeout(1500);
-    expect(state.requests).toEqual([]);
-    await action.dispatchEvent('pointerdown');
-    await emergency.getByRole('button', { name: `${label}: close the cover` }).click();
-    await page.waitForTimeout(1600);
-    expect(state.requests).toEqual([]);
-    await emergency.getByRole('button', { name: `${label}: lift the cover` }).click();
-    await action.dispatchEvent('pointerdown');
-    await expect.poll(() => state.requests).toEqual([{ id, phase: 'tap', confirm: true }]);
-    await action.dispatchEvent('pointerup');
-    state.requests.length = 0;
-    await emergency.getByRole('button', { name: `${label}: close the cover` }).click();
-  }
+
 });
 
 for (const lang of ['en', 'es']) {

@@ -160,32 +160,6 @@ test('a surviving console reloads the binding catalogue when its worker reconnec
   } finally { await desktop.close(); }
 });
 
-test('restarts disarm ejection but retain the open cover and selected MFD page', async () => {
-  const desktop = await startDesktop();
-  try {
-    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
-    const directory = await desktop.app.evaluate(() => (globalThis as any).fixtureDirectory as string);
-    await page.evaluate(() => { location.hash = 'mandos'; });
-    await expect(page.getByRole('img', { name: 'Game ready' })).toBeVisible();
-    await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Salvage' }).click();
-    await page.getByRole('button', { name: 'Ejection: lift the cover' }).click();
-    const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
-    await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
-    await page.clock.pauseAt(new Date('2026-01-01T12:00:01Z'));
-    await eject.dispatchEvent('pointerdown');
-    for (let restart = 0; restart < 2; restart++) {
-      await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
-      await desktop.app.evaluate(() => (globalThis as any).fixtureLate());
-      await expect(eject).toBeEnabled();
-      await expect(page.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Ejection: close the cover' })).toBeVisible();
-    }
-    await page.clock.runFor(2000);
-    await page.evaluate(() => window.commandglassApplication!.controlFocus());
-    expect(existsSync(join(directory, 'key-events'))).toBe(false);
-  } finally { await desktop.close(); }
-});
-
 test('an unacknowledged down times out; its ordered release still reaches the helper once', async () => {
   const desktop = await startDesktop();
   try {

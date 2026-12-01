@@ -75,7 +75,7 @@ test('React keeps successive pending choices through late IPC replies and worker
   } finally { await desktop.close(); }
 });
 
-test('Auto follows telemetry while manual theme and MFD navigation remain independent', async () => {
+test('Auto follows telemetry while manual theme and flight navigation remain independent', async () => {
   const desktop = await startDesktop();
   try {
     await expect.poll(() => desktop.app.windows().length).toBe(2);
@@ -92,10 +92,8 @@ test('Auto follows telemetry while manual theme and MFD navigation remain indepe
     await expect(consolePage.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
     expect((await consolePage.evaluate(async () => (await window.commandglassApplication!.telemetry()).body)) as any)
       .toMatchObject({ vehicle: { className: 'ANVL_Carrack' } });
-    // Controls have not migrated yet; supply an empty game binding catalog only.
-    await consolePage.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [] } } }));
     await consolePage.getByRole('button', { name: 'Controls', exact: true }).click();
-    await consolePage.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining', exact: true }).click();
+    await consolePage.getByRole('tab', { name: 'Assists' }).click();
     await desktop.control('vehicle-drake');
     await expect(consolePage.locator('.app')).toHaveAttribute('data-theme', 'Drake');
     await selector.selectOption('Grey');
@@ -103,13 +101,12 @@ test('Auto follows telemetry while manual theme and MFD navigation remain indepe
     await expect(consolePage.locator('.app')).toHaveAttribute('data-theme', 'Grey');
     await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
     await expect(selector).toHaveValue('Grey');
-    await expect(consolePage.getByRole('region', { name: 'Ship local MFD', exact: true }).getByRole('heading', { name: 'Mining' })).toBeVisible();
+    await expect(consolePage.getByRole('tab', { name: 'Assists' })).toHaveAttribute('aria-selected', 'true');
     await settings.goto(consolePage.url().split('#')[0]!);
-    await settings.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [] } } }));
     await settings.getByRole('button', { name: 'Controls', exact: true }).click();
-    await settings.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Salvage', exact: true }).click();
     await settings.evaluate(() => window.commandglassApplication!.updatePreferences({ lang: 'es' }));
-    await expect(consolePage.getByRole('region', { name: 'MFD local de nave', exact: true }).getByRole('heading', { name: 'Minería' })).toBeVisible();
-    await expect(settings.getByRole('region', { name: 'MFD local de nave', exact: true }).getByRole('heading', { name: 'Chatarreo' })).toBeVisible();
+    await consolePage.getByRole('tab', { name: 'Asistencias' }).click();
+    await expect(consolePage.getByRole('tab', { name: 'Asistencias' })).toHaveAttribute('aria-selected', 'true');
+    await expect(settings.getByRole('tab', { name: 'Operaciones' })).toHaveAttribute('aria-selected', 'true');
   } finally { await desktop.close(); }
 });

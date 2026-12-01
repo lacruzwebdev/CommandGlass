@@ -1,0 +1,36 @@
+import { expect, test } from '@playwright/test';
+import { mockMfd } from './fixtures/mfd';
+import { telemetry } from './telemetry-fixture';
+
+test('the active vehicle follows telemetry through model, variant, unavailable and on-foot states', async ({ page }) => {
+  const snapshot = telemetry();
+  const vehicle = { ...snapshot.vehicle, hull: .82, shields: 0, doorLock: 2, masterMode: 1 };
+  const state = { requests: [], telemetry: { ...snapshot, vehicle: vehicle as typeof vehicle | null } };
+  await mockMfd(page, state);
+  const models: string[] = [];
+  page.on('request', req => { if (req.url().endsWith('.glb')) models.push(req.url().split('/').pop()!); });
+  await page.goto('/#mandos');
+  const panel = page.getByRole('region', { name: 'Active vehicle' });
+  const hologram = panel.getByRole('img', { name: 'Vehicle hologram' });
+  await expect(hologram).toHaveAttribute('data-status', 'ready', { timeout: 20000 });
+  await expect(panel).toContainText('Doors locked');
+  await expect(panel).toContainText('Hull82%');
+  await expect(panel).toContainText('Shields0%');
+  await expect(panel).toContainText('Nutrition22%');
+  await expect(panel).toContainText('DECOY 48');
+  await page.getByRole('tab', { name: 'Assists' }).click();
+  expect(models).toEqual(['anvl_carrack.glb']);
+  const viewer = await hologram.boundingBox();
+  await page.mouse.move(viewer!.x + 80, viewer!.y + 60);
+  await page.mouse.down(); await page.mouse.move(viewer!.x + 140, viewer!.y + 90); await page.mouse.up();
+  expect(state.requests).toEqual([]);
+  state.telemetry.vehicle = { ...vehicle, className: 'DRAK_Cutlass_Black', name: 'Cutlass Black' };
+  await expect(panel).toContainText('Cutlass Black');
+  await expect(hologram).toHaveAttribute('data-status', 'ready');
+  expect(models.at(-1)).toBe('drak_cutlass_black.glb');
+  state.telemetry.vehicle.className = 'UNKNOWN_Prototype';
+  await expect(panel).toContainText('3D model unavailable');
+  state.telemetry.vehicle = null;
+  await expect(panel).toContainText('No active vehicle');
+  await expect(hologram).toHaveCount(0);
+});

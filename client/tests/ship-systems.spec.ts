@@ -83,14 +83,13 @@ test('Systems unavailable inputs explain their reason without sending and held l
   expect(state.requests).toEqual([]);
   available = true;
   await page.reload();
-  for (const event of ['pointerup', 'pointercancel', 'blur', 'flight', 'mfd', 'mode']) {
+  for (const event of ['pointerup', 'pointercancel', 'blur', 'flight', 'mode']) {
     state.requests.length = 0;
     const button = systems.getByRole('button', { name: 'Headlights · No reading, While held', exact: true });
     await button.dispatchEvent('pointerdown');
     await expect.poll(() => state.requests.length).toBe(1);
     if (event === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     else if (event === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
-    else if (event === 'mfd') await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining' }).click();
     else if (event === 'mode') await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
     else await button.dispatchEvent(event);
     await expect.poll(() => state.requests).toEqual([{ id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false }]);

@@ -1,6 +1,18 @@
 import { test, expect } from '@playwright/test';
 import { startDesktop } from './harness';
 
+test('the packaged application origin loads the local model for the IPC vehicle', async () => {
+  const desktop = await startDesktop();
+  try {
+    const page = desktop.app.windows().find(p => !p.url().includes('desktop.html'))!;
+    const model = page.waitForResponse('commandglass://app/holograms/anvl_carrack.glb');
+    await desktop.control('vehicle-anvil');
+    await page.evaluate(() => { location.hash = 'mandos'; });
+    expect((await model).ok()).toBe(true);
+    await expect(page.getByRole('img', { name: 'Vehicle hologram' })).toHaveAttribute('data-status', 'ready');
+  } finally { await desktop.close(); }
+});
+
 test('telemetry is shared through restricted IPC with debug, expiry and worker loss', async () => {
   const desktop = await startDesktop();
   try {

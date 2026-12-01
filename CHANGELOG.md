@@ -11,6 +11,8 @@ Lo que se vaya haciendo se apunta en la versión «en desarrollo» de arriba.
 
 ## En desarrollo
 
+- Controles sustituye MFD y Emergencia por **Vehículo activo**: holograma 3D local giratorio y lecturas de casco, escudos, tren, contramedidas y constantes del piloto.
+
 - **Balance** compartido entre Comercio y Telemetría, obtenido únicamente del juego. Se conserva la última lectura con su fecha y se indica cuándo está desactualizada. Se eliminan saldo manual y estimaciones; el historial permanece. «Con mi cartera» exige saldo actualizado, respeta cero y renueva las rutas al cambiar el saldo.
 
 - Interfaz simplificada: retirados los paneles de comunidad y soporte por correo, la insignia comunitaria y los avisos externos de versiones. Se conservan los avisos legales, el ZIP de diagnóstico y «Copiar resumen».

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mockMfd } from './fixtures/mfd';
 
-test('startup observations remain independent from delivery and keyboard emergency cancellation', async ({ page }) => {
+test('startup observations remain independent from delivery', async ({ page }) => {
   const state = { requests: [] as unknown[], error: '', telemetry: {
     link: 'live', blocks: { vehicle: 0 }, vehicle: { name: 'Test ship', power: [true, false] },
   } };
@@ -23,13 +23,5 @@ test('startup observations remain independent from delivery and keyboard emergen
   await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('Flight Ready: Windows rejected input');
   await expect(engine).toHaveAccessibleName(/Unpowered/);
   await page.getByRole('button', { name: 'Dismiss alert' }).click();
-  await page.getByRole('button', { name: 'Ejection: lift the cover' }).click();
-  const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
-  await eject.focus();
-  await page.keyboard.down('Space');
-  await page.clock.runFor(1000);
-  await page.keyboard.press('Escape');
-  await page.keyboard.up('Space');
-  await page.clock.runFor(1000);
   expect(state.requests).toHaveLength(2);
 });

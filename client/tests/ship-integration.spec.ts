@@ -23,7 +23,7 @@ test('catalogue loading and failure preserve the complete console and readable f
   expect(before.length).toBeGreaterThan(0);
   for (const state of ['loading', 'error', 'toast']) {
     expect(await geometry()).toEqual(before);
-    for (const name of ['Power', 'Flight', 'Ship Systems', 'MFD', 'Emergency']) {
+    for (const name of ['Power', 'Flight', 'Ship Systems', 'Active vehicle']) {
       const region = page.getByRole('region', { name, exact: true });
       const box = (await region.boundingBox())!;
       for (const control of await region.getByRole('button').all()) {
@@ -46,43 +46,7 @@ const holds = [
   ['Increase Weapons', 'spaceship_power.v_engineering_assignment_weapons_increase'],
   ['Landing gear, No reading', 'spaceship_movement.v_toggle_landing_system'],
   ['Headlights · No reading', 'lights_controller.v_lights'],
-  ['Gimbals', 'spaceship_weapons.v_weapon_gimbals_state_toggle'],
 ] as const;
-
-test('both emergencies cancel on every local navigation, overlay, blur and mode change', async ({ page }) => {
-  const state = { requests: [] as unknown[], telemetry: { link: 'off', blocks: {}, vehicle: null } };
-  await mockMfd(page, state);
-  await page.route('**/api/controls', route => route.fulfill({ json: { available: true, catalog: { maps: [{ actions:
-    ['seat_general.v_eject', 'spaceship_general.v_self_destruct'].map(id => ({ id, label: id, keys: ['a'], sendable: true, mode: 'press', plan: { holdMs: 50 } })),
-  }] } } }));
-  await page.clock.install({ time: new Date('2026-11-28T12:00:00Z') });
-  await page.clock.pauseAt(new Date('2026-11-28T12:01:00Z'));
-  await page.goto('/#mandos');
-  await expect(page.getByRole('img', { name: 'Game ready', exact: true })).toBeVisible();
-  for (const label of ['Ejection', 'Self-destruct']) {
-    for (const cancel of ['flight', 'mfd', 'secondary', 'blur', 'section']) {
-      await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).click();
-      await page.getByRole('tab', { name: 'Operations', exact: true }).click();
-      const nav = page.getByRole('navigation', { name: 'Ship MFD pages' });
-      await nav.getByRole('button', { name: 'Salvage', exact: true }).click();
-      const close = page.getByRole('button', { name: `${label}: close the cover` });
-      if (await close.count()) await close.click();
-      await page.getByRole('button', { name: `${label}: lift the cover` }).click();
-      await page.getByRole('button', { name: `${label}, Hold 1.5 s`, exact: true }).dispatchEvent('pointerdown');
-      await page.clock.runFor(500);
-      if (cancel === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
-      if (cancel === 'mfd') await nav.getByRole('button', { name: 'Mining', exact: true }).click();
-      if (cancel === 'secondary') await page.getByRole('button', { name: 'Next settings' }).click();
-      if (cancel === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-      if (cancel === 'section') {
-        await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
-        await expect(page.getByRole('heading', { name: 'Combat', exact: true })).toBeVisible();
-      }
-      await page.clock.runFor(2000);
-      expect(state.requests).toEqual([]);
-    }
-  }
-});
 
 test('every Ship column releases held inputs across contexts and keeps independent selections', async ({ page }) => {
   const state = { requests: [] as unknown[], telemetry: { link: 'off', blocks: {}, vehicle: null } };
@@ -92,17 +56,15 @@ test('every Ship column releases held inputs across contexts and keeps independe
   }] } } }));
   await page.goto('/#mandos');
   for (const [label, id] of holds) {
-    for (const cancel of ['pointerup', 'pointercancel', 'blur', 'flight', 'mfd', 'section']) {
+    for (const cancel of ['pointerup', 'pointercancel', 'blur', 'flight', 'section']) {
       await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).click();
       await page.getByRole('tab', { name: 'Operations', exact: true }).click();
-      await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Configuration' }).click();
       const button = page.getByRole('button', { name: `${label}, While held`, exact: true });
       state.requests.length = 0;
       await button.dispatchEvent('pointerdown');
       await expect.poll(() => state.requests).toEqual([{ id, phase: 'down', confirm: false }]);
       if (cancel === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
       else if (cancel === 'flight') await page.getByRole('tab', { name: 'Assists' }).click();
-      else if (cancel === 'mfd') await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining' }).click();
       else if (cancel === 'section') await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Combat', exact: true }).click();
       else await button.dispatchEvent(cancel);
       await expect.poll(() => state.requests).toEqual([{ id, phase: 'down', confirm: false }, { id, phase: 'up', confirm: false }]);
@@ -111,8 +73,7 @@ test('every Ship column releases held inputs across contexts and keeps independe
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Controls', exact: true }).click();
   await page.getByRole('tab', { name: 'Assists' }).click();
   await expect(page.getByRole('tab', { name: 'Assists' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining' }).click();
-  await expect(page.getByRole('tab', { name: 'Assists' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('region', { name: 'Active vehicle' })).toBeVisible();
 });
 
 for (const lang of ['en', 'es']) {
@@ -134,15 +95,6 @@ for (const lang of ['en', 'es']) {
       const summary = page.getByRole('region', { name: lang === 'en' ? 'Flight' : 'Vuelo', exact: true });
       await expect(summary).toContainText('DRAK_Cutlass_Black');
       await expect(summary).toContainText(lang === 'en' ? '0.0%' : '0,0%');
-      const nav = page.getByRole('navigation', { name: lang === 'en' ? 'Ship MFD pages' : 'Páginas del MFD de nave' });
-      for (const entry of await nav.getByRole('button').all()) {
-        await entry.tap();
-        const mfd = page.getByRole('region', { name: 'MFD', exact: true });
-        const title = (await mfd.getByRole('heading', { level: 1 }).boundingBox())!;
-        expect((await nav.boundingBox())!.y).toBeGreaterThan(title.y + title.height);
-        await checkShipGeometry(page);
-        await expect(summary).toBeInViewport({ ratio: 1 });
-      }
       for (const link of ['live', 'stale', 'missing']) {
         await summary.getByRole('tab').first().tap();
         state.telemetry = { link: link === 'missing' ? 'live' : link, blocks: { vehicle: 0 }, vehicle: link === 'missing' ? null : vehicle };

@@ -63,7 +63,7 @@ Para el MFD usa `npm --prefix client run evidence:mfd`. En local, el lanzador
 imprime el directorio propio de cada ejecución y el puerto asignado. Para reunir
 capturas de distintas suites, fija `CG_EVIDENCE`; si necesitas un puerto concreto,
 fija `CG_UI_PORT`. El capturador
-produce los cuatro temas de fabricante, las páginas activas de Nave y tapas abiertas/cerradas, con metadatos Git
+produce los cuatro temas de fabricante, ambas pestañas de Vuelo y Vehículo activo, con metadatos Git
 y telemetría simulada. Ejecuta desde un árbol limpio para evidencia de entrega.
 Checks también ejecuta este capturador y publica `mfd-integrated-evidence`
 con las capturas y metadatos del commit verificado.

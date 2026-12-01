@@ -19,7 +19,7 @@ const name = path => relative(root, path).replaceAll('\\', '/');
 const capability = path => /^modules\/([^/]+)\//.exec(name(path))?.[1];
 const errors = [];
 const graph = new Map(paths.map(path => [path, []]));
-const renderPackage = /^(?:react|react-dom|lucide-react|@fontsource\/[^/]+)(?:\/|$)/;
+const renderPackage = /^(?:react|react-dom|lucide-react|three|@fontsource\/[^/]+)(?:\/|$)/;
 const workerRule = /^server\/src\/(?:parser\/|state\/|(?:alerts|i18n)\.ts$)/;
 const native = 'server/src/native/';
 const nativeEntry = `${native}index.ts`;
@@ -68,7 +68,7 @@ for (const file of paths) {
         errors.push(`${name(file)}: presentation transport bypass ${value}`);
       }
       if (resolved && graph.has(resolved)) graph.get(file).push(resolved);
-      else if (target && !(name(file).startsWith('client/') && /\.(?:css|svg|png)$/.test(value))) {
+      else if (target && !(name(file).startsWith('client/') && (/\.(?:css|svg|png)$/.test(value) || destination === 'client/src/assets/holograms.json'))) {
         errors.push(`${name(file)}: dependency outside runtime graph ${value}`);
       }
       const publicLayers = /^(shared|modules)\//.test(destination);

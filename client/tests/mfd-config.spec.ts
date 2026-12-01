@@ -52,7 +52,7 @@ test('an unacknowledged down times out, releases and ignores a late acknowledgem
   });
   await hold.dispatchEvent('pointerdown');
   await expect.poll(() => phases).toEqual(['down']);
-  await page.getByRole('navigation', { name: 'Ship MFD pages' }).getByRole('button', { name: 'Mining', exact: true }).click();
+  await page.getByRole('tab', { name: 'Assists', exact: true }).click();
   expect(phases).toEqual(['down']);
   await page.clock.fastForward(8001);
   await expect.poll(() => phases).toEqual(['down', 'up']);

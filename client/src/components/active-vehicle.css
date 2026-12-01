@@ -1,0 +1,28 @@
+.ship-console .av {
+  position: relative; isolation: isolate; overflow: hidden; color: #b6ecfa;
+  background: radial-gradient(ellipse at 50% 40%, #103242, #06141d 65%, #07131a);
+}
+.av header { display: flex; align-items: center; gap: .6em; padding: 10px 14px; border-bottom: 1px solid #285063; }
+.av header h2 { margin: 0; font-size: 19px; letter-spacing: .12em; }
+.av header small { margin-left: auto; }
+.av header, .av footer, .av-chips { text-transform: uppercase; }
+.av-chips { position: absolute; z-index: 1; pointer-events: none; top: 50px; left: 12px; display: flex; flex-wrap: wrap; gap: 5px; }
+.av-chips span, .av-gear { border: 1px solid #426579; background: #0c202a; padding: 2px 6px; font-size: 15px; letter-spacing: .06em; }
+.av-viewer { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; color: #8cabb7; }
+.av-viewer canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.av-viewer canvas:active { cursor: grabbing; }
+.av-viewer span { position: relative; pointer-events: none; }
+.av footer { padding: 6px 16px 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.av footer > strong { font-size: clamp(20px, 1.4vw, 36px); letter-spacing: .06em; overflow-wrap: anywhere; }
+.av footer > small { grid-column: 1; color: #8fb4c5; }
+.av-gear { grid-column: 2; grid-row: 1 / span 2; }
+.av-readings { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: 12px; border-top: 1px solid #285063; padding-top: 8px; }
+.av-gauge { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-size: 16px; }
+.av-gauge i { grid-column: span 2; background: #183541; height: 4px; display: block; margin-bottom: 4px; }
+.av-gauge.segmented i { height: 7px; mask: repeating-linear-gradient(to right,#000 0 5.5%, transparent 5.5% 6.25%); }
+.av-gauge em { display: block; height: 100%; background: #60d9ef; }
+.av-gauge[data-level="low"] em { background: #edbe60; }
+.av-gauge[data-level="critical"] em { background: #f37472; }
+.av-vitals { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 7px; }
+.av-vitals svg { width: 16px; }
+.av-cm { color: #9dcbd8; font-size: 15px; }

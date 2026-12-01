@@ -26,6 +26,12 @@ export interface Actor {
 export interface Vehicle {
   name: string;
   className: string;
+  manufacturer?: string;
+  hull?: number | null;
+  shields?: number | null;
+  masterMode?: number;
+  doorLock?: number;
+  quantumState?: number;
   type: number;
   annunciators: number[];
   landed: boolean;

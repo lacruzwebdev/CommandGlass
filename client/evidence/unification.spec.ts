@@ -152,7 +152,7 @@ for (const theme of themes) test(`Now, logbook and contacts ${theme}`, async ({ 
 });
 
 for (const theme of themes) for (const lang of ['en', 'es']) {
-  test(`notice geometry and emergency layering ${theme}/${lang}`, async ({ page }) => {
+  test(`notice geometry and active vehicle ${theme}/${lang}`, async ({ page }) => {
     await page.setViewportSize({ width: 2560, height: 720 });
     await controlsFixture(page);
     await page.goto('/#mandos');
@@ -161,46 +161,35 @@ for (const theme of themes) for (const lang of ['en', 'es']) {
     const power = page.getByRole('region', { name: lang === 'en' ? 'Power' : 'Energía', exact: true });
     await expect(power).toBeVisible();
     const original = await power.boundingBox();
-    // Accessible cover labels follow the selected application language.
-    const emergency = page.locator('.ship-emergency');
-    const covers = emergency.locator('button[aria-expanded]');
-    await expect(covers).toHaveCount(2);
-    await covers.first().click();
-    await covers.last().click();
+    const vehicle = page.getByRole('region', { name: lang === 'en' ? 'Active vehicle' : 'Vehículo activo', exact: true });
+    await expect(vehicle).toBeInViewport({ ratio: 1 });
+    const vehicleBefore = await vehicle.boundingBox();
     const controlsGeometry = () => page.locator('.ship-column button').evaluateAll(buttons =>
       buttons.map(button => button.getBoundingClientRect().toJSON()));
     const controlsBeforeWarning = await controlsGeometry();
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-stream', { detail: {
       type: 'alerts', data: [{ id: 'evidence-emergency', level: 'danger', kind: 'crime',
-        title: 'Emergency / Emergencia', body: 'Open covers remain operable above this warning. '.repeat(30) }],
+        title: 'Emergency / Emergencia', body: 'Extended cockpit warning. '.repeat(60) }],
     } })));
     const notice = page.locator('.unified-notice');
     await expect(notice).toBeVisible();
     const noticeGeometry = await notice.boundingBox();
     const controlsDuringWarning = await controlsGeometry();
     expect(controlsDuringWarning).toEqual(controlsBeforeWarning);
-    const hitTests = [];
-    for (const cover of await covers.all()) {
-      const reachable = await cover.evaluate(el => {
-        const box = el.getBoundingClientRect();
-        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-      });
-      expect(reachable).toBe(true);
-      hitTests.push({ label: await cover.getAttribute('aria-label'), box: await cover.boundingBox(), reachable });
-    }
+    expect(await vehicle.boundingBox()).toEqual(vehicleBefore);
     expect(await power.boundingBox()).toEqual(original);
     mkdirSync(output, { recursive: true });
-    const files = [`${theme}-${lang}-emergency-over-notice.png`, `${theme}-${lang}-notice-covers-closed.png`];
+    const files = [`${theme}-${lang}-vehicle-with-notice.png`, `${theme}-${lang}-vehicle-after-notice.png`];
     await page.screenshot({ path: resolve(output, files[0]), animations: 'disabled' });
-    await covers.first().click();
-    await covers.last().click();
-    expect(await notice.boundingBox()).toEqual(noticeGeometry);
+    await notice.getByRole('button').first().click();
+    await expect(notice).toBeHidden();
+    expect(await vehicle.boundingBox()).toEqual(vehicleBefore);
     await page.screenshot({ path: resolve(output, files[1]), animations: 'disabled' });
-    writeFileSync(resolve(output, `${theme}-${lang}-emergency-geometry.json`), JSON.stringify({
+    writeFileSync(resolve(output, `${theme}-${lang}-vehicle-geometry.json`), JSON.stringify({
       commit: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), workingTree: git('status', '--porcelain'),
       viewport: { width: 2560, height: 720 }, theme, lang, simulated: true,
       fixtures: ['client/tests/mandos-fixture.ts', 'client/tests/edge-fixture.ts'],
-      powerBefore: original, powerAfter: await power.boundingBox(), controlsBeforeWarning, controlsDuringWarning, noticeGeometry, hitTests, files,
+      powerBefore: original, powerAfter: await power.boundingBox(), vehicleBefore, controlsBeforeWarning, controlsDuringWarning, noticeGeometry, files,
       reference: 'Issue #50 textual specification; original image waived by user.',
     }, null, 2));
   });

@@ -33,7 +33,7 @@ test('loading and catalogue errors retain the complete Ship console', async ({ p
   await expect(page.getByRole('heading', { name: 'Power', exact: true })).toBeVisible();
 });
 
-test('keyboard holds release on keyup, focus loss and navigation; emergency remains guarded', async ({ page }) => {
+test('keyboard holds release on keyup and focus loss', async ({ page }) => {
   const sent = await controlsFixture(page);
   await page.clock.install();
   await page.goto('/#mandos');
@@ -47,22 +47,4 @@ test('keyboard holds release on keyup, focus loss and navigation; emergency rema
   await page.keyboard.press('Tab');
   await page.keyboard.up('Enter');
   await expect.poll(() => sent.map(x => x.phase)).toEqual(['down', 'up', 'down', 'up']);
-  const cover = page.getByRole('button', { name: 'Ejection: lift the cover' });
-  await cover.click();
-  const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
-  await eject.focus();
-  await page.keyboard.down('Space');
-  await page.clock.runFor(1000);
-  await page.keyboard.up('Space');
-  await page.clock.runFor(600);
-  expect(sent).toHaveLength(4);
-  await expect(page.getByRole('alert', { name: 'Notice' })).toContainText('Released too early');
-  // The open emergency cover deliberately paints above the notice.
-  await page.getByRole('button', { name: 'Dismiss alert' }).focus();
-  await page.keyboard.press('Enter');
-  await eject.focus();
-  await page.keyboard.down('Enter');
-  await page.clock.runFor(1500);
-  await page.keyboard.up('Enter');
-  await expect.poll(() => sent.at(-1)).toEqual({ id: 'seat_general.v_eject', phase: 'tap', confirm: true });
 });

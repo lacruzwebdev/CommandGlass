@@ -126,17 +126,6 @@ test('initial contracts are silent, later cards update and briefing survives nav
   await expect(notice).toHaveCount(0);
 });
 
-test('incoming errors do not intercept emergency confirmation and closing controls', async ({ page }) => {
-  await setup(page);
-  await page.getByRole('button', { name: 'Ejection: lift the cover' }).click();
-  await emit(page, 'alerts', [alert('emergency', 'danger')]);
-  await expect(page.getByRole('alert', { name: 'Notice' })).toBeVisible();
-  const eject = page.getByRole('button', { name: 'Ejection, Hold 1.5 s', exact: true });
-  await eject.click();
-  await page.getByRole('button', { name: 'Ejection: close the cover' }).click();
-  await expect(page.getByRole('button', { name: 'Ejection: lift the cover' })).toBeVisible();
-});
-
 test(`Spanish themed notice stays below header and clear of navigation at 2560`, async ({ page }, info) => {
   await setup(page);
   await setPreferences(page, { lang: 'es', theme: 'Anvil' });
