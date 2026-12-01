@@ -1,4 +1,4 @@
-import type { PlannerRow } from '../modules/planner/index.ts';
+import type { PlannerRow } from '../modules/planner/consult.ts';
 import type { ApplicationResult } from './application-ipc.ts';
 
 export type ProfileKind = 'citizen' | 'gremlin';

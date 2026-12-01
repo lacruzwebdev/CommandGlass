@@ -1,21 +1,25 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { readCitizen, readGremlin, resolvePlanner } from '../../modules/planner';
+import type { PlannerRow } from '../../modules/planner/consult';
+import type { PlannerSnapshot } from '../../shared/planner-ipc';
 
-const fixture = (kind: string) => readFileSync(`../server/test/fixtures/planner-${kind}.xml`, 'utf8');
-function input(number: number, root?: string) {
-  const action = root ? `<action-configuration><root-action>${root}</root-action></action-configuration>` : '';
-  return `<input><device-id>example</device-id><input-type>button</input-type><input-id>${number}</input-id><mode>Base</mode>${action}</input>`;
+function input(number: number, values: Partial<PlannerRow>): PlannerRow {
+  return { key: `example/button/${number}`, deviceId: 'example', device: 'VKB L SEM', kind: 'button', number,
+    mode: 'Base', sourceMode: 'Base', layer: 'normal', side: 'L', zone: 'unplaced', locationSource: 'unplaced',
+    semCandidate: true, gesture: [], direction: '', output: '', action: '', actionLabel: '', context: '',
+    state: 'empty', hint: '', trace: [], ...values };
 }
-const gremlin = readGremlin(fixture('gremlin').replace('L-A3.up', 'SEM-B1')
-  .replace('</inputs>', `${input(81)}${input(82, 'inactive')}${input(83, 'keyboard')}</inputs>`)
-  .replace('</library>', `<action id="unknown" type="map-to-mouse"/>
-    <action id="inactive" type="map-to-vjoy"><property><name>activation-mode</name><value>deactivated</value></property></action>
-    <action id="keyboard" type="macro"><macro-action type="key"><property><name>scan-code</name><value>62</value></property>
-      <property><name>is-pressed</name><value>True</value></property></macro-action></action>
-    </library>`));
-const citizen = readCitizen(fixture('citizen').replace('v_boost', 'v_space_brake'));
-const snapshot = { paths: { gremlin: 'controls.xml' }, errors: {}, rows: resolvePlanner(gremlin, citizen, null), modes: gremlin.modes };
+const snapshot: PlannerSnapshot = {
+  paths: { gremlin: 'controls.xml' }, errors: {}, modes: [{ name: 'Base', modifier: false }, { name: 'Modifier', modifier: true }],
+  rows: [
+    input(3, { side: 'SEM', zone: 'b1', locationSource: 'profile-label', semCandidate: false, state: 'resolved',
+      context: 'eva', action: 'v_space_brake', actionLabel: 'Freno espacial' }),
+    input(81, {}),
+    input(82, { state: 'disabled', output: 'Desactivada: map-to-vjoy' }),
+    input(99, { mode: 'Modifier', layer: 'modifier', state: 'unresolved-game-action', context: 'Ratón', output: 'Ratón: movimiento' }),
+    input(83, { mode: 'Modifier', layer: 'modifier', state: 'unresolved-game-action', context: 'Teclado',
+      output: 'F4', gesture: [{ kind: 'macro' }] }),
+  ],
+};
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(data => {

@@ -81,7 +81,9 @@ for (const file of paths) {
           (workerRule.test(origin) && !(workerRule.test(destination) || destination.startsWith('modules/')))) {
         errors.push(`${name(file)}: forbidden dependency ${value}`);
       }
-      if (resolved && capability(resolved) && capability(resolved) !== capability(file) && destination !== `modules/${capability(resolved)}/index.ts`) {
+      // Planner exposes resolved data for consultation separately from worker-only XML import.
+      if (resolved && capability(resolved) && capability(resolved) !== capability(file) &&
+          destination !== `modules/${capability(resolved)}/index.ts` && destination !== 'modules/planner/consult.ts') {
         errors.push(`${name(file)}: private module access ${value}`);
       }
     }

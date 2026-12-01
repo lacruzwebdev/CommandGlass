@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLang } from '../lang';
-import type { plannerCatalog } from '../../../modules/planner/index.ts';
+import type { plannerCatalog } from '../../../modules/planner/consult.ts';
 
 type View = typeof plannerCatalog[number]['views'][number];
 type Anchor = { zone: string; x: number; y: number };

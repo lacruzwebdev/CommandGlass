@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { plannerCatalog, findPlannerRows, includesMode, actionName, type Gesture, type PlannerRow, type PlannerSide } from '../../../modules/planner/index.ts';
+import { plannerCatalog, findPlannerRows, includesMode, actionName, type Gesture, type PlannerRow, type PlannerSide } from '../../../modules/planner/consult.ts';
 import type { PlannerBridge, PlannerSnapshot, ProfileKind } from '../../../shared/planner-ipc.ts';
 import { useLang, useTheme, type Translate } from '../lang';
 import { THEMES } from '../theme';

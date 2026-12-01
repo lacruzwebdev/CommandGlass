@@ -1,26 +1,12 @@
 import { child, children, property, type GremlinProfile, type CitizenProfile } from "./profiles.ts";
-import { locate, vjoyBindings, type PlannerSide } from "./catalog.ts";
+import { locate, vjoyBindings } from "./catalog.ts";
+import { includesMode, type Gesture, type PlannerRow, type ResolutionState } from "./consult.ts";
 import labels from "./labels-es.ts";
 
 type Action = NonNullable<ReturnType<GremlinProfile["actions"]["get"]>>;
 type Input = GremlinProfile["inputs"][number];
 type Mode = GremlinProfile["modes"][number];
-export type Gesture = { kind: "press" | "release" | "press-also-held" | "double-tap" | "macro" }
-  | { kind: "tap" | "hold"; threshold: string }
-  | { kind: "direction" | "activation"; value: string };
 const translations: Readonly<Record<string, string>> = labels;
-
-type ResolutionState = "resolved" | "proposed-equivalence" | "missing-equivalence" | "missing-profile" |
-  "missing-binding" | "unsupported-output" | "invalid-reference" | "local-action" |
-  "unresolved-game-action" | "partial-macro" | "unsupported-action" | "disabled" | "empty";
-
-export interface PlannerRow {
-  key: string; deviceId: string; device: string; kind: string; number: number;
-  mode: string; sourceMode: string; layer: "normal" | "modifier";
-  side: PlannerSide; zone: string; locationSource: ReturnType<typeof locate>["locationSource"]; semCandidate: boolean;
-  gesture: Gesture[]; direction: string; output: string; action: string; actionLabel: string; context: string;
-  state: ResolutionState; hint: string; trace: string[];
-}
 
 /** null mode selects all modes. A missing Citizen profile still permits partial Gremlin chains. */
 export function resolvePlanner(profile: GremlinProfile, citizen: CitizenProfile | null,
@@ -161,10 +147,6 @@ function keyName(step: Action) {
 
 function properties(node: Action) {
   return children(node, "property").map(p => `${child(p, "name")?.textContent}=${child(p, "value")?.textContent}`).join("; ");
-}
-
-export function includesMode(selected: Pick<Mode, "name" | "modifier"> | undefined, compare: boolean, row: PlannerRow) {
-  return !selected || row.mode === selected.name || (compare && !selected.modifier && row.layer === "modifier");
 }
 
 // Only an unambiguous placement belongs to the physical key across modes.
