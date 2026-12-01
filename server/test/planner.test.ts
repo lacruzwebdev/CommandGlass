@@ -17,6 +17,16 @@ test("the installed physical map is available offline, including mirrored views"
 
 const fixture = (kind: string) => readFileSync(new URL(`fixtures/planner-${kind}.xml`, import.meta.url), "utf8");
 
+test("physical inputs remain searchable without an action chain", () => {
+  const xml = fixture("gremlin").replace("</inputs>", `<input><device-id>example</device-id><input-type>button</input-type>
+    <input-id>81</input-id><mode>Base</mode></input></inputs>`)
+    .replace("</library>", '<action id="unknown" type="description"/></library>');
+  const rows = resolvePlanner(readGremlin(xml), null, "Flight");
+  for (const number of [81, 99]) {
+    assert.deepEqual(findPlannerRows(rows, { search: `button ${number}` }).map(r => [r.state, r.action]), [["empty", ""]]);
+  }
+});
+
 test("invalid XML, swapped file types and cyclic mode inheritance are import errors", () => {
   assert.throws(() => readCitizen(fixture("gremlin")));
   assert.throws(() => readGremlin(fixture("citizen")));
@@ -64,11 +74,12 @@ test("Flight inherits both contexts and tempo branches, while +MOD replaces the 
   const flight = rows.filter(row => row.mode === "Flight" && row.number === 3);
   assert.deepEqual(flight.map(row => [row.action, row.context]), [["v_boost", "flight"], ["eva_use", "eva"], ["v_brake", "flight"]]);
   assert.ok(flight.every(row => row.sourceMode === "Base" && row.zone === "a3" && row.direction === "up"));
-  assert.match(flight[0]!.gesture, /también al mantener/);
-  assert.match(flight[2]!.gesture, /0.5 s.*up.*Doble pulsación/);
+  assert.deepEqual(flight[0]!.gesture, [{ kind: "press-also-held" }]);
+  assert.deepEqual(flight[2]!.gesture, [{ kind: "hold", threshold: "0.5" }, { kind: "direction", value: "up" }, { kind: "double-tap" }]);
   const modified = rows.filter(row => row.mode === "Modifier" && row.number === 3);
   assert.deepEqual(modified.map(row => row.state), ["local-action"]);
   assert.equal(modified[0]!.layer, "modifier");
+  assert.equal(resolvePlanner(readGremlin(fixture("gremlin")), null, "Modifier").find(r => r.number === 3)?.zone, "a3");
   const partial = rows.find(row => row.number === 99)!;
   assert.equal(partial.semCandidate, true);
   assert.equal(partial.state, "invalid-reference");

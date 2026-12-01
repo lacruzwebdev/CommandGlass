@@ -31,8 +31,14 @@ test('Settings consults a Gremlin profile and recovers pending reads without mov
     await desktop.control('planner-delay');
     await page.getByRole('button', { name: 'Reload' }).click();
     await desktop.control('planner-waiting');
+    await expect(page.getByRole('button', { name: 'Reload' })).toBeDisabled();
+    await expect(detail.getByRole('heading', { name: 'Boost', exact: true })).toBeVisible();
     writeFileSync(citizen, readFileSync(citizen, 'utf8').replace('v_boost', 'updated_boost'));
-    await desktop.app.evaluate(() => (globalThis as any).fixtureRestart());
+    const restarted = desktop.app.evaluate(() => (globalThis as any).fixtureRestart(true));
+    await expect(page.getByRole('alert')).toContainText('Offline');
+    await desktop.app.evaluate(() => (globalThis as any).fixtureResumeRestart());
+    await restarted;
+    await expect(page.getByRole('alert')).toBeHidden();
     await expect(page.getByLabel('Gremlin mode')).toHaveValue('Flight');
     await expect(detail.getByRole('heading', { name: 'A3', exact: true })).toBeVisible();
     await expect(detail).toContainText('Base');

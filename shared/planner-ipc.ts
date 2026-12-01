@@ -8,6 +8,7 @@ export interface PlannerSnapshot {
   errors: Partial<Record<ProfileKind, string>>;
   modes: { name: string; modifier: boolean }[];
   rows: PlannerRow[];
+  contexts?: string[];
 }
 export interface PlannerBridge {
   read(): Promise<ApplicationResult>;

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readCitizen, readGremlin, resolvePlanner, type PlannerRow } from '../../../modules/planner/index.ts';
+import { readCitizen, readGremlin, resolvePlanner } from '../../../modules/planner/index.ts';
 import type { PlannerImport, PlannerSnapshot } from '../../../shared/planner-ipc.ts';
 
 function xml(path: string) {
@@ -33,21 +33,6 @@ export function plannerSnapshot(directory: string, selection?: PlannerImport): P
     writeFileSync(file + '.tmp', JSON.stringify(paths), 'utf8');
     renameSync(file + '.tmp', file);
   }
-  return { paths, errors, modes: gremlin?.modes.map(({ name, modifier }) => ({ name, modifier })) ?? [], rows: withKnownLocations(rows) };
-}
-
-// A mode may omit the location label even though its physical key is identical.
-// Share only a unique physical placement; never copy a gesture, output or action.
-function withKnownLocations(rows: PlannerRow[]) {
-  const locations = new Map<string, PlannerRow | null>();
-  for (const r of rows) {
-    if (r.zone === 'unplaced') continue;
-    const previous = locations.get(r.key);
-    if (previous === undefined) locations.set(r.key, r);
-    else if (previous && (previous.side !== r.side || previous.zone !== r.zone)) locations.set(r.key, null);
-  }
-  return rows.map(r => {
-    const known = r.zone === 'unplaced' && locations.get(r.key);
-    return known ? { ...r, side: known.side, zone: known.zone, locationSource: known.locationSource, semCandidate: false } : r;
-  });
+  const contexts = [...new Set(citizen?.bindings.map(binding => binding.context))];
+  return { paths, errors, contexts, modes: gremlin?.modes.map(({ name, modifier }) => ({ name, modifier })) ?? [], rows };
 }

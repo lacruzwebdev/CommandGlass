@@ -148,12 +148,18 @@ test('packaged Planner consults both profiles offline and keeps independent sele
     await page.getByRole('button', { name: 'Right', exact: true }).click();
     await page.getByRole('button', { name: 'Side', exact: true }).click();
     await capture('right-side');
-    const mapBounds = await photo().boundingBox();
+    const controlBounds = () => Promise.all(['Side', 'Import Gremlin', 'Zoom in'].map(name =>
+      page.getByRole('button', { name, exact: true }).boundingBox()));
+    const beforeAlert = await controlBounds();
+    expect(beforeAlert.every(Boolean)).toBe(true);
     await choose(citizen, 'Import Gremlin');
     await expect(page.getByRole('alert')).toContainText('Expected profile XML');
-    expect(await photo().boundingBox()).toEqual(mapBounds);
+    expect(await controlBounds()).toEqual(beforeAlert);
     await expect(page.getByText(`Gremlin: ${gremlin}`, { exact: true })).toBeVisible();
     await capture('invalid-import');
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.getByRole('alert')).toBeHidden();
+    expect(await controlBounds()).toEqual(beforeAlert);
     writeFileSync(updated, readFileSync(citizen, 'utf8').replace('v_boost', 'new_boost'));
     await choose(updated, 'Import SC');
     await page.getByRole('button', { name: 'Left', exact: true }).click();

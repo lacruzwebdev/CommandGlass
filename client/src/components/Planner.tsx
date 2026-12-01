@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { plannerCatalog, findPlannerRows, type PlannerRow, type PlannerSide } from '../../../modules/planner/index.ts';
+import { plannerCatalog, findPlannerRows, includesMode, actionName, type Gesture, type PlannerRow, type PlannerSide } from '../../../modules/planner/index.ts';
 import type { PlannerBridge, PlannerSnapshot, ProfileKind } from '../../../shared/planner-ipc.ts';
-import { useLang, useTheme } from '../lang';
+import { useLang, useTheme, type Translate } from '../lang';
 import { THEMES } from '../theme';
 import { acquireStream } from '../stream';
 import { PlannerPhoto } from './PlannerPhoto';
@@ -68,20 +68,28 @@ export function Planner({ onBack }: { onBack: () => void }) {
   const mode = data.modes.find(m => m.name === modeName) ?? data.modes[0];
   const allModes = modeName === '*';
   const canCompare = !allModes && !mode?.modifier && data.modes.some(m => m.modifier);
-  const layers = data.rows.filter(r => allModes || r.mode === mode?.name || (compare && canCompare && r.layer === 'modifier'));
-  const contexts = [...new Set(layers.map(r => r.context).filter(Boolean))].sort();
+  const layers = data.rows.filter(r => includesMode(allModes ? undefined : mode, compare, r));
+  const contexts = [...new Set([...(data.contexts ?? []), ...data.rows.map(r => r.context)].filter(Boolean))].sort();
   const context = contexts.includes(requestedContext) ? requestedContext : '';
   const rows = findPlannerRows(layers, { side, context, search });
   const profileEntries = [...new Map(rows.map(row => [row.key, row])).values()];
   const showEntries = entries || !!search.trim();
   const chosen = showEntries ? profileEntries.find(r => r.key === entry) : undefined;
   const listing = showEntries && !chosen;
-  const detail = showEntries ? rows.filter(r => r.key === chosen?.key) : rows.filter(r => r.side === side && r.zone === zone);
+  const chains = rows.filter(r => r.state !== 'empty');
+  const detail = showEntries ? chains.filter(r => r.key === chosen?.key) : chains.filter(r => r.side === side && r.zone === zone);
   const title = (r: PlannerRow) => `${r.kind.toUpperCase()} ${r.number}`;
   const sideName = (s: PlannerSide) => s === 'L' ? t('Izquierda', 'Left') : s === 'R' ? t('Derecha', 'Right') : 'SEM';
+  function revealZone(owner: PlannerSide, value: string) {
+    const target = plannerCatalog.find(d => d.side === owner)!;
+    const current = target.views.find(v => v.id === view.id);
+    const visible = (v: typeof view) => v.hotspots.some(s => s.zone === value);
+    setView(current && visible(current) ? current.id : (target.views.find(visible) ?? current ?? target.views[0]!).id);
+    if (owner !== side) { setSide(owner); setZoom(1); highlight(''); }
+    setZone(value);
+  }
   function selectZone(value: string) {
-    setZone(value); setEntries(false); setSearch('');
-    if (!view.hotspots.some(s => s.zone === value)) setView(device.views.find(v => v.hotspots.some(s => s.zone === value))?.id ?? view.id);
+    revealZone(side, value); setEntries(false); setSearch('');
   }
   function chooseSide(value: PlannerSide) {
     setSide(value); setView(value === 'SEM' ? 'front' : 'thumb'); setZone('a1'); setZoom(1);
@@ -118,7 +126,7 @@ export function Planner({ onBack }: { onBack: () => void }) {
         {mode && <option value="*">{t('Todos los modos', 'All modes')}</option>}</select></label>
       <label className="compare"><input type="checkbox" disabled={!canCompare} checked={compare} onChange={e => setCompare(e.target.checked)} />{t('Ver también +MOD', 'Compare +MOD')}</label>
       <label>{t('Contexto', 'Context')}<select aria-label={t('Contexto', 'Context')} value={context} onChange={e => setContext(e.target.value)}>
-        <option value="">{t('Todos los contextos', 'All contexts')}</option>{contexts.map(c => <option key={c}>{c}</option>)}</select></label>
+        <option value="">{t('Todos los contextos', 'All contexts')}</option>{contexts.map(c => <option key={c} value={c}>{contextName(c, t)}</option>)}</select></label>
       <label>{t('Buscar acción o entrada', 'Search action or input')}<input type="search" value={search} onChange={e => searchInputs(e.target.value)} /></label>
     </div>
     <div className="planner-paths">{(['citizen', 'gremlin'] as const).map(k => <span key={k} title={data.paths[k]}>
@@ -130,7 +138,7 @@ export function Planner({ onBack }: { onBack: () => void }) {
         <button aria-pressed={showEntries} onClick={() => { setEntries(true); setEntry(''); }}>{t('Entradas del perfil', 'Profile inputs')}</button>
         <div className="planner-scroll">{device.zones.map(z => <button key={z} aria-pressed={!showEntries && zone === z}
           onMouseEnter={() => highlight(z)} onMouseLeave={() => highlight('')} onClick={() => selectZone(z)}>
-          {z.toUpperCase()}<small>{rows.filter(r => r.side === side && r.zone === z).length} {t('acciones', 'actions')}</small></button>)}</div>
+           {z.toUpperCase()}<small>{chains.filter(r => r.side === side && r.zone === z).length} {t('acciones', 'actions')}</small></button>)}</div>
       </section>
       <section className="planner-hardware"><h2>{side === 'SEM' ? 'GNX SEM' : `Gladiator NXT · ${sideName(side)}`}</h2>
         <small>{t('Selecciona una zona de la imagen para consultar sus acciones.', 'Select a photo label to see its actions.')}</small>
@@ -151,7 +159,7 @@ export function Planner({ onBack }: { onBack: () => void }) {
           {listing && <div className="planner-entries">{profileEntries.map(r => <button key={r.key}
             onClick={() => {
               setEntry(r.key);
-              if (!view.hotspots.some(s => s.zone === r.zone)) setView(device.views.find(v => v.hotspots.some(s => s.zone === r.zone))?.id ?? view.id);
+               if (r.zone !== 'unplaced') revealZone(r.side, r.zone);
             }}>{title(r)} · {r.device} · {r.semCandidate ? t('Candidata SEM', 'SEM candidate') : r.zone.toUpperCase()}
               <small>{(r.action && t(r.actionLabel, actionName(r.action))) || r.hint || r.output}</small></button>)}</div>}
           {detail.map((r, i) => <Assignment key={`${r.key}:${r.mode}:${i}`} row={r} />)}
@@ -160,8 +168,8 @@ export function Planner({ onBack }: { onBack: () => void }) {
         </div>
       </section>
     </div>
-    <footer>{profileEntries.length} {t('entradas físicas', 'physical inputs')} · {rows.length} {t('cadenas', 'chains')} · {
-      rows.filter(r => r.state !== 'resolved' && r.state !== 'local-action').length} {t('pendientes', 'pending')} · {t('vJoy → js confirmado', 'vJoy → js confirmed')}</footer>
+    <footer>{profileEntries.length} {t('entradas físicas', 'physical inputs')} · {chains.length} {t('cadenas', 'chains')} · {
+      chains.filter(r => r.state !== 'resolved' && r.state !== 'local-action' && r.state !== 'disabled').length} {t('pendientes', 'pending')} · {t('vJoy → js confirmado', 'vJoy → js confirmed')}</footer>
   </main>;
 }
 
@@ -175,16 +183,31 @@ function Assignment({ row: r }: { row: PlannerRow }) {
       r.zone === 'unplaced' ? t('Sin ubicar', 'Unplaced') : t('Ubicación propuesta', 'Proposed location')}</span>
     <h3>{t(r.actionLabel, actionName(r.action)) || (lang === 'es' ? r.output : english(r.output))}</h3>
     <span>{r.mode}{r.sourceMode !== r.mode && ` · ${t('Heredada de', 'Inherited from')} ${r.sourceMode}`}</span>
-    <span>{lang === 'es' ? r.gesture : english(r.gesture)} {r.context && `· ${r.context}`}</span>
+    <span>{r.gesture.map(g => gestureName(g, t)).join(' · ')} {r.context && `· ${contextName(r.context, t)}`}</span>
     <span>{lang === 'es' ? r.output : english(r.output)}</span>{r.state !== 'resolved' && <b>{t(...states[r.state])}</b>}
     <details><summary>{t('Cadena y nombre original', 'Chain and original name')}</summary>
       <code>{[r.device, r.key, r.hint, ...r.trace, r.output, r.action].filter(Boolean).join('\n')}</code></details>
   </article>;
 }
 
-function actionName(id: string) {
-  const words = id.replace(/^v_/, '').replaceAll('_', ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\beva\b/gi, 'EVA');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+function contextName(context: string, t: Translate) {
+  if (context === 'Ratón') return t(context, 'Mouse');
+  if (context === 'Teclado') return t(context, 'Keyboard');
+  return context;
+}
+
+function gestureName(g: Gesture, t: Translate) {
+  switch (g.kind) {
+    case 'press': return t('Al pulsar', 'On press');
+    case 'release': return t('Al soltar', 'On release');
+    case 'press-also-held': return t('Al pulsar (también al mantener)', 'On press (also when held)');
+    case 'tap': return `${t('Toque al soltar', 'Tap on release')} (< ${g.threshold} s)`;
+    case 'hold': return `${t('Mantener', 'Hold')} (≥ ${g.threshold} s; ${t('al alcanzar umbral', 'at threshold')})`;
+    case 'double-tap': return t('Doble pulsación', 'Double tap');
+    case 'macro': return 'Macro';
+    case 'direction':
+    case 'activation': return g.value;
+  }
 }
 
 const directions: Record<string, [string, string]> = {
@@ -193,6 +216,7 @@ const directions: Record<string, [string, string]> = {
 };
 
 const states: Record<Exclude<PlannerRow['state'], 'resolved'>, [string, string]> = {
+  empty: ['Sin acciones', 'No actions'],
   'proposed-equivalence': ['Equivalencia propuesta', 'Proposed equivalence'],
   'missing-equivalence': ['Sin equivalencia vJoy', 'No vJoy equivalence'],
   'missing-profile': ['Falta el perfil de Star Citizen', 'Star Citizen profile unavailable'],
@@ -206,10 +230,7 @@ const states: Record<Exclude<PlannerRow['state'], 'resolved'>, [string, string]>
   disabled: ['Desactivada', 'Disabled'],
 };
 
-function english(gesture: string) {
-  return gesture.replaceAll('Al pulsar', 'On press').replaceAll('también al mantener', 'also when held')
-    .replaceAll('Al soltar', 'On release').replaceAll('Toque al soltar', 'Tap on release')
-    .replaceAll('Mantener', 'Hold').replaceAll('al alcanzar umbral', 'at threshold').replaceAll('Doble pulsación', 'Double tap')
-    .replace('Modo:', 'Mode:').replace('Ratón:', 'Mouse:').replace('dirección', 'direction').replace('Desactivada:', 'Disabled:')
+function english(output: string) {
+  return output.replace('Modo:', 'Mode:').replace('Ratón:', 'Mouse:').replace('dirección', 'direction').replace('Desactivada:', 'Disabled:')
     .replace('Alt derecho', 'Right Alt').replace('Alt izquierdo', 'Left Alt').replace('Tecla scan-code', 'Key scan-code');
 }

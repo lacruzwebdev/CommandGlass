@@ -1,6 +1,6 @@
 export { plannerCatalog, savedPlacements, proposedPlacements, vjoyBindings, type PlannerSide } from "./catalog.ts";
 export { readGremlin, readCitizen, type GremlinProfile, type CitizenProfile } from "./profiles.ts";
-export { resolvePlanner, type PlannerRow } from "./resolve.ts";
+export { resolvePlanner, includesMode, type PlannerRow, type Gesture } from "./resolve.ts";
 
 import type { PlannerSide } from "./catalog.ts";
 import type { PlannerRow } from "./resolve.ts";
@@ -10,6 +10,11 @@ export interface PlannerFilter {
   zone?: string;
   context?: string;
   search?: string;
+}
+
+export function actionName(id: string) {
+  const words = id.replace(/^v_/, '').replaceAll('_', ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\beva\b/gi, 'EVA');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function findPlannerRows(rows: readonly PlannerRow[], filter: PlannerFilter) {
@@ -23,6 +28,6 @@ export function findPlannerRows(rows: readonly PlannerRow[], filter: PlannerFilt
       if (!candidate && !combinedDevice) return false;
     }
     return !search || [row.key, row.device, `${row.kind} ${row.number}`, row.hint, row.action, row.actionLabel,
-      row.output, row.context].join(" ").toLocaleLowerCase().includes(search);
+      actionName(row.action), row.output, row.context].join(" ").toLocaleLowerCase().includes(search);
   });
 }

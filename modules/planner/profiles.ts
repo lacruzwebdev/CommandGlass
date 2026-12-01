@@ -30,8 +30,8 @@ export function readCitizen(xml: string) {
       const input = bind.getAttribute("input")?.trim().toLowerCase();
       if (!input || /^js\d+_$/.test(input)) return [];
       const activation = bind.getAttribute("activationMode") ?? action.getAttribute("activationMode") ?? "";
-      const gesture = bind.getAttribute("multiTap") === "2" || activation === "double_tap" ? "Doble pulsación" : activation;
-      return [{ input, gesture, action: action.getAttribute("name") ?? "", context: map.getAttribute("name") ?? "" }];
+      return [{ input, activation: bind.getAttribute("multiTap") === "2" ? "double_tap" : activation,
+        action: action.getAttribute("name") ?? "", context: map.getAttribute("name") ?? "" }];
     })));
   return { name: root.getAttribute("profileName") ?? "Star Citizen", bindings };
 }

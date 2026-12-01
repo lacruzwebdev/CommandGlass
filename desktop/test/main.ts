@@ -55,7 +55,7 @@ function boot() {
       worker.postMessage({ type: 'fixture', id, args });
     }),
     fixtureKill: () => worker.kill(),
-    fixtureRestart: async () => {
+    fixtureRestart: async (pauseBeforeLaunch = false) => {
       const old = worker;
       const callbacks = old.listeners('message');
       const captured = lastLiveMessage;
@@ -67,6 +67,9 @@ function boot() {
       const exited = once(old, 'exit');
       old.kill();
       await exited;
+      if (pauseBeforeLaunch) await new Promise<void>(resolve => {
+        Object.assign(globalThis, { fixtureResumeRestart: resolve });
+      });
       worker = launch();
       await new Promise<void>(resolve => {
         const ready = (m: any) => {
