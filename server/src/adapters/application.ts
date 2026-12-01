@@ -20,8 +20,11 @@ import type { History } from '../../../modules/history/index.ts';
 import { historyOperation } from './history-application.ts';
 import { contractsOperation, type ContractsApplication } from './contracts.ts';
 import type { MapApplication } from '../../../modules/map/index.ts';
+import { validPlannerImport } from '../../../shared/planner-ipc.ts';
+import { plannerSnapshot } from './planner.ts';
 
 export interface ApplicationDependencies extends EconomyCapabilities {
+  plannerDirectory: string;
   preferences: Preferences;
   combat: Combat;
   balance: GameBalance;
@@ -83,7 +86,10 @@ export function serveApplication(port: ApplicationPort, deps: ApplicationDepende
     const id = m.id;
     let result: ApplicationResult;
     try {
-      if (!validApplicationRequest(m)) result = { status: 400, body: { error: 'Invalid application request' } };
+      if (m.operation === 'planner' && validPlannerImport(m.request)) {
+        try { result = { status: 200, body: plannerSnapshot(deps.plannerDirectory, m.request) }; }
+        catch (error) { result = { status: 422, body: { error: String(error) } }; }
+      } else if (!validApplicationRequest(m)) result = { status: 400, body: { error: 'Invalid application request' } };
       else if (m.operation === 'balance') result = operations.balance();
       else if (m.operation === 'controlSend') result = await sendControl(deps.controls, m.request);
       else if (m.operation === 'controlCatalog') result = { status: 200, body: deps.controls.catalog() };

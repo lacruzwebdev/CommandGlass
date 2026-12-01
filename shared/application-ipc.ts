@@ -9,6 +9,7 @@ import type { PreferenceChange } from '../modules/preferences/index.ts';
 
 /** Explicit allowlist: adding a capability requires a named preload method and handler. */
 export type ApplicationOperation = 'contracts' | 'contract' | 'blueprints' | 'archiveHistory' | 'archiveSummary' | 'archiveYear' | 'desktopInfo' | 'clientReport' | 'diagnostics' | HistoryOperation | 'map' | 'combat' | 'balance' | 'trade' | 'economy' | 'commodity' | 'marketToken' | 'ships' | 'shipDetail' | 'shipNames' | 'catalogItemName' | 'contacts' | 'contact' | 'contactNote' | 'telemetry' | 'telemetryDebug' | 'preferences' | 'updatePreferences' | 'controlCatalog' | 'controlFocus' | 'controlSend';
+export type WorkerOperation = ApplicationOperation | 'planner';
 export interface ApplicationResult { status: number; body: unknown }
 export interface ApplicationBridge {
   preferences(): Promise<ApplicationResult>;

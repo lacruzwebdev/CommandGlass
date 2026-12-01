@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import './application-preload.ts';
+import type { PlannerBridge } from '../shared/planner-ipc.ts';
+
+contextBridge.exposeInMainWorld('commandglassPlanner', {
+  read: () => ipcRenderer.invoke('cg:planner-read'),
+  choose: kind => ipcRenderer.invoke('cg:planner-choose', kind),
+  exportPng: () => ipcRenderer.invoke('cg:planner-export'),
+} satisfies PlannerBridge);
 
 // Native settings; migrated application operations use the separate restricted bridge.
 contextBridge.exposeInMainWorld('commandglass', {

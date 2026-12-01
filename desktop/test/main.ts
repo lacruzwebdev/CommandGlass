@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { WorkerRequests } from '../worker-requests.ts';
 import { registerApplicationIpc } from '../application-ipc.ts';
+import { registerPlannerIpc } from '../planner-ipc.ts';
 import { WorkerLive } from '../worker-live.ts';
 import { registerLiveIpc } from '../live-ipc.ts';
 import { WorkerKeyboard } from '../worker-keyboard.ts';
@@ -40,8 +41,10 @@ function boot() {
     e.senderFrame === e.sender.mainFrame && isApplicationPage(e.senderFrame.url)
     && BrowserWindow.fromWebContents(e.sender) !== null, keyboard);
   let sequence = 0;
+  registerPlannerIpc(requests, e => e.senderFrame === e.sender.mainFrame && e.senderFrame.url === settingsUrl);
   const controls = new Map<number, () => void>();
   let lastLiveMessage: Record<string, unknown> | undefined;
+  let deferredResult: unknown;
   let worker = launch();
   Object.assign(globalThis, {
     fixtureDirectory: directory,
@@ -52,16 +55,21 @@ function boot() {
       worker.postMessage({ type: 'fixture', id, args });
     }),
     fixtureKill: () => worker.kill(),
-    fixtureRestart: async () => {
+    fixtureRestart: async (pauseBeforeLaunch = false) => {
       const old = worker;
       const callbacks = old.listeners('message');
       const captured = lastLiveMessage;
+      const retired = deferredResult;
       late = () => {
         for (const callback of callbacks) callback({ ...captured, message: { event: 'state', data: 'retired' } });
+        if (retired) for (const callback of callbacks) callback(retired);
       };
       const exited = once(old, 'exit');
       old.kill();
       await exited;
+      if (pauseBeforeLaunch) await new Promise<void>(resolve => {
+        Object.assign(globalThis, { fixtureResumeRestart: resolve });
+      });
       worker = launch();
       await new Promise<void>(resolve => {
         const ready = (m: any) => {
@@ -83,6 +91,7 @@ function boot() {
     keyboard.attach(child, simulatedKeyboard(directory!));
     live.attach(child);
     child.on('message', async message => {
+      if (message.type === 'fixture:retired-reply') deferredResult = message.result;
       if (message.type === 'live:message') lastLiveMessage = message;
       if (message.type === 'fixture:done') {
         controls.get(message.id)?.();

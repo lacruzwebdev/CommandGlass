@@ -75,12 +75,15 @@ for (const file of paths) {
       const workerDependency = target ? destination.startsWith('server/src/') || publicLayers :
         isBuiltin(value) || (origin === 'server/src/adapters/vkb-hid.ts' && value === 'node-hid');
       if ((worker && !workerDependency) ||
-          (capability(file) && !destination.startsWith('modules/')) ||
+          (capability(file) && !destination.startsWith('modules/') &&
+            !(origin === 'modules/planner/profiles.ts' && value === '@xmldom/xmldom')) ||
           (origin.startsWith('shared/') && !publicLayers) ||
           (workerRule.test(origin) && !(workerRule.test(destination) || destination.startsWith('modules/')))) {
         errors.push(`${name(file)}: forbidden dependency ${value}`);
       }
-      if (resolved && capability(resolved) && capability(resolved) !== capability(file) && destination !== `modules/${capability(resolved)}/index.ts`) {
+      // Planner exposes resolved data for consultation separately from worker-only XML import.
+      if (resolved && capability(resolved) && capability(resolved) !== capability(file) &&
+          destination !== `modules/${capability(resolved)}/index.ts` && destination !== 'modules/planner/consult.ts') {
         errors.push(`${name(file)}: private module access ${value}`);
       }
     }

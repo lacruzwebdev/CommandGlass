@@ -1,0 +1,31 @@
+<profile version="14">
+  <devices>
+    <device><device-id>example</device-id><device-name>VKB L SEM</device-name></device>
+  </devices>
+  <modes><mode>Base</mode><mode parent="Base">Flight</mode><mode parent="Flight">Modifier</mode></modes>
+  <inputs>
+    <input><device-id>example</device-id><input-type>button</input-type><input-id>3</input-id><mode>Base</mode><action-configuration><root-action>tempo</root-action></action-configuration></input>
+    <input><device-id>example</device-id><input-type>button</input-type><input-id>3</input-id><mode>Modifier</mode><action-configuration><root-action>local</root-action></action-configuration></input>
+    <input><device-id>example</device-id><input-type>button</input-type><input-id>99</input-id><mode>Base</mode><action-configuration><root-action>unknown</root-action></action-configuration></input>
+  </inputs>
+  <library>
+    <action id="tempo" type="tempo">
+      <property><name>action-label</name><value>L-A3.up</value></property>
+      <property><name>threshold</name><value>0.5000000000000001</value></property>
+      <property><name>activate-on</name><value>press</value></property>
+      <short-actions><action-id>tap</action-id></short-actions>
+      <long-actions><action-id>hold</action-id></long-actions>
+    </action>
+    <action id="tap" type="map-to-vjoy">
+      <property><name>vjoy-device-id</name><value>1</value></property>
+      <property><name>vjoy-input-type</name><value>button</value></property>
+      <property><name>vjoy-input-id</name><value>7</value></property>
+    </action>
+    <action id="hold" type="map-to-vjoy">
+      <property><name>vjoy-device-id</name><value>1</value></property>
+      <property><name>vjoy-input-type</name><value>hat</value></property>
+      <property><name>vjoy-input-id</name><value>1</value></property>
+    </action>
+    <action id="local" type="change-mode"><target-mode><property><name>name</name><value>Flight</value></property></target-mode></action>
+  </library>
+</profile>
