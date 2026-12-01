@@ -81,7 +81,8 @@ test('installed layout opens both sandboxed pages and shares preferences without
     const consolePage = app.windows().find(p => p !== settings)!;
     await expect(consolePage).toHaveURL('commandglass://app/index.html');
     await consolePage.getByRole('button', { name: 'Controls', exact: true }).click();
-    await expect(consolePage.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
+    const activeVehicle = consolePage.getByRole('region', { name: 'Active vehicle', exact: true });
+    await expect(activeVehicle).toBeVisible();
     expect(await consolePage.evaluate(() => JSON.parse(localStorage.getItem('cg-mandos')!))).toEqual({ mode: 'nave' });
     await settings.evaluate(() => window.commandglassApplication.updatePreferences({ theme: 'Anvil' }));
     await expect(consolePage.locator('.app')).toHaveAttribute('data-theme', 'Anvil');
@@ -138,7 +139,7 @@ test('installed layout opens both sandboxed pages and shares preferences without
     }, { timeout: 15_000 }).toBe(true);
     await expect.poll(() => settings.evaluate(() => window.commandglassApplication.balance().then(r => r.status)),
       { timeout: 15_000 }).toBe(200);
-    await expect(consolePage.getByRole('heading', { name: 'Salvage', exact: true })).toBeVisible();
+    await expect(activeVehicle).toBeVisible();
     writeFileSync(join(dir, 'profile', 'uex-token.json'), JSON.stringify({ token: 'synthetic-profile' }));
     await consolePage.evaluate(() => { location.hash = 'archivo'; });
     const sessions = consolePage.locator('.archive-layout').getByRole('region', { name: /Recent sessions|Sesiones recientes/ });
